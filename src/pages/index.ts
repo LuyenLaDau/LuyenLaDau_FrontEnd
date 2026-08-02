@@ -1,1 +1,11 @@
 export { default as LoginPage } from "./auth/LoginPage";
+export { default as RegisterPage } from "./auth/RegisterPage";
+export { default as CVUploadPage } from "./onboarding/CVUploadPage";
+export { default as QuickSetupPage } from "./onboarding/QuickSetupPage";
+export { default as DashboardPage } from "./dashboard/DashboardPage";
+export { default as PersonaSelectionPage } from "./interview/PersonaSelectionPage";
+export { default as QuestionBankPage } from "./library/QuestionBankPage";
+export { default as HomePage } from "./home/HomePage";
+export { default as TrialCVPage } from "./home/TrialCVPage";
+export { default as CVScannerPage } from "./cv/CVScannerPage";
+export { default as PerformancePage } from "./performance/PerformancePage";

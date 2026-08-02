@@ -1,0 +1,121 @@
+import { useState, useRef, type DragEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { Button } from "../../components";
+import { FiUpload } from "react-icons/fi";
+
+/**
+ * CVUploadPage - Welcome & CV Upload (Onboarding Step 1)
+ * Drag-and-drop CV upload with file validation
+ */
+export default function CVUploadPage() {
+  const [isDragging, setIsDragging] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const navigate = useNavigate();
+
+  const handleDragOver = (e: DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = () => setIsDragging(false);
+
+  const handleDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const droppedFile = e.dataTransfer.files[0];
+    if (droppedFile && isValidFile(droppedFile)) {
+      setFile(droppedFile);
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = e.target.files?.[0];
+    if (selected && isValidFile(selected)) {
+      setFile(selected);
+    }
+  };
+
+  const isValidFile = (f: File) => {
+    const validTypes = [
+      "application/pdf",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ];
+    return validTypes.includes(f.type) && f.size <= 10 * 1024 * 1024;
+  };
+
+  const handleContinue = () => {
+    navigate("/setup");
+  };
+
+  return (
+    <div className="cv-upload">
+      <div className="cv-upload__card">
+        {/* ── Header ── */}
+        <h1 className="cv-upload__title">Let's see where you stand</h1>
+        <p className="cv-upload__subtitle">
+          Upload your current curriculum vitae or resume. Our system will analyze your
+          credentials to tailor your examination parameters.
+        </p>
+
+        {/* ── Drop Zone ── */}
+        <div
+          className={`cv-upload__dropzone ${isDragging ? "cv-upload__dropzone--active" : ""} ${file ? "cv-upload__dropzone--has-file" : ""}`}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf,.docx"
+            onChange={handleFileSelect}
+            className="hidden"
+          />
+
+          {file ? (
+            <div className="cv-upload__file-info">
+              <FiUpload size={28} className="text-tertiary" />
+              <p className="font-label text-sm font-semibold text-primary mt-2">
+                {file.name}
+              </p>
+              <p className="font-label text-xs text-neutral-400 mt-1">
+                {(file.size / 1024 / 1024).toFixed(2)} MB
+              </p>
+            </div>
+          ) : (
+            <div className="cv-upload__placeholder">
+              <FiUpload size={28} className="text-neutral-400" />
+              <p className="font-label text-xs font-semibold uppercase tracking-widest text-neutral-500 mt-3">
+                Drop CV Here · PDF/DOCX · Max 10MB
+              </p>
+              <p className="font-label text-xs uppercase tracking-widest text-neutral-400 mt-1">
+                or click to browse
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* ── Actions ── */}
+        <Button
+          id="btn-cv-continue"
+          variant="secondary"
+          size="lg"
+          fullWidth
+          onClick={handleContinue}
+          className="mt-6"
+        >
+          Continue
+        </Button>
+
+        <button
+          onClick={handleContinue}
+          className="cv-upload__skip font-label text-xs uppercase tracking-widest text-neutral-400 hover:text-secondary transition-colors underline mt-3"
+        >
+          Skip for now
+        </button>
+      </div>
+    </div>
+  );
+}

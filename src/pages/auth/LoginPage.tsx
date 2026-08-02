@@ -1,8 +1,11 @@
 import { type FormEvent, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button, Input, Divider } from "../../components";
 import { ROUTES } from "../../constants";
+import { useAuth } from "../../hooks/useAuth";
+import { MOCK_CREDENTIALS } from "../../mockdata/auth";
 import { FcGoogle } from "react-icons/fc";
+import { FiInfo } from "react-icons/fi";
 
 /**
  * LoginPage - REF: AUTH-01
@@ -12,9 +15,12 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>(
+  const [errors, setErrors] = useState<{ email?: string; password?: string; general?: string }>(
     {}
   );
+
+  const { login } = useAuth();
+  const navigate = useNavigate();
 
   const validate = (): boolean => {
     const newErrors: { email?: string; password?: string } = {};
@@ -42,14 +48,23 @@ export default function LoginPage() {
 
     setIsLoading(true);
     try {
-      // TODO: Integrate with auth service
-      console.log("Login:", { email, password });
-      await new Promise((r) => setTimeout(r, 1500));
+      const result = await login(email, password);
+      if (result.success) {
+        navigate(ROUTES.DASHBOARD);
+      } else {
+        setErrors({ general: result.error });
+      }
     } catch (err) {
       console.error("Login failed:", err);
+      setErrors({ general: "Đã xảy ra lỗi. Vui lòng thử lại." });
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleDemoLogin = () => {
+    setEmail(MOCK_CREDENTIALS.email);
+    setPassword(MOCK_CREDENTIALS.password);
   };
 
   const handleGoogleLogin = () => {
@@ -59,17 +74,39 @@ export default function LoginPage() {
 
   return (
     <div className="login-page">
-      <div className="login-card">
+      <div className="auth-card">
         {/* ── Header ── */}
-        <header className="login-card__header">
-          <h1 className="login-card__title">Luyện Là Đậu</h1>
-          <p className="login-card__subtitle">Practice to Pass</p>
+        <header className="auth-card__header">
+          <h1 className="auth-card__title">Luyện Là Đậu</h1>
+          <p className="auth-card__subtitle">Practice to Pass</p>
         </header>
 
-        <div className="login-card__divider-top" />
+        <div className="auth-card__divider-top" />
+
+        {/* ── Demo credentials hint ── */}
+        <button
+          type="button"
+          onClick={handleDemoLogin}
+          className="auth-demo-hint"
+        >
+          <FiInfo size={16} />
+          <div className="auth-demo-hint__text">
+            <span className="auth-demo-hint__title">Demo Account — Click để tự điền</span>
+            <span className="auth-demo-hint__creds">
+              {MOCK_CREDENTIALS.email} / {MOCK_CREDENTIALS.password}
+            </span>
+          </div>
+        </button>
+
+        {/* ── General error ── */}
+        {errors.general && (
+          <p className="font-body text-sm text-error text-center mb-4">
+            {errors.general}
+          </p>
+        )}
 
         {/* ── Form ── */}
-        <form onSubmit={handleSubmit} className="login-card__form" noValidate>
+        <form onSubmit={handleSubmit} className="auth-card__form" noValidate>
           <Input
             id="login-email"
             label="Candidate Email"
@@ -128,8 +165,21 @@ export default function LoginPage() {
           Continue with Google
         </Button>
 
+        {/* ── Navigate to register ── */}
+        <div className="auth-card__switch">
+          <span className="font-label text-xs uppercase tracking-widest text-neutral-400">
+            New candidate?
+          </span>
+          <Link
+            to={ROUTES.REGISTER}
+            className="font-label text-xs font-semibold uppercase tracking-widest text-secondary hover:text-secondary-600 transition-colors"
+          >
+            Create Account →
+          </Link>
+        </div>
+
         {/* ── Footer ── */}
-        <footer className="login-card__footer">
+        <footer className="auth-card__footer">
           <span className="font-label text-xs uppercase tracking-widest text-neutral-400">
             Session Access
           </span>

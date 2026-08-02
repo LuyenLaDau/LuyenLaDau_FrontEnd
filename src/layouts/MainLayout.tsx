@@ -1,14 +1,14 @@
 import { Outlet } from "react-router-dom";
+import Sidebar from "../components/layout/Sidebar";
 
 /**
  * MainLayout - Layout wrapper for authenticated pages
- * Includes header navigation, sidebar, and main content area.
+ * Left sidebar + main content area
  */
 export default function MainLayout() {
   return (
     <div className="main-layout">
-      {/* TODO: Add Header component */}
-      {/* TODO: Add Sidebar component */}
+      <Sidebar />
       <main className="main-layout__content">
         <Outlet />
       </main>

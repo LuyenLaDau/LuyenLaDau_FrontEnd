@@ -4,6 +4,7 @@ import { FiEye, FiEyeOff } from "react-icons/fi";
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
+  leftIcon?: ReactNode;
   rightElement?: ReactNode;
   fullWidth?: boolean;
 }
@@ -11,6 +12,7 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 export default function Input({
   label,
   error,
+  leftIcon,
   rightElement,
   fullWidth = true,
   type,
@@ -36,11 +38,17 @@ export default function Input({
         </div>
       )}
       <div className="relative">
+        {leftIcon && (
+          <span className="absolute left-0 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none">
+            {leftIcon}
+          </span>
+        )}
         <input
           id={inputId}
           type={isPassword && showPassword ? "text" : type}
           className={`
-            w-full px-0 py-2.5
+            w-full py-2.5
+            ${leftIcon ? "pl-8 pr-0" : "px-0"}
             bg-transparent
             border-0 border-b-2
             font-body text-sm text-primary placeholder:text-neutral-400
