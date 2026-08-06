@@ -16,10 +16,10 @@ import {
 
 const navItems = [
   { label: "Dashboard", icon: FiGrid, path: ROUTES.DASHBOARD },
-  { label: "Interviews", icon: FiMessageSquare, path: "/interviews" },
+  { label: "Mock Interview", icon: FiMessageSquare, path: "/interviews" },
   { label: "Live Coding", icon: FiCode, path: ROUTES.LIVE_CODING },
-  { label: "Rubrics", icon: FiClipboard, path: ROUTES.RUBRICS },
-  { label: "Library", icon: FiBook, path: "/library" },
+  { label: "Chấm Điểm CV", icon: FiClipboard, path: ROUTES.RUBRICS },
+  { label: "Ngân Hàng Câu Hỏi", icon: FiBook, path: "/library" },
 ];
 
 const bottomItems = [

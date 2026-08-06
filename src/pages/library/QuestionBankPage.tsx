@@ -204,9 +204,10 @@ export default function QuestionBankPage() {
                   <button className="qb__card-btn">Review Now</button>
                 )}
                 {q.status === "đã thuộc" && (
-                  <span className="qb__card-mastered-icon">
-                    <FiCheckCircle size={16} />
-                  </span>
+                  <div className="qb__card-mastered-badge">
+                    <FiCheckCircle size={14} />
+                    <span>ĐÃ THUỘC</span>
+                  </div>
                 )}
               </div>
             </div>

@@ -142,7 +142,7 @@ export default function RubricsPage() {
           </span>
           <h1 className="rubrics-header__title">
             <FiClipboard className="mr-3 text-secondary" size={28} />
-            Rubrics & CV Scanner
+            Chấm điểm & Quét CV
           </h1>
         </div>
         <div className="rubrics-header__stats">
