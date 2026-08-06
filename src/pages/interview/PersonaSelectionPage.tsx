@@ -68,7 +68,15 @@ export default function PersonaSelectionPage() {
             {/* Avatar + Name */}
             <div className="iv__card-top">
               <div className="iv__card-avatar">
-                <span>{persona.avatar}</span>
+                {persona.avatar.length > 5 ? (
+                  <img
+                    src={persona.avatar}
+                    alt={persona.name}
+                    className="iv__card-avatar-img"
+                  />
+                ) : (
+                  <span>{persona.avatar}</span>
+                )}
               </div>
               <div className="iv__card-identity">
                 <h3 className="iv__card-name">{persona.name}</h3>

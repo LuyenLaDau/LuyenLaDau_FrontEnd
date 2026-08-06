@@ -64,7 +64,7 @@ export default function RadarChart({
 
   return (
     <div className={`w-full flex justify-center items-center ${className}`}>
-      <ResponsiveContainer width={size} height={height}>
+      <ResponsiveContainer width={size as any} height={height}>
         <RechartsRadarChart cx="50%" cy="50%" outerRadius="72%" data={chartData}>
           <PolarGrid stroke="#1C1C1C" strokeOpacity={0.25} />
           <PolarAngleAxis

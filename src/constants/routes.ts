@@ -12,6 +12,12 @@ export const ROUTES = {
 
   // ── Protected ──
   DASHBOARD: "/dashboard",
+  RUBRICS: "/rubrics",
+  RUBRICS_REVIEW: "/rubrics/review/:id",
+  LIVE_CODING: "/live-coding",
+  LIVE_CODING_SESSION: "/live-coding/:id",
+  LIVE_CODING_RESULT: "/live-coding/:id/result",
+  CV_SCANNER: "/cv-scanner",
   EXAM: "/exam",
   EXAM_DETAIL: "/exam/:id",
   EXAM_SESSION: "/exam/:id/session",

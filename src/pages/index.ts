@@ -9,3 +9,7 @@ export { default as HomePage } from "./home/HomePage";
 export { default as TrialCVPage } from "./home/TrialCVPage";
 export { default as CVScannerPage } from "./cv/CVScannerPage";
 export { default as PerformancePage } from "./performance/PerformancePage";
+export { default as RubricsPage } from "./rubrics/RubricsPage";
+export { default as CVReviewPage } from "./rubrics/CVReviewPage";
+export { LiveCodingListPage, LiveCodingSessionPage, LiveCodingResultPage } from "./live-coding";
+

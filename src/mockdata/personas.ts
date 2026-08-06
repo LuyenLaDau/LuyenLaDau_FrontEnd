@@ -1,3 +1,8 @@
+import strictLeaderImg from "../assets/Strict-leader.png";
+import friendlyHrImg from "../assets/Friendly-HR.png";
+import seniorEngineerImg from "../assets/Senior-Engineer.png";
+import productManagerImg from "../assets/Product-manager.png";
+
 /**
  * Interviewer personas mock data — expanded with stats
  */
@@ -24,7 +29,7 @@ export const personas: Persona[] = [
     tags: ["TECHNICAL", "ALGORITHMS", "DSA"],
     description:
       "Tập trung vào độ phức tạp thuật toán, edge cases, code correctness. Phong cách nghiêm túc, đánh giá khắt khe — giống phỏng vấn tại Google, Meta.",
-    avatar: "👨‍💻",
+    avatar: strictLeaderImg,
     sessionsCompleted: 24,
     avgScore: 7.2,
     focusAreas: ["Big-O Analysis", "Data Structures", "Problem Solving"],
@@ -37,7 +42,7 @@ export const personas: Persona[] = [
     tags: ["BEHAVIORAL", "CULTURE FIT", "STAR"],
     description:
       'Ưu tiên culture fit, conflict resolution và teamwork. Câu hỏi dạng "Tell me about a time when..." Phù hợp cho fresher lần đầu phỏng vấn.',
-    avatar: "👩‍💼",
+    avatar: friendlyHrImg,
     sessionsCompleted: 18,
     avgScore: 8.5,
     focusAreas: ["Leadership", "Teamwork", "Communication"],
@@ -50,7 +55,7 @@ export const personas: Persona[] = [
     tags: ["SYSTEM DESIGN", "ARCHITECTURE", "TRADE-OFFS"],
     description:
       "Đánh giá cân bằng lý thuyết & thực hành. Thảo luận về trade-offs, scalability, và kinh nghiệm thực tế — phong cách như phỏng vấn tại Shopee, VNG.",
-    avatar: "🧑‍🔧",
+    avatar: seniorEngineerImg,
     sessionsCompleted: 31,
     avgScore: 7.8,
     focusAreas: ["Scalability", "Databases", "Microservices"],
@@ -63,7 +68,7 @@ export const personas: Persona[] = [
     tags: ["PRODUCT SENSE", "STRATEGY", "UX"],
     description:
       "Đánh giá product intuition, user empathy, và prioritization. Thiết kế features cho người dùng cụ thể — phong cách như Meta, Grab.",
-    avatar: "📊",
+    avatar: productManagerImg,
     sessionsCompleted: 12,
     avgScore: 8.1,
     focusAreas: ["User Research", "Metrics", "Prioritization"],

@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import { ROUTES } from "../constants";
 import { AuthLayout, MainLayout, OnboardingLayout, PublicLayout } from "../layouts";
 import {
@@ -11,8 +11,12 @@ import {
   QuestionBankPage,
   HomePage,
   TrialCVPage,
-  CVScannerPage,
   PerformancePage,
+  RubricsPage,
+  CVReviewPage,
+  LiveCodingListPage,
+  LiveCodingSessionPage,
+  LiveCodingResultPage,
 } from "../pages";
 
 const router = createBrowserRouter([
@@ -50,7 +54,12 @@ const router = createBrowserRouter([
       { path: ROUTES.DASHBOARD, element: <DashboardPage /> },
       { path: "/interviews", element: <PersonaSelectionPage /> },
       { path: "/library", element: <QuestionBankPage /> },
-      { path: "/cv-scanner", element: <CVScannerPage /> },
+      { path: ROUTES.RUBRICS, element: <RubricsPage /> },
+      { path: ROUTES.RUBRICS_REVIEW, element: <CVReviewPage /> },
+      { path: ROUTES.LIVE_CODING, element: <LiveCodingListPage /> },
+      { path: ROUTES.LIVE_CODING_SESSION, element: <LiveCodingSessionPage /> },
+      { path: ROUTES.LIVE_CODING_RESULT, element: <LiveCodingResultPage /> },
+      { path: "/cv-scanner", element: <Navigate to={ROUTES.RUBRICS} replace /> },
       { path: "/performance", element: <PerformancePage /> },
     ],
   },

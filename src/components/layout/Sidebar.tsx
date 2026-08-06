@@ -8,7 +8,7 @@ import {
   FiClipboard,
   FiFileText,
   FiBook,
-  FiUpload,
+  FiCode,
   FiHelpCircle,
   FiArchive,
   FiLogOut,
@@ -17,10 +17,8 @@ import {
 const navItems = [
   { label: "Dashboard", icon: FiGrid, path: ROUTES.DASHBOARD },
   { label: "Interviews", icon: FiMessageSquare, path: "/interviews" },
-  { label: "Performance", icon: FiTrendingUp, path: "/performance" },
-  { label: "Rubrics", icon: FiClipboard, path: "/rubrics" },
-  { label: "CV Scanner", icon: FiUpload, path: "/cv-scanner" },
-  { label: "Transcript", icon: FiFileText, path: "/transcript" },
+  { label: "Live Coding", icon: FiCode, path: ROUTES.LIVE_CODING },
+  { label: "Rubrics", icon: FiClipboard, path: ROUTES.RUBRICS },
   { label: "Library", icon: FiBook, path: "/library" },
 ];
 
@@ -32,7 +30,7 @@ const bottomItems = [
 export default function Sidebar() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout } = useAuth(); 
 
   const isActive = (path: string) => location.pathname === path;
 

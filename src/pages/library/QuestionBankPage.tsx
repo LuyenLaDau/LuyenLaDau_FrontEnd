@@ -149,7 +149,7 @@ export default function QuestionBankPage() {
             >
               {/* Card Header */}
               <div className="qb__card-header">
-                <Badge variant="custom" color={categoryColors[q.category] || "#787776"}>
+                <Badge variant="custom" color={categoryColors[q.category] || "#787776"} >
                   {q.category}
                 </Badge>
                 <span className="qb__card-level">{q.level}</span>

@@ -122,12 +122,7 @@ export default function CVScannerPage() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const getScoreClass = (score: number, max: number) => {
-    const pct = (score / max) * 100;
-    if (pct >= 80) return "good";
-    if (pct >= 60) return "warning";
-    return "bad";
-  };
+
 
   return (
     <div className="cvs">
@@ -138,7 +133,7 @@ export default function CVScannerPage() {
         <div>
           <span className="cvs__label">DOC.REF: CV-SCAN-01 // RESUME_ANALYSIS</span>
           <h1 className="cvs__title">CV Scanner</h1>
-          <span className="cvs__label" style={{ marginTop: "0.25rem", display: "block" }}>
+          <span className="cvs__label cvs__label--block">
             Upload CV để nhận đánh giá AI chi tiết. Không giới hạn lượt quét.
           </span>
         </div>
@@ -297,7 +292,7 @@ export default function CVScannerPage() {
                 ))}
               </div>
 
-              <span className="cvs__label" style={{ marginTop: "0.75rem", display: "block" }}>
+              <span className="cvs__label cvs__label--section">
                 TỪ KHÓA CẦN BỔ SUNG
               </span>
               <div className="cvs__keyword-list">

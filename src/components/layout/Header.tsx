@@ -5,7 +5,7 @@ import Logo from "../../assets/LuyenLaDau-Logo.svg";
 
 /**
  * Header — Global public navigation bar
- * Supports Academic Warm Cream aesthetic on HomePage with matched Vietnamese navigation
+ * Supports Academic Warm Cream aesthetic with SVG Logo & brand text
  */
 export default function Header() {
   const location = useLocation();
@@ -15,8 +15,9 @@ export default function Header() {
   if (isHomePage) {
     return (
       <header className="header-academic">
-        <Link to={ROUTES.HOME} className="header-academic__logo">
-          Luyện Là Đậu
+        <Link to={ROUTES.HOME} className="header-academic__logo-link">
+          <img src={Logo} alt="Luyện Là Đậu" className="header-academic__logo-img" />
+          <span className="header-academic__logo-text">Luyện Là Đậu</span>
         </Link>
         <nav className="header-academic__nav">
           <a className="header-academic__link" href="#how-it-works">

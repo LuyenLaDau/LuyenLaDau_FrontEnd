@@ -69,22 +69,6 @@ export default function HomePage() {
                 {user ? "VỀ DASHBOARD" : "TẠO TÀI KHOẢN MIỄN PHÍ"}
               </Link>
             </div>
-
-            {/* Quick Metrics */}
-            <div className="home-academic__hero-metrics">
-              <div>
-                <span className="home-academic__metric-val">10K+</span>
-                <span className="home-academic__metric-lbl">Ứng viên thành công</span>
-              </div>
-              <div>
-                <span className="home-academic__metric-val">50K+</span>
-                <span className="home-academic__metric-lbl">Phiên phỏng vấn AI</span>
-              </div>
-              <div>
-                <span className="home-academic__metric-val home-academic__metric-val--gold">92%</span>
-                <span className="home-academic__metric-lbl">Tỉ lệ đỗ phỏng vấn</span>
-              </div>
-            </div>
           </div>
 
           {/* Hero Visual: Annotated CV Exhibit (FIG 1.1) */}
@@ -152,7 +136,7 @@ export default function HomePage() {
                 <span className="home-academic__workflow-num">01</span>
                 <FiUpload size={20} />
               </div>
-              <h3 className="home-academic__workflow-card-title">Upload Dossier</h3>
+              <h3 className="home-academic__workflow-card-title">Tải hồ sơ lên</h3>
               <p className="home-academic__workflow-card-desc">
                 Tải lên CV hiện tại và mô tả công việc (Job Description) mục tiêu để phân tích dữ liệu đầu vào.
               </p>
@@ -164,7 +148,7 @@ export default function HomePage() {
                 <span className="home-academic__workflow-num">02</span>
                 <FiFileText size={20} />
               </div>
-              <h3 className="home-academic__workflow-card-title">Initial Grading</h3>
+              <h3 className="home-academic__workflow-card-title">Chấm điểm ban đầu</h3>
               <p className="home-academic__workflow-card-desc">
                 Nhận điểm số khách quan chuẩn ATS (0–100) kèm phân tích từ khóa và cấu trúc CV chi tiết.
               </p>
@@ -176,7 +160,7 @@ export default function HomePage() {
                 <span className="home-academic__workflow-num">03</span>
                 <FiCpu size={20} />
               </div>
-              <h3 className="home-academic__workflow-card-title">Mock Interrogation</h3>
+              <h3 className="home-academic__workflow-card-title">Mock Interview</h3>
               <p className="home-academic__workflow-card-desc">
                 Tham gia phỏng vấn mô phỏng tương tác thời gian thực với các AI Evaluator chuyên biệt.
               </p>
@@ -188,7 +172,7 @@ export default function HomePage() {
                 <span className="home-academic__workflow-num">04</span>
                 <FiTarget size={20} />
               </div>
-              <h3 className="home-academic__workflow-card-title">Actionable Roadmap</h3>
+              <h3 className="home-academic__workflow-card-title">Roadmap cụ thể</h3>
               <p className="home-academic__workflow-card-desc">
                 Xem lại bản ghi phỏng vấn có chú thích, nhận rubrics chấm điểm và lộ trình cải thiện mục tiêu.
               </p>

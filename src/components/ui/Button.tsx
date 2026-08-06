@@ -15,13 +15,13 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "bg-primary text-white hover:bg-primary-600 active:bg-primary-700 border border-primary",
+    "bg-[#8A6D1F] text-[#F7F4EC] border border-[#1C1C1C] hover:bg-[#1C1C1C] hover:text-[#F7F4EC]",
   secondary:
-    "bg-secondary text-white hover:bg-secondary-600 active:bg-secondary-700 border border-secondary",
+    "bg-[#1C1C1C] text-[#F7F4EC] border border-[#1C1C1C] hover:bg-[#8A6D1F] hover:text-[#F7F4EC]",
   inverted:
-    "bg-white text-primary border border-primary hover:bg-neutral-50 active:bg-neutral-100",
+    "bg-transparent text-[#1C1C1C] border border-[#1C1C1C] hover:bg-[#1C1C1C] hover:text-[#F7F4EC]",
   outlined:
-    "bg-transparent text-primary border border-neutral-300 hover:bg-neutral-50 active:bg-neutral-100",
+    "bg-transparent text-[#1C1C1C] border border-[#1C1C1C] hover:bg-[#1C1C1C] hover:text-[#F7F4EC]",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -46,10 +46,10 @@ export default function Button({
     <button
       className={`
         inline-flex items-center justify-center gap-2
-        font-label font-semibold uppercase tracking-widest
-        rounded-sm
+        font-label font-bold uppercase tracking-wider
+        rounded-none
         transition-all duration-200 ease-in-out
-        focus:outline-none focus:ring-2 focus:ring-secondary/50 focus:ring-offset-2
+        focus:outline-none focus:ring-2 focus:ring-[#8A6D1F] focus:ring-offset-2
         disabled:opacity-50 disabled:cursor-not-allowed
         ${variantClasses[variant]}
         ${sizeClasses[size]}
