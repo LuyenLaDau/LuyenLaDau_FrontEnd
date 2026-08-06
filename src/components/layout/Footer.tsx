@@ -1,33 +1,106 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ROUTES } from "../../constants";
 import Logo from "../../assets/LuyenLaDau-Logo.svg";
 
 /**
  * Footer — Global footer for public-facing pages
- * Clean, minimal footer matching the design system style
+ * Supports Academic Warm Cream aesthetic via external CSS classes with Vietnamese labels
  */
 export default function Footer() {
+  const location = useLocation();
   const currentYear = new Date().getFullYear();
+  const isHomePage = location.pathname === ROUTES.HOME;
 
   const footerLinks = {
     product: [
-      { label: "CV Scanner", href: "#features" },
-      { label: "Mock Interview", href: "#features" },
-      { label: "Live Coding", href: "#features" },
-      { label: "Pricing", href: "#" },
+      { label: "CV Scanner (ATS)", href: "#features" },
+      { label: "Mock Interview (AI)", href: "#features" },
+      { label: "Live Coding Sandbox", href: "#features" },
     ],
     resources: [
-      { label: "Documentation", href: "#" },
-      { label: "Blog", href: "#" },
-      { label: "FAQ", href: "#" },
-      { label: "Community", href: "#" },
+      { label: "Quy trình làm việc", href: "#how-it-works" },
+      { label: "Đánh giá năng lực", href: "#showcase" },
+      { label: "Tài liệu kỹ thuật", href: "#" },
     ],
     legal: [
-      { label: "Privacy Policy", href: "#" },
-      { label: "Terms of Service", href: "#" },
-      { label: "Cookie Policy", href: "#" },
+      { label: "Chính sách bảo mật", href: "#" },
+      { label: "Điều khoản dịch vụ", href: "#" },
     ],
   };
+
+  if (isHomePage) {
+    return (
+      <footer className="footer-academic">
+        <div className="footer-academic__inner">
+          <div className="footer-academic__top">
+            {/* Brand Column */}
+            <div className="footer-academic__brand-col">
+              <Link to={ROUTES.HOME} className="footer-academic__brand-link">
+                <img src={Logo} alt="Luyện Là Đậu" className="footer-academic__logo-img" />
+                <div>
+                  <span className="footer-academic__brand-title">
+                    Luyện Là Đậu
+                  </span>
+                  <span className="footer-academic__brand-tag">
+                    PRACTICE TO PASS
+                  </span>
+                </div>
+              </Link>
+              <p className="footer-academic__brand-desc">
+                Nền tảng AI luyện phỏng vấn toàn diện — Quét CV ATS, Mock Interview và Live Coding Sandbox — giúp bạn tự tin chinh phục mọi vòng tuyển dụng.
+              </p>
+            </div>
+
+            {/* Links Columns */}
+            <div className="footer-academic__links-group">
+              <div>
+                <h4 className="footer-academic__links-title">TÍNH NĂNG</h4>
+                <ul className="footer-academic__links-list">
+                  {footerLinks.product.map((link) => (
+                    <li key={link.label}>
+                      <a href={link.href} className="footer-academic__link">
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h4 className="footer-academic__links-title">TÀI NGUYÊN</h4>
+                <ul className="footer-academic__links-list">
+                  {footerLinks.resources.map((link) => (
+                    <li key={link.label}>
+                      <a href={link.href} className="footer-academic__link">
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h4 className="footer-academic__links-title">PHÁP LÝ</h4>
+                <ul className="footer-academic__links-list">
+                  {footerLinks.legal.map((link) => (
+                    <li key={link.label}>
+                      <a href={link.href} className="footer-academic__link">
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Bar */}
+          <div className="footer-academic__bottom">
+            <span>© {currentYear} LUYỆN LÀ ĐẬU. ALL RIGHTS RESERVED.</span>
+            <span className="font-label-caps">v1.0</span>
+          </div>
+        </div>
+      </footer>
+    );
+  }
 
   return (
     <footer className="footer">

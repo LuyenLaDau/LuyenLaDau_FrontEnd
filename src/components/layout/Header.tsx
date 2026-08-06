@@ -1,18 +1,53 @@
 import { Link, useLocation } from "react-router-dom";
 import { ROUTES } from "../../constants";
+import { useAuth } from "../../hooks/useAuth";
 import Logo from "../../assets/LuyenLaDau-Logo.svg";
 
 /**
  * Header — Global public navigation bar
- * Used on the HomePage and public-facing pages
+ * Supports Academic Warm Cream aesthetic on HomePage with matched Vietnamese navigation
  */
 export default function Header() {
   const location = useLocation();
+  const { user } = useAuth();
+  const isHomePage = location.pathname === ROUTES.HOME;
+
+  if (isHomePage) {
+    return (
+      <header className="header-academic">
+        <Link to={ROUTES.HOME} className="header-academic__logo">
+          Luyện Là Đậu
+        </Link>
+        <nav className="header-academic__nav">
+          <a className="header-academic__link" href="#how-it-works">
+            Quy trình
+          </a>
+          <a className="header-academic__link" href="#showcase">
+            Đánh giá
+          </a>
+          <a className="header-academic__link" href="#features">
+            Tính năng
+          </a>
+          <a className="header-academic__link" href="#testimonials">
+            Đánh giá ứng viên
+          </a>
+        </nav>
+        <div>
+          <Link
+            to={user ? ROUTES.DASHBOARD : ROUTES.LOGIN}
+            className="header-academic__action-btn"
+          >
+            {user ? "DASHBOARD" : "ĐĂNG NHẬP"}
+          </Link>
+        </div>
+      </header>
+    );
+  }
 
   const navLinks = [
-    { label: "Features", href: "#features" },
-    { label: "How It Works", href: "#how-it-works" },
-    { label: "Testimonials", href: "#testimonials" },
+    { label: "Tính năng", href: "#features" },
+    { label: "Quy trình", href: "#how-it-works" },
+    { label: "Đánh giá", href: "#testimonials" },
   ];
 
   return (
@@ -39,14 +74,16 @@ export default function Header() {
         {/* ── Actions ── */}
         <div className="header__actions">
           <Link
-            to={ROUTES.LOGIN}
+            to={user ? ROUTES.DASHBOARD : ROUTES.LOGIN}
             className={`header__btn header__btn--ghost ${location.pathname === ROUTES.LOGIN ? "header__btn--active" : ""}`}
           >
-            Sign In
+            {user ? "Dashboard" : "Đăng nhập"}
           </Link>
-          <Link to={ROUTES.REGISTER} className="header__btn header__btn--primary">
-            Get Started
-          </Link>
+          {!user && (
+            <Link to={ROUTES.REGISTER} className="header__btn header__btn--primary">
+              Bắt đầu ngay
+            </Link>
+          )}
         </div>
       </div>
     </header>

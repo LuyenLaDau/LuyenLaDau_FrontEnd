@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { ROUTES } from "../../constants";
 import { useAuth } from "../../hooks/useAuth";
-import Logo from "../../assets/LuyenLaDau-Logo.svg";
+import { RadarChart } from "../../components";
 import {
   FiFileText,
   FiMessageSquare,
@@ -14,287 +14,376 @@ import {
   FiStar,
 } from "react-icons/fi";
 
+const homeRadarData = [
+  { subject: "TRÔI CHẢY", value: 85 },
+  { subject: "CHUYÊN MÔN", value: 90 },
+  { subject: "TỪ VỰNG", value: 75 },
+  { subject: "MẠCH LẠC", value: 88 },
+  { subject: "GIẢI QUYẾT VẤN ĐỀ", value: 82 },
+  { subject: "PHÁT ÂM", value: 80 },
+];
+
 /**
- * HomePage — Landing page for "Luyện Là Đậu"
- * Showcases: CV Scanner, Mock Interview, Live Coding
+ * HomePage — Academic Landing Page for "Luyện Là Đậu"
+ * Styled strictly via external CSS classes in index.css
+ * Content aligned with single Header & Footer, translated into Vietnamese with technical terms preserved.
  */
 export default function HomePage() {
   const { user } = useAuth();
 
   return (
-    <div className="home">
-      {/* ══════════════════════════════════════
-         HERO SECTION
-         ══════════════════════════════════════ */}
-      <section className="home__hero">
-        <div className="home__hero-bg" />
-        <div className="home__hero-content">
-          <div className="home__hero-badge">
-            <FiStar size={14} />
-            <span>AI-Powered Interview Platform</span>
-          </div>
-
-          <h1 className="home__hero-title">
-            Luyện tập.{" "}
-            <span className="home__hero-title--accent">Tự tin.</span>
-            <br />
-            Chinh phục phỏng vấn.
-          </h1>
-
-          <p className="home__hero-desc">
-            Nền tảng AI toàn diện giúp bạn chuẩn bị mọi vòng tuyển dụng — từ quét CV,
-            phỏng vấn mô phỏng đến live coding — tất cả trong một nơi duy nhất.
-          </p>
-
-          <div className="home__hero-actions">
-            <Link
-              to={user ? "/cv-scanner" : "/try-cv"}
-              className="home__hero-btn home__hero-btn--primary"
-            >
-              {user ? "Quét CV ngay" : "Quét CV miễn phí"}
-              <FiArrowRight size={18} />
-            </Link>
-            <Link
-              to={user ? ROUTES.DASHBOARD : ROUTES.REGISTER}
-              className="home__hero-btn home__hero-btn--outlined"
-            >
-              {user ? "Về Dashboard" : "Đăng ký tài khoản"}
-            </Link>
-          </div>
-
-          <div className="home__hero-stats">
-            <div className="home__hero-stat">
-              <span className="home__hero-stat-value">10K+</span>
-              <span className="home__hero-stat-label">Ứng viên</span>
+    <div className="home-academic">
+      <main className="home-academic__main">
+        {/* ══════════════════════════════════════
+           1. HERO SECTION
+           ══════════════════════════════════════ */}
+        <section className="home-academic__hero">
+          <div className="home-academic__hero-content">
+            <div className="home-academic__badge-group">
+              <span className="home-academic__doc-ref">[ MA TRẬN PHÂN TÍCH DOC-001 ]</span>
+              <span className="home-academic__ai-coach-tag">
+                <FiStar size={12} /> AI INTERVIEW COACH
+              </span>
             </div>
-            <div className="home__hero-stat-divider" />
-            <div className="home__hero-stat">
-              <span className="home__hero-stat-value">50K+</span>
-              <span className="home__hero-stat-label">Phiên phỏng vấn</span>
-            </div>
-            <div className="home__hero-stat-divider" />
-            <div className="home__hero-stat">
-              <span className="home__hero-stat-value">92%</span>
-              <span className="home__hero-stat-label">Tỉ lệ đậu</span>
-            </div>
-          </div>
-        </div>
 
-        {/* Hero Visual */}
-        <div className="home__hero-visual">
-          <div className="home__hero-card">
-            <img src={Logo} alt="Luyện Là Đậu" className="home__hero-logo" />
-            <div className="home__hero-card-lines">
-              <div className="home__hero-card-line home__hero-card-line--long" />
-              <div className="home__hero-card-line home__hero-card-line--medium" />
-              <div className="home__hero-card-line home__hero-card-line--short" />
-            </div>
-            <div className="home__hero-card-score">
-              <span className="home__hero-card-score-value">85</span>
-              <span className="home__hero-card-score-max">/100</span>
-            </div>
-            <div className="home__hero-card-badge">KHÁ TỐT</div>
-          </div>
-        </div>
-      </section>
+            <h1 className="home-academic__hero-title">
+              Luyện tập như buổi phỏng vấn đã diễn ra.
+            </h1>
 
-      {/* ══════════════════════════════════════
-         FEATURES SECTION
-         ══════════════════════════════════════ */}
-      <section className="home__features" id="features">
-        <div className="home__section-header">
-          <span className="home__section-tag">Core Features</span>
-          <h2 className="home__section-title">Ba trụ cột giúp bạn chinh phục</h2>
-          <p className="home__section-desc">
-            Mỗi tính năng được thiết kế để tối ưu hóa từng giai đoạn chuẩn bị phỏng vấn của bạn.
-          </p>
-        </div>
-
-        <div className="home__features-grid">
-          {/* Feature 1: CV Scanner */}
-          <div className="home__feature-card">
-            <div className="home__feature-icon home__feature-icon--secondary">
-              <FiFileText size={28} />
-            </div>
-            <h3 className="home__feature-title">CV Scanner</h3>
-            <p className="home__feature-desc">
-              AI phân tích và chấm điểm CV theo chuẩn ATS. Gợi ý cải thiện từ khóa, cấu trúc và nội dung
-              để tăng cơ hội lọt qua vòng sàng lọc tự động.
+            <p className="home-academic__hero-desc">
+              Trải nghiệm các bài đánh giá Technical & Behavioral khắc nghiệt với AI. Nhận phản hồi chuyên sâu dòng-qua-dòng theo chuẩn Rubrics doanh nghiệp trước khi bước vào buổi phỏng vấn thực tế.
             </p>
-            <ul className="home__feature-list">
-              <li><FiCheckCircle size={16} /> Chấm điểm ATS 0–100</li>
-              <li><FiCheckCircle size={16} /> Phân tích từ khóa</li>
-              <li><FiCheckCircle size={16} /> Gợi ý cải thiện chi tiết</li>
-            </ul>
-          </div>
 
-          {/* Feature 2: Mock Interview */}
-          <div className="home__feature-card home__feature-card--highlight">
-            <div className="home__feature-icon home__feature-icon--tertiary">
-              <FiMessageSquare size={28} />
-            </div>
-            <h3 className="home__feature-title">Mock Interview</h3>
-            <p className="home__feature-desc">
-              Phỏng vấn mô phỏng với AI interviewer đa phong cách — từ behavioral, technical
-              đến system design — phản hồi real-time và rubrics chi tiết.
-            </p>
-            <ul className="home__feature-list">
-              <li><FiCheckCircle size={16} /> AI Personas đa phong cách</li>
-              <li><FiCheckCircle size={16} /> Phản hồi real-time</li>
-              <li><FiCheckCircle size={16} /> Rubrics đánh giá toàn diện</li>
-            </ul>
-          </div>
-
-          {/* Feature 3: Live Coding */}
-          <div className="home__feature-card">
-            <div className="home__feature-icon home__feature-icon--primary">
-              <FiCode size={28} />
-            </div>
-            <h3 className="home__feature-title">Live Coding</h3>
-            <p className="home__feature-desc">
-              Sandbox luyện code trực tiếp với đề bài từ dễ đến khó. Hỗ trợ nhiều ngôn ngữ,
-              auto-grading và phân tích hiệu suất thuật toán.
-            </p>
-            <ul className="home__feature-list">
-              <li><FiCheckCircle size={16} /> Multi-language support</li>
-              <li><FiCheckCircle size={16} /> Auto-grading & test cases</li>
-              <li><FiCheckCircle size={16} /> Phân tích complexity</li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════
-         HOW IT WORKS SECTION
-         ══════════════════════════════════════ */}
-      <section className="home__how-it-works" id="how-it-works">
-        <div className="home__section-header">
-          <span className="home__section-tag">How It Works</span>
-          <h2 className="home__section-title">Bắt đầu chỉ trong 3 bước</h2>
-          <p className="home__section-desc">
-            Quy trình đơn giản, hiệu quả — từ upload CV đến sẵn sàng phỏng vấn.
-          </p>
-        </div>
-
-        <div className="home__steps">
-          <div className="home__step">
-            <div className="home__step-number">
-              <FiUpload size={24} />
-            </div>
-            <div className="home__step-connector" />
-            <h3 className="home__step-title">Upload CV</h3>
-            <p className="home__step-desc">
-              Tải lên CV của bạn. AI sẽ phân tích và đánh giá toàn diện trong vài giây.
-            </p>
-          </div>
-
-          <div className="home__step">
-            <div className="home__step-number home__step-number--secondary">
-              <FiCpu size={24} />
-            </div>
-            <div className="home__step-connector" />
-            <h3 className="home__step-title">AI Phân Tích</h3>
-            <p className="home__step-desc">
-              Hệ thống tạo lộ trình luyện tập cá nhân hóa dựa trên điểm mạnh và điểm yếu.
-            </p>
-          </div>
-
-          <div className="home__step">
-            <div className="home__step-number home__step-number--tertiary">
-              <FiTarget size={24} />
-            </div>
-            <div className="home__step-connector" />
-            <h3 className="home__step-title">Luyện & Chinh Phục</h3>
-            <p className="home__step-desc">
-              Mock interview, live coding và nhận feedback chi tiết. Luyện cho đến khi sẵn sàng.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════
-         TESTIMONIALS SECTION
-         ══════════════════════════════════════ */}
-      <section className="home__testimonials" id="testimonials">
-        <div className="home__section-header">
-          <span className="home__section-tag">Testimonials</span>
-          <h2 className="home__section-title">Ứng viên nói gì?</h2>
-        </div>
-
-        <div className="home__testimonials-grid">
-          <div className="home__testimonial">
-            <p className="home__testimonial-text">
-              "Nhờ Luyện Là Đậu mà mình đã pass vòng technical interview ở FPT Software.
-              Mock interview giống thực tế đến kinh ngạc!"
-            </p>
-            <div className="home__testimonial-author">
-              <div className="home__testimonial-avatar">NM</div>
-              <div>
-                <span className="home__testimonial-name">Nguyễn Minh</span>
-                <span className="home__testimonial-role">Software Engineer @ FPT</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="home__testimonial">
-            <p className="home__testimonial-text">
-              "CV Scanner giúp mình tăng điểm ATS từ 45 lên 88. Được gọi phỏng vấn nhiều hơn hẳn
-              sau khi tối ưu theo gợi ý."
-            </p>
-            <div className="home__testimonial-author">
-              <div className="home__testimonial-avatar">TL</div>
-              <div>
-                <span className="home__testimonial-name">Trần Linh</span>
-                <span className="home__testimonial-role">Frontend Dev @ Tiki</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="home__testimonial">
-            <p className="home__testimonial-text">
-              "Live Coding sandbox rất giống môi trường phỏng vấn thực. Auto-grading
-              giúp mình biết ngay lỗi sai ở đâu."
-            </p>
-            <div className="home__testimonial-author">
-              <div className="home__testimonial-avatar">PH</div>
-              <div>
-                <span className="home__testimonial-name">Phạm Hùng</span>
-                <span className="home__testimonial-role">Backend Dev @ VNG</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════
-         CTA SECTION
-         ══════════════════════════════════════ */}
-      <section className="home__cta">
-        <div className="home__cta-content">
-          <h2 className="home__cta-title">Sẵn sàng chinh phục?</h2>
-          <p className="home__cta-desc">
-            Tham gia cùng hàng ngàn ứng viên đã thành công. Bắt đầu luyện tập ngay hôm nay.
-          </p>
-          <div className="home__cta-actions">
-            {user ? (
-              <Link to={ROUTES.DASHBOARD} className="home__hero-btn home__hero-btn--primary">
-                Về Dashboard
-                <FiArrowRight size={18} />
+            <div className="home-academic__hero-actions">
+              <Link
+                to={user ? "/cv-scanner" : "/try-cv"}
+                className="btn-gold"
+              >
+                {user ? "QUÉT CV NGAY" : "START FREE SESSION"}
+                <FiArrowRight size={16} />
               </Link>
-            ) : (
-              <>
-                <Link to={ROUTES.REGISTER} className="home__hero-btn home__hero-btn--primary">
-                  Đăng ký miễn phí
-                  <FiArrowRight size={18} />
-                </Link>
-                <Link to={ROUTES.LOGIN} className="home__hero-btn home__hero-btn--outlined">
-                  Đã có tài khoản? Đăng nhập
-                </Link>
-              </>
-            )}
+              <Link
+                to={user ? ROUTES.DASHBOARD : ROUTES.REGISTER}
+                className="btn-outline-charcoal"
+              >
+                {user ? "VỀ DASHBOARD" : "TẠO TÀI KHOẢN MIỄN PHÍ"}
+              </Link>
+            </div>
+
+            {/* Quick Metrics */}
+            <div className="home-academic__hero-metrics">
+              <div>
+                <span className="home-academic__metric-val">10K+</span>
+                <span className="home-academic__metric-lbl">Ứng viên thành công</span>
+              </div>
+              <div>
+                <span className="home-academic__metric-val">50K+</span>
+                <span className="home-academic__metric-lbl">Phiên phỏng vấn AI</span>
+              </div>
+              <div>
+                <span className="home-academic__metric-val home-academic__metric-val--gold">92%</span>
+                <span className="home-academic__metric-lbl">Tỉ lệ đỗ phỏng vấn</span>
+              </div>
+            </div>
           </div>
-        </div>
-      </section>
+
+          {/* Hero Visual: Annotated CV Exhibit (FIG 1.1) */}
+          <div>
+            <div className="home-academic__cv-exhibit">
+              <div className="home-academic__cv-fig-tag">
+                FIG 1.1
+              </div>
+              <div className="home-academic__cv-content">
+                <div className="home-academic__cv-line home-academic__cv-line--header" />
+                <div className="home-academic__cv-line" />
+                <div className="home-academic__cv-line home-academic__cv-line--short" />
+                <div className="home-academic__cv-line relative">
+                  {/* Red pen annotation */}
+                  <div className="home-academic__cv-annotation-weak">
+                    WEAK METRIC (Chỉ số yếu)
+                  </div>
+                  {/* Connector line */}
+                  <svg className="absolute -right-14 top-1 w-14 h-4" preserveAspectRatio="none">
+                    <path d="M0,0 L56,16" fill="none" stroke="#D32F2F" strokeWidth="1" />
+                  </svg>
+                </div>
+                <div className="home-academic__cv-line home-academic__cv-line--narrow" />
+                <br />
+                <div className="home-academic__cv-line" />
+                <div className="home-academic__cv-line" />
+                <div className="home-academic__cv-line home-academic__cv-line--three-quarters relative">
+                  {/* Red pen annotation */}
+                  <div className="home-academic__cv-annotation-clarify">
+                    CLARIFY STAR (Cần làm rõ)
+                  </div>
+                </div>
+              </div>
+
+              <div className="home-academic__cv-footer">
+                <span className="opacity-60">ATS PARSER CHECK</span>
+                <span className="text-gold font-bold">SCORE: 85/100</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ══════════════════════════════════════
+           2. HOW IT WORKS (OPERATIONAL WORKFLOW)
+           ══════════════════════════════════════ */}
+        <section className="home-academic__workflow" id="how-it-works">
+          <div className="home-academic__workflow-header">
+            <div>
+              <span className="home-academic__workflow-tag">
+                Operational Workflow
+              </span>
+              <h2 className="home-academic__workflow-title">
+                Quy trình luyện tập 4 bước
+              </h2>
+            </div>
+            <span className="font-technical-data text-[12px] opacity-60 hidden md:inline">
+              [ STAGES 01 — 04 ]
+            </span>
+          </div>
+
+          <div className="home-academic__workflow-grid">
+            {/* Step 1 */}
+            <div className="home-academic__workflow-card">
+              <div className="home-academic__workflow-card-top">
+                <span className="home-academic__workflow-num">01</span>
+                <FiUpload size={20} />
+              </div>
+              <h3 className="home-academic__workflow-card-title">Upload Dossier</h3>
+              <p className="home-academic__workflow-card-desc">
+                Tải lên CV hiện tại và mô tả công việc (Job Description) mục tiêu để phân tích dữ liệu đầu vào.
+              </p>
+            </div>
+
+            {/* Step 2 */}
+            <div className="home-academic__workflow-card">
+              <div className="home-academic__workflow-card-top">
+                <span className="home-academic__workflow-num">02</span>
+                <FiFileText size={20} />
+              </div>
+              <h3 className="home-academic__workflow-card-title">Initial Grading</h3>
+              <p className="home-academic__workflow-card-desc">
+                Nhận điểm số khách quan chuẩn ATS (0–100) kèm phân tích từ khóa và cấu trúc CV chi tiết.
+              </p>
+            </div>
+
+            {/* Step 3 */}
+            <div className="home-academic__workflow-card">
+              <div className="home-academic__workflow-card-top">
+                <span className="home-academic__workflow-num">03</span>
+                <FiCpu size={20} />
+              </div>
+              <h3 className="home-academic__workflow-card-title">Mock Interrogation</h3>
+              <p className="home-academic__workflow-card-desc">
+                Tham gia phỏng vấn mô phỏng tương tác thời gian thực với các AI Evaluator chuyên biệt.
+              </p>
+            </div>
+
+            {/* Step 4 */}
+            <div className="home-academic__workflow-card">
+              <div className="home-academic__workflow-card-top">
+                <span className="home-academic__workflow-num">04</span>
+                <FiTarget size={20} />
+              </div>
+              <h3 className="home-academic__workflow-card-title">Actionable Roadmap</h3>
+              <p className="home-academic__workflow-card-desc">
+                Xem lại bản ghi phỏng vấn có chú thích, nhận rubrics chấm điểm và lộ trình cải thiện mục tiêu.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ══════════════════════════════════════
+           3. RADAR CHART SHOWCASE
+           ══════════════════════════════════════ */}
+        <section className="home-academic__showcase" id="showcase">
+          <span className="home-academic__section-fig">
+            [ FIG 2.1 — SKILL DIAGNOSTIC ]
+          </span>
+
+          <h2 className="home-academic__showcase-title">
+            Đánh giá chính xác vị thế của bạn.
+          </h2>
+
+          <p className="home-academic__showcase-desc">
+            Phân tích toàn diện 6 chiều năng lực phỏng vấn — từ độ lưu khoát, thuật ngữ chuyên môn đến tư duy Problem Solving và cấu trúc diễn đạt.
+          </p>
+
+          <div className="home-academic__radar-container">
+            <RadarChart
+              data={homeRadarData}
+              color="#8A6D1F"
+              fillOpacity={0.2}
+              height={580}
+            />
+          </div>
+
+          <div className="home-academic__badge-score">
+            BĂNG ĐIỂM TỔNG QUAN (OVERALL BAND): <span className="text-gold font-bold">8.5 / 10</span>
+          </div>
+        </section>
+
+        {/* ══════════════════════════════════════
+           4. CORE PILLARS (FEATURES SECTION)
+           ══════════════════════════════════════ */}
+        <section className="home-academic__pillars" id="features">
+          <div className="home-academic__pillars-header">
+            <span className="home-academic__pillars-tag">Core Pillars</span>
+            <h2 className="home-academic__pillars-title">Ba trụ cột chuẩn bị phỏng vấn</h2>
+            <p className="home-academic__pillars-desc">
+              Mỗi tính năng được thiết kế chuyên sâu giúp bạn làm chủ từng vòng tuyển dụng.
+            </p>
+          </div>
+
+          <div className="home-academic__pillars-grid">
+            {/* Feature 1: CV Scanner */}
+            <div className="home-academic__pillar-card">
+              <div>
+                <div className="home-academic__pillar-icon">
+                  <FiFileText size={24} />
+                </div>
+                <span className="home-academic__pillar-num">PILLAR 01</span>
+                <h3 className="home-academic__pillar-title">CV Scanner</h3>
+                <p className="home-academic__pillar-desc">
+                  AI phân tích & chấm điểm CV theo thuật toán ATS parsers. Gợi ý từ khóa thiếu hụt và tối ưu bố cục theo tiêu chuẩn doanh nghiệp.
+                </p>
+              </div>
+              <ul className="home-academic__pillar-list">
+                <li><FiCheckCircle size={14} className="text-gold" /> Chấm điểm ATS Score 0–100</li>
+                <li><FiCheckCircle size={14} className="text-gold" /> Phân tích từ khóa chuyên ngành</li>
+                <li><FiCheckCircle size={14} className="text-gold" /> Gợi ý sửa lỗi dòng-qua-dòng</li>
+              </ul>
+            </div>
+
+            {/* Feature 2: Mock Interview */}
+            <div className="home-academic__pillar-card home-academic__pillar-card--highlight">
+              <div className="home-academic__popular-badge">PHỔ BIẾN NHẤT</div>
+              <div>
+                <div className="home-academic__pillar-icon home-academic__pillar-icon--gold">
+                  <FiMessageSquare size={24} />
+                </div>
+                <span className="home-academic__pillar-num home-academic__pillar-num--gold">PILLAR 02</span>
+                <h3 className="home-academic__pillar-title">Mock Interview</h3>
+                <p className="home-academic__pillar-desc">
+                  Phỏng vấn mô phỏng với AI Interviewer đa phong cách — Behavioral, Technical, System Design — nhận phản hồi real-time và Rubrics chi tiết.
+                </p>
+              </div>
+              <ul className="home-academic__pillar-list">
+                <li><FiCheckCircle size={14} className="text-gold" /> AI Personas phỏng vấn đa dạng</li>
+                <li><FiCheckCircle size={14} className="text-gold" /> Phản hồi Voice & Text real-time</li>
+                <li><FiCheckCircle size={14} className="text-gold" /> Rubric chấm điểm năng lực chi tiết</li>
+              </ul>
+            </div>
+
+            {/* Feature 3: Live Coding */}
+            <div className="home-academic__pillar-card">
+              <div>
+                <div className="home-academic__pillar-icon">
+                  <FiCode size={24} />
+                </div>
+                <span className="home-academic__pillar-num">PILLAR 03</span>
+                <h3 className="home-academic__pillar-title">Live Coding</h3>
+                <p className="home-academic__pillar-desc">
+                  Môi trường lập trình trực tuyến với kho bài tập chuẩn phỏng vấn. Auto-grading, chấm test cases và phân tích độ phức tạp thuật toán.
+                </p>
+              </div>
+              <ul className="home-academic__pillar-list">
+                <li><FiCheckCircle size={14} className="text-gold" /> Hỗ trợ đa ngôn ngữ lập trình</li>
+                <li><FiCheckCircle size={14} className="text-gold" /> Auto-grading & Test Cases</li>
+                <li><FiCheckCircle size={14} className="text-gold" /> Phân tích Time & Space Complexity</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* ══════════════════════════════════════
+           5. TESTIMONIALS SECTION
+           ══════════════════════════════════════ */}
+        <section className="home-academic__testimonials" id="testimonials">
+          <div className="home-academic__workflow-header">
+            <div>
+              <span className="home-academic__workflow-tag">Evaluator Reviews</span>
+              <h2 className="home-academic__workflow-title">Ứng viên nói gì về Luyện Là Đậu?</h2>
+            </div>
+            <span className="font-technical-data text-[12px] opacity-60 hidden md:inline">
+              [ VERIFIED CANDIDATES ]
+            </span>
+          </div>
+
+          <div className="home-academic__testimonials-grid">
+            <div className="home-academic__testimonial-card">
+              <p className="home-academic__testimonial-text">
+                "Nhờ Luyện Là Đậu mà mình đã pass vòng Technical Interview tại FPT Software. AI Mock Interview phản hồi sát thực tế đến kinh ngạc!"
+              </p>
+              <div className="home-academic__testimonial-author">
+                <div className="home-academic__avatar">NM</div>
+                <div>
+                  <span className="home-academic__author-name">Nguyễn Minh</span>
+                  <span className="home-academic__author-role">Software Engineer @ FPT</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="home-academic__testimonial-card">
+              <p className="home-academic__testimonial-text">
+                "CV Scanner giúp mình tăng điểm ATS từ 45 lên 88. Số lượng lời mời phỏng vấn tăng rõ rệt sau khi tối ưu từ khóa theo gợi ý."
+              </p>
+              <div className="home-academic__testimonial-author">
+                <div className="home-academic__avatar home-academic__avatar--charcoal">TL</div>
+                <div>
+                  <span className="home-academic__author-name">Trần Linh</span>
+                  <span className="home-academic__author-role">Frontend Dev @ Tiki</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="home-academic__testimonial-card">
+              <p className="home-academic__testimonial-text">
+                "Môi trường Live Coding rất giống với phỏng vấn thực tế tại các tập đoàn công nghệ. Auto-grading giúp mình nhận ra ngay lỗi sai để khắc phục."
+              </p>
+              <div className="home-academic__testimonial-author">
+                <div className="home-academic__avatar">PH</div>
+                <div>
+                  <span className="home-academic__author-name">Phạm Hùng</span>
+                  <span className="home-academic__author-role">Backend Dev @ VNG</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ══════════════════════════════════════
+           6. CALL TO ACTION (CTA)
+           ══════════════════════════════════════ */}
+        <section className="home-academic__cta" id="cta">
+          <div className="home-academic__cta-box">
+            <span className="home-academic__cta-tag">[ SESSION CHECK FINAL ]</span>
+            <h2 className="home-academic__cta-title">Sẵn sàng chinh phục phỏng vấn?</h2>
+            <p className="home-academic__cta-desc">
+              Tham gia cùng hàng ngàn ứng viên đã thành công. Bắt đầu luyện tập miễn phí ngay hôm nay.
+            </p>
+            <div className="home-academic__cta-actions">
+              {user ? (
+                <Link to={ROUTES.DASHBOARD} className="btn-gold">
+                  VỀ DASHBOARD <FiArrowRight size={16} />
+                </Link>
+              ) : (
+                <>
+                  <Link to={ROUTES.REGISTER} className="btn-gold">
+                    ĐĂNG KÝ MIỄN PHÍ <FiArrowRight size={16} />
+                  </Link>
+                  <Link to={ROUTES.LOGIN} className="btn-outline-charcoal">
+                    ĐÃ CÓ TÀI KHOẢN? ĐĂNG NHẬP
+                  </Link>
+                </>
+              )}
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
   );
 }
