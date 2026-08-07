@@ -32,7 +32,7 @@ export default function CVReviewPage() {
           </button>
           <div className="cvr-header__info">
             <h1 className="cvr-header__title">
-              Chấm Điểm CV
+              Đánh giá CV
             </h1>
             <div className="cvr-header__meta">
               <span className="cvr-header__meta-file">

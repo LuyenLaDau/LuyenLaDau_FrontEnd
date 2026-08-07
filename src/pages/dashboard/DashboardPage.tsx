@@ -164,7 +164,8 @@ export default function DashboardPage() {
               <RadarChart
                 labels={radarData.labels}
                 values={radarData.values}
-                size={200}
+                size="100%"
+                height={280}
               />
             </div>
             <p className="dashboard__radar-insight">

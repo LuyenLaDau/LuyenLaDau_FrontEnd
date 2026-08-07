@@ -8,6 +8,9 @@ import {
   QuickSetupPage,
   DashboardPage,
   PersonaSelectionPage,
+  MockInterviewSetupPage,
+  MockInterviewSessionPage,
+  MockInterviewEvaluationPage,
   QuestionBankPage,
   HomePage,
   TrialCVPage,
@@ -47,12 +50,20 @@ const router = createBrowserRouter([
     ],
   },
 
+  // ── Fullscreen Routes (Distraction-Free, No Sidebar) ──
+  {
+    path: "/interviews/session",
+    element: <MockInterviewSessionPage />,
+  },
+
   // ── Main Routes (protected) ──
   {
     element: <MainLayout />,
     children: [
       { path: ROUTES.DASHBOARD, element: <DashboardPage /> },
-      { path: "/interviews", element: <PersonaSelectionPage /> },
+      { path: "/interviews", element: <MockInterviewSetupPage /> },
+      { path: "/interviews/personas", element: <PersonaSelectionPage /> },
+      { path: "/interviews/evaluation", element: <MockInterviewEvaluationPage /> },
       { path: "/library", element: <QuestionBankPage /> },
       { path: ROUTES.RUBRICS, element: <RubricsPage /> },
       { path: ROUTES.RUBRICS_REVIEW, element: <CVReviewPage /> },

@@ -26,6 +26,36 @@ export interface RadarChartProps {
 }
 
 /**
+  * Custom tick renderer to support multi-line labels and proper SVG text positioning
+  */
+const renderCustomPolarTick = (props: any) => {
+  const { payload, x, y, textAnchor } = props;
+  if (!payload) return null;
+  const value = String(payload.value || "");
+  const lines = value.split("\n");
+
+  const dyOffset = lines.length > 1 ? -((lines.length - 1) * 6) : 0;
+
+  return (
+    <text
+      x={x}
+      y={y}
+      textAnchor={textAnchor || "middle"}
+      fill="#1C1C1C"
+      fontSize={11}
+      fontFamily="var(--font-technical-data, 'JetBrains Mono', monospace)"
+      fontWeight={600}
+    >
+      {lines.map((line, index) => (
+        <tspan key={index} x={x} dy={index === 0 ? dyOffset : 13}>
+          {line}
+        </tspan>
+      ))}
+    </text>
+  );
+};
+
+/**
  * Reusable RadarChart component powered by Recharts
  * Supports both legacy (labels + values) and recharts-native (data array) props.
  */
@@ -35,7 +65,7 @@ export default function RadarChart({
   values,
   maxValue,
   size = "100%",
-  height = 360,
+  height = 280,
   color = "#8A6D1F",
   fillOpacity = 0.25,
   className = "",
@@ -63,18 +93,19 @@ export default function RadarChart({
   const calculatedDomainMax = maxValue || 100;
 
   return (
-    <div className={`w-full flex justify-center items-center ${className}`}>
+    <div className={`w-full flex justify-center items-center ${className}`} style={{ width: "100%", minHeight: height }}>
       <ResponsiveContainer width={size as any} height={height}>
-        <RechartsRadarChart cx="50%" cy="50%" outerRadius="72%" data={chartData}>
+        <RechartsRadarChart
+          cx="50%"
+          cy="50%"
+          outerRadius="72%"
+          data={chartData}
+          margin={{ top: 10, right: 25, bottom: 10, left: 25 }}
+        >
           <PolarGrid stroke="#1C1C1C" strokeOpacity={0.25} />
           <PolarAngleAxis
             dataKey="subject"
-            tick={{
-              fill: "#1C1C1C",
-              fontSize: 11,
-              fontFamily: "var(--font-technical-data, 'JetBrains Mono', monospace)",
-              fontWeight: 600,
-            }}
+            tick={renderCustomPolarTick}
           />
           <PolarRadiusAxis angle={30} domain={[0, calculatedDomainMax]} tick={false} axisLine={false} />
           <Radar
@@ -90,3 +121,4 @@ export default function RadarChart({
     </div>
   );
 }
+

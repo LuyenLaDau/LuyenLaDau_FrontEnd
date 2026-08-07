@@ -18,7 +18,7 @@ const navItems = [
   { label: "Dashboard", icon: FiGrid, path: ROUTES.DASHBOARD },
   { label: "Mock Interview", icon: FiMessageSquare, path: "/interviews" },
   { label: "Live Coding", icon: FiCode, path: ROUTES.LIVE_CODING },
-  { label: "Chấm Điểm CV", icon: FiClipboard, path: ROUTES.RUBRICS },
+  { label: "Đánh giá CV", icon: FiClipboard, path: ROUTES.RUBRICS },
   { label: "Ngân Hàng Câu Hỏi", icon: FiBook, path: "/library" },
 ];
 
