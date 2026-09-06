@@ -4,9 +4,7 @@ import { useAuth } from "../../hooks/useAuth";
 import {
   FiGrid,
   FiMessageSquare,
-  FiTrendingUp,
   FiClipboard,
-  FiFileText,
   FiBook,
   FiCode,
   FiHelpCircle,
@@ -34,8 +32,8 @@ export default function Sidebar() {
 
   const isActive = (path: string) => location.pathname === path;
 
-  const handleSignOut = () => {
-    logout();
+  const handleSignOut = async () => {
+    await logout();
     navigate(ROUTES.HOME);
   };
 
@@ -47,7 +45,7 @@ export default function Sidebar() {
         <span className="sidebar__brand-sub">Interview Coach</span>
         {user && (
           <span className="sidebar__brand-session">
-            {user.name}
+            {user.username}
           </span>
         )}
       </div>

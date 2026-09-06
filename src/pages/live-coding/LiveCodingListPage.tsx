@@ -1,28 +1,52 @@
-import React, { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { LIVE_CODING_CHALLENGES, type CodingChallenge } from "../../mockdata/liveCodingData";
-import { ROUTES } from "../../constants";
-import { FiCode, FiSearch, FiClock, FiCheckCircle, FiPlay, FiAward, FiCpu } from "react-icons/fi";
+import { problemService } from "../../services";
+import type { ProblemResponse } from "../../types";
+
+import { FiCode, FiSearch, FiClock, FiCheckCircle, FiPlay } from "react-icons/fi";
 
 export default function LiveCodingListPage() {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>("ALL");
+  const [problems, setProblems] = useState<ProblemResponse[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const categories = ["ALL", "Hash Maps & Arrays", "Strings & Sorting", "Design & Data Structures", "Trees & Heap / Priority Queue"];
+  const categories = [
+    "ALL",
+    "Array",
+    "String",
+    "Math",
+    "Dynamic Programming",
+  ];
   const difficulties = ["ALL", "EASY", "MEDIUM", "HARD"];
 
-  const filteredChallenges = LIVE_CODING_CHALLENGES.filter((challenge) => {
-    const matchesSearch =
-      challenge.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      challenge.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      challenge.category.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = selectedCategory === "ALL" || challenge.category === selectedCategory;
-    const matchesDifficulty = selectedDifficulty === "ALL" || challenge.difficulty === selectedDifficulty;
+  // Fetch problems from backend
+  useEffect(() => {
+    const fetchProblems = async () => {
+      setIsLoading(true);
+      try {
+        const params: Record<string, string> = {};
+        if (selectedDifficulty !== "ALL") params.difficulty = selectedDifficulty;
+        if (selectedCategory !== "ALL") params.category = selectedCategory;
+        if (searchTerm) params.search = searchTerm;
 
-    return matchesSearch && matchesCategory && matchesDifficulty;
-  });
+        const result = await problemService.listProblems({
+          ...params,
+          size: 50,
+        });
+        setProblems(result.content);
+      } catch (err) {
+        console.error("Failed to fetch problems:", err);
+        setProblems([]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchProblems();
+  }, [selectedCategory, selectedDifficulty, searchTerm]);
 
   const getDifficultyBadgeClass = (diff: string) => {
     switch (diff) {
@@ -50,12 +74,8 @@ export default function LiveCodingListPage() {
         </div>
         <div className="live-coding-list__stats">
           <div className="live-coding-list__stat-box">
-            <span className="live-coding-list__stat-number">{LIVE_CODING_CHALLENGES.length}</span>
+            <span className="live-coding-list__stat-number">{problems.length}</span>
             <span className="live-coding-list__stat-label">Total Challenges</span>
-          </div>
-          <div className="live-coding-list__stat-box">
-            <span className="live-coding-list__stat-number">4</span>
-            <span className="live-coding-list__stat-label">Topic Domains</span>
           </div>
         </div>
       </header>
@@ -68,7 +88,7 @@ export default function LiveCodingListPage() {
           <input
             type="text"
             className="live-coding-list__search-input"
-            placeholder="Search by title, ID (#001), or category..."
+            placeholder="Search by title or category..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -109,54 +129,48 @@ export default function LiveCodingListPage() {
 
       {/* Challenge Grid */}
       <div className="live-coding-list__grid">
-        {filteredChallenges.length > 0 ? (
-          filteredChallenges.map((challenge) => (
-            <div key={challenge.id} className="live-coding-card">
+        {isLoading ? (
+          <div className="live-coding-list__empty">
+            <div className="route-guard-loading__spinner" />
+            <p>Đang tải bài tập...</p>
+          </div>
+        ) : problems.length > 0 ? (
+          problems.map((problem) => (
+            <div key={problem.id} className="live-coding-card">
               <div className="live-coding-card__header">
                 <div className="live-coding-card__id-group">
-                  <span className="live-coding-card__id">{challenge.code}</span>
-                  <span className={`live-coding-card__stamp ${getDifficultyBadgeClass(challenge.difficulty)}`}>
-                    {challenge.difficulty}
+                  <span className="live-coding-card__id">{problem.code}</span>
+                  <span
+                    className={`live-coding-card__stamp ${getDifficultyBadgeClass(problem.difficulty)}`}
+                  >
+                    {problem.difficulty}
                   </span>
                 </div>
-                <span className="live-coding-card__category">{challenge.category}</span>
+                <span className="live-coding-card__category">{problem.category}</span>
               </div>
 
-              <h2 className="live-coding-card__title">{challenge.title}</h2>
-              <p className="live-coding-card__desc">
-                {challenge.description.split("\n")[0]}
-              </p>
+              <h2 className="live-coding-card__title">{problem.title}</h2>
 
               <div className="live-coding-card__meta">
                 <div className="live-coding-card__meta-item">
                   <FiClock size={14} />
-                  <span>Time: {challenge.timeLimit}</span>
+                  <span>Time: {problem.timeLimitDisplay || `${problem.timeLimitSeconds}s`}</span>
                 </div>
-                <div className="live-coding-card__meta-item">
-                  <FiCheckCircle size={14} />
-                  <span>Acceptance: {challenge.acceptedRate}</span>
-                </div>
-                <div className="live-coding-card__meta-item">
-                  <FiCpu size={14} />
-                  <span>Complexity: {challenge.complexity.time}</span>
-                </div>
+                {problem.acceptedRate && (
+                  <div className="live-coding-card__meta-item">
+                    <FiCheckCircle size={14} />
+                    <span>Acceptance: {problem.acceptedRate}</span>
+                  </div>
+                )}
               </div>
 
               <div className="live-coding-card__footer">
                 <button
-                  onClick={() => navigate(`/live-coding/${challenge.id}`)}
+                  onClick={() => navigate(`/live-coding/${problem.id}`)}
                   className="live-coding-card__btn-start"
                 >
                   <FiPlay size={14} />
-                  <span>START CODING SESSION</span>
-                </button>
-                <button
-                  onClick={() => navigate(`/live-coding/${challenge.id}/result`)}
-                  className="live-coding-card__btn-eval"
-                  title="View sample evaluation report"
-                >
-                  <FiAward size={14} />
-                  <span>VIEW RATING</span>
+                  <span>START CODING</span>
                 </button>
               </div>
             </div>

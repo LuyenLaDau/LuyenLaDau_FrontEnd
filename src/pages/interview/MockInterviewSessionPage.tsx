@@ -3,7 +3,6 @@ import { useLocation, useNavigate, Link } from "react-router-dom";
 import {
   FiLogOut,
   FiMic,
-  FiSend,
   FiAlertTriangle,
   FiCheckCircle,
   FiBell,
@@ -32,7 +31,7 @@ export default function MockInterviewSessionPage() {
 
   // Timer State
   const [secondsElapsed, setSecondsElapsed] = useState(842); // 14:02 initial sample
-  const [isRecording, setIsRecording] = useState(true);
+  const [isRecording] = useState(true);
 
   // Transcript state
   const [messages, setMessages] = useState<Message[]>([

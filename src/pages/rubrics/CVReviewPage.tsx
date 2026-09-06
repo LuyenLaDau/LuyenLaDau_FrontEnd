@@ -10,7 +10,7 @@ export default function CVReviewPage() {
   const historyItem = ratingHistoryList.find((item) => item.id === id);
   const data: CVReviewData = sampleCVReviewData;
 
-  const candidateName = historyItem?.candidateName || data.candidate.name;
+
   const fileName = historyItem?.fileName || data.fileName;
   const scanDate = historyItem?.date || data.scanDate;
   const score = historyItem?.totalScore || data.totalScore;

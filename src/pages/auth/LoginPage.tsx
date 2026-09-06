@@ -1,15 +1,14 @@
 import { type FormEvent, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { GoogleLogin, type CredentialResponse } from "@react-oauth/google";
 import { Button, Input, Divider } from "../../components";
 import { ROUTES } from "../../constants";
 import { useAuth } from "../../hooks/useAuth";
-import { MOCK_CREDENTIALS } from "../../mockdata/auth";
-import { FcGoogle } from "react-icons/fc";
-import { FiInfo } from "react-icons/fi";
 
 /**
  * LoginPage - REF: AUTH-01
  * Main authentication page for the "Luyện Là Đậu" platform.
+ * Supports email/password login AND Google OAuth.
  */
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -19,8 +18,12 @@ export default function LoginPage() {
     {}
   );
 
-  const { login } = useAuth();
+  const { login, googleLogin } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Redirect destination: original page the user tried to access, or dashboard
+  const redirectTo = (location.state as { from?: string })?.from || ROUTES.DASHBOARD;
 
   const validate = (): boolean => {
     const newErrors: { email?: string; password?: string } = {};
@@ -41,18 +44,31 @@ export default function LoginPage() {
     return Object.keys(newErrors).length === 0;
   };
 
+  /**
+   * Map backend error messages (English) to Vietnamese for user display.
+   */
+  const mapBackendError = (message: string): string => {
+    const errorMap: Record<string, string> = {
+      "Invalid email or password": "Email hoặc mật khẩu không đúng",
+      "This account uses Google login. Please sign in with Google.":
+        "Tài khoản này sử dụng đăng nhập Google. Vui lòng đăng nhập bằng Google.",
+    };
+    return errorMap[message] || message;
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
     if (!validate()) return;
 
     setIsLoading(true);
+    setErrors({});
     try {
-      const result = await login(email, password);
+      const result = await login(email.trim(), password);
       if (result.success) {
-        navigate(ROUTES.DASHBOARD);
+        navigate(redirectTo);
       } else {
-        setErrors({ general: result.error });
+        setErrors({ general: mapBackendError(result.error || "Đăng nhập thất bại") });
       }
     } catch (err) {
       console.error("Login failed:", err);
@@ -62,14 +78,35 @@ export default function LoginPage() {
     }
   };
 
-  const handleDemoLogin = () => {
-    setEmail(MOCK_CREDENTIALS.email);
-    setPassword(MOCK_CREDENTIALS.password);
+  /**
+   * Google OAuth — GoogleLogin component returns credential (= Google ID Token JWT).
+   * This is exactly what backend POST /auth/google expects as { idToken }.
+   */
+  const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
+    const idToken = credentialResponse.credential;
+    if (!idToken) {
+      setErrors({ general: "Không nhận được token từ Google." });
+      return;
+    }
+
+    setIsLoading(true);
+    setErrors({});
+    try {
+      const result = await googleLogin(idToken);
+      if (result.success) {
+        navigate(redirectTo);
+      } else {
+        setErrors({ general: result.error });
+      }
+    } catch {
+      setErrors({ general: "Đăng nhập Google thất bại. Vui lòng thử lại." });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleGoogleLogin = () => {
-    // TODO: Integrate Google OAuth
-    console.log("Google login clicked");
+  const handleGoogleError = () => {
+    setErrors({ general: "Đăng nhập Google thất bại." });
   };
 
   return (
@@ -82,21 +119,6 @@ export default function LoginPage() {
         </header>
 
         <div className="auth-card__divider-top" />
-
-        {/* ── Demo credentials hint ── */}
-        <button
-          type="button"
-          onClick={handleDemoLogin}
-          className="auth-demo-hint"
-        >
-          <FiInfo size={16} />
-          <div className="auth-demo-hint__text">
-            <span className="auth-demo-hint__title">Demo Account — Click để tự điền</span>
-            <span className="auth-demo-hint__creds">
-              {MOCK_CREDENTIALS.email} / {MOCK_CREDENTIALS.password}
-            </span>
-          </div>
-        </button>
 
         {/* ── General error ── */}
         {errors.general && (
@@ -150,20 +172,20 @@ export default function LoginPage() {
           </Button>
         </form>
 
-        {/* ── Social login ── */}
+        {/* ── Social login — Google OAuth ── */}
         <Divider text="Alternate Protocol" className="my-2" />
 
-        <Button
-          id="btn-google-login"
-          type="button"
-          variant="secondary"
-          size="lg"
-          fullWidth
-          leftIcon={<FcGoogle size={20} />}
-          onClick={handleGoogleLogin}
-        >
-          Continue with Google
-        </Button>
+        <div className="auth-card__google-btn">
+          <GoogleLogin
+            onSuccess={handleGoogleSuccess}
+            onError={handleGoogleError}
+            theme="outline"
+            size="large"
+            width="100%"
+            text="continue_with"
+            shape="rectangular"
+          />
+        </div>
 
         {/* ── Navigate to register ── */}
         <div className="auth-card__switch">

@@ -3,10 +3,9 @@
  */
 
 export interface ApiResponse<T> {
-  data: T;
+  code: number;
   message: string;
-  status: number;
-  success: boolean;
+  result: T;
 }
 
 export interface PaginatedResponse<T> {
