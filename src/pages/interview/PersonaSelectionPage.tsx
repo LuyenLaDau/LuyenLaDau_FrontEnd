@@ -1,19 +1,42 @@
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "../../components";
-import { personas, difficultyColors, interviewStats } from "../../mockdata";
+import type { PersonaResponse } from "../../types";
+import { DIFFICULTY_COLORS } from "../../config/difficultyColors";
+import { interviewService } from "../../services";
+import { getPersonaAvatar } from "../../utils";
 import {
   FiArrowRight,
   FiMessageSquare,
   FiTarget,
-  FiAward,
   FiZap,
 } from "react-icons/fi";
 
 /**
- * PersonaSelectionPage — Select interviewer persona
- * Academic transcript style — matches design system
+ * PersonaSelectionPage — Select interviewer persona.
+ * All persona data is served from the DB via /interviews/personas.
+ * No static mock data or field merging.
  */
 export default function PersonaSelectionPage() {
+  const [personaList, setPersonaList] = useState<PersonaResponse[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadPersonas() {
+      try {
+        const data = await interviewService.getPersonas();
+        if (data && data.length > 0) {
+          setPersonaList(data);
+        }
+      } catch (err) {
+        console.warn("Could not fetch personas from backend API", err);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    loadPersonas();
+  }, []);
+
   return (
     <div className="iv">
       {/* ══════════════════════════════════════
@@ -31,12 +54,12 @@ export default function PersonaSelectionPage() {
         <div className="iv__header-stats">
           <div className="iv__header-stat">
             <FiMessageSquare size={16} className="text-secondary" />
-            <span className="iv__header-stat-value">{interviewStats.totalSessions}</span>
-            <span className="iv__label">Phiên</span>
+            <span className="iv__header-stat-value">{personaList.length}</span>
+            <span className="iv__label">Persona</span>
           </div>
           <div className="iv__header-stat">
             <FiTarget size={16} className="text-tertiary" />
-            <span className="iv__header-stat-value">{interviewStats.avgScore}/10</span>
+            <span className="iv__header-stat-value">—</span>
             <span className="iv__label">TB</span>
           </div>
         </div>
@@ -48,7 +71,7 @@ export default function PersonaSelectionPage() {
       <div className="iv__status-bar">
         <Badge variant="custom" color="#C98A2E">STATUS: PENDING SELECTION</Badge>
         <span className="iv__label">
-          {personas.length} PERSONA KHẢ DỤNG
+          {isLoading ? "ĐANG TẢI..." : `${personaList.length} PERSONA KHẢ DỤNG`}
         </span>
       </div>
 
@@ -56,11 +79,13 @@ export default function PersonaSelectionPage() {
          PERSONA GRID
          ══════════════════════════════════════ */}
       <div className="iv__grid">
-        {personas.map((persona) => (
-          <div key={persona.id} className="iv__card">
+        {isLoading ? (
+          <div className="iv__label">Đang tải danh sách interviewer...</div>
+        ) : personaList.map((persona) => (
+          <div key={persona.code} className="iv__card">
             {/* Difficulty badge */}
             <div className="iv__card-difficulty">
-              <Badge variant="custom" color={difficultyColors[persona.difficulty]}>
+              <Badge variant="custom" color={DIFFICULTY_COLORS[persona.difficulty] ?? "#C98A2E"}>
                 {persona.difficulty}
               </Badge>
             </div>
@@ -68,20 +93,20 @@ export default function PersonaSelectionPage() {
             {/* Avatar + Name */}
             <div className="iv__card-top">
               <div className="iv__card-avatar">
-                {persona.avatar.length > 5 ? (
+                {getPersonaAvatar(persona.avatarUrl, persona.code) ? (
                   <img
-                    src={persona.avatar}
+                    src={getPersonaAvatar(persona.avatarUrl, persona.code)!}
                     alt={persona.name}
                     className="iv__card-avatar-img"
                   />
                 ) : (
-                  <span>{persona.avatar}</span>
+                  <span>👤</span>
                 )}
               </div>
               <div className="iv__card-identity">
                 <h3 className="iv__card-name">{persona.name}</h3>
                 <span className="iv__card-role">{persona.role}</span>
-                <span className="iv__label">ID: {persona.id}</span>
+                <span className="iv__label">CODE: {persona.code}</span>
               </div>
             </div>
 
@@ -108,17 +133,11 @@ export default function PersonaSelectionPage() {
               </div>
             </div>
 
-            {/* Stats + CTA */}
+            {/* CTA */}
             <div className="iv__card-footer">
-              <div className="iv__card-stats">
-                <span className="iv__label">{persona.sessionsCompleted} phiên</span>
-                <span className="iv__label">·</span>
-                <span className="iv__label">
-                  <FiAward size={10} /> {persona.avgScore}/10 TB
-                </span>
-              </div>
+              <div className="iv__card-stats" />
               <Link
-                to={`/interviews/session?persona=${persona.id}`}
+                to={`/interviews/session?persona=${persona.code}`}
                 className="iv__card-cta"
               >
                 <span>Select</span>

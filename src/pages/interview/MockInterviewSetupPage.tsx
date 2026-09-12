@@ -1,67 +1,106 @@
-import { useState, useRef, type DragEvent } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Badge } from "../../components";
-import { personas, difficultyColors } from "../../mockdata";
+import type { SeniorityLevel, PersonaResponse } from "../../types";
+import { DIFFICULTY_COLORS } from "../../config/difficultyColors";
+import { interviewService } from "../../services";
+import { getPersonaAvatar } from "../../utils";
 import {
-  FiFileText,
   FiUpload,
   FiCheckCircle,
   FiArrowRight,
   FiArrowLeft,
   FiUserCheck,
-  FiZap,
-  FiSliders,
+  FiMessageSquare,
+  FiMic,
+  FiInfo,
+  FiX,
+  FiLoader,
+  FiAlertCircle,
 } from "react-icons/fi";
 
-type ContextType = "jd" | "cv" | "text";
 
-const sampleJD = `Vị trí: Senior Frontend Engineer (React/TypeScript)
+const sampleJD = `Vị trí: Senior Backend Engineer (Java / Spring Boot)
 Yêu cầu:
-- 3+ năm kinh nghiệm phát triển Web Application với React, TypeScript, Redux/Zustand.
-- Thành thạo HTML5, CSS3, TailwindCSS, RESTful API & WebSocket integration.
-- Có tư duy tốt về System Design frontend, Performance Optimization, và Code Cleanliness.
+- 3+ năm kinh nghiệm phát triển Web Application & Microservices với Spring Boot, PostgreSQL.
+- Thành thạo RESTful API, Feign Client, JWT Authentication & JPA/Hibernate.
+- Có tư duy tốt về System Design, Caching, và Database Optimization.
 - Khả năng giao tiếp tốt, giải quyết vấn đề linh hoạt và làm việc nhóm hiệu quả.`;
+
+
 
 export default function MockInterviewSetupPage() {
   const navigate = useNavigate();
-  const [currentStep, setCurrentStep] = useState<1 | 2>(1);
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  // Step 1 State: Context
-  const [contextType, setContextType] = useState<ContextType>("jd");
+  // Step 1: Context Input
+  const [contextType, setContextType] = useState<"jd" | "cv" | "text">("jd");
   const [jdText, setJdText] = useState("");
   const [plainText, setPlainText] = useState("");
   const [cvFile, setCvFile] = useState<File | null>(null);
+  const [cvParsedMarkdown, setCvParsedMarkdown] = useState<string | null>(null);
+  const [cvParseStatus, setCvParseStatus] = useState<"idle" | "parsing" | "success" | "error">("idle");
   const [isDragging, setIsDragging] = useState(false);
   const [fileError, setFileError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Step 2 State: Personalization
-  const [selectedPersonaId, setSelectedPersonaId] = useState<string>(personas[0]?.id || "p1");
-  const [targetRole, setTargetRole] = useState("Frontend Developer");
-  const [experienceLevel, setExperienceLevel] = useState("Senior");
-  const [interviewLanguage, setInterviewLanguage] = useState("vi");
+  // Step 2 & 3: Persona list — loaded from API, no static merge
+  const [personaList, setPersonaList] = useState<PersonaResponse[]>([]);
+  const [personasLoading, setPersonasLoading] = useState(true);
+
+  //  ALL HARDED CODE
+  const [selectedPersonaId, setSelectedPersonaId] = useState<string>("STRICT_TECH_LEAD");
+  const [detailPersona, setDetailPersona] = useState<PersonaResponse | null>(null);
+  const [targetRole, setTargetRole] = useState("Software Engineer");
+  const [experienceLevel, setExperienceLevel] = useState("Fresher");
+
+  useEffect(() => {
+    async function loadPersonas() {
+      try {
+        const dbPersonas = await interviewService.getPersonas();
+        if (dbPersonas && dbPersonas.length > 0) {
+          setPersonaList(dbPersonas);
+          setSelectedPersonaId(dbPersonas[0].code);
+        }
+      } catch (e) {
+        console.warn("Could not fetch personas from DB, using fallback personas:", e);
+      } finally {
+        setPersonasLoading(false);
+      }
+    }
+    loadPersonas();
+  }, []);
+
+  const handlePersonaChange = (code: string) => {
+    setSelectedPersonaId(code);
+  };
+
+  // Step 4: Mode & Scope
+  const [interviewMode, setInterviewMode] = useState<"chat" | "voice">("chat");
+  const [durationMinutes, setDurationMinutes] = useState<number>(15);
   const [selectedFocus, setSelectedFocus] = useState<string[]>([
     "Technical Depth",
     "System Design",
   ]);
 
-  // File dropzone handlers
-  const handleDragOver = (e: DragEvent) => {
+  // Drag & drop handlers
+  const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(true);
   };
   const handleDragLeave = () => setIsDragging(false);
-  const handleDrop = (e: DragEvent) => {
+  const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
-    const droppedFile = e.dataTransfer.files[0];
-    if (droppedFile) validateAndSetFile(droppedFile);
+    const file = e.dataTransfer.files?.[0];
+    if (file) validateAndSetFile(file);
   };
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) validateAndSetFile(file);
   };
-  const validateAndSetFile = (f: File) => {
+  const validateAndSetFile = async (f: File) => {
     const valid = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
     if (!valid.includes(f.type)) {
       setFileError("Chỉ chấp nhận định dạng .PDF hoặc .DOCX");
@@ -73,6 +112,31 @@ export default function MockInterviewSetupPage() {
     }
     setFileError("");
     setCvFile(f);
+    setCvParsedMarkdown(null);
+    setCvParseStatus("parsing");
+
+    try {
+      const res = await interviewService.parseCv(f);
+      if (res.status === "success" && res.markdown_text) {
+        setCvParsedMarkdown(res.markdown_text);
+        setCvParseStatus("success");
+      } else {
+        setCvParseStatus("error");
+        setFileError(res.message || "Không thể phân tích nội dung file CV qua AI service");
+      }
+    } catch (err: any) {
+      console.warn("CV parsing error:", err);
+      setCvParseStatus("error");
+      setFileError("Lỗi kết nối máy chủ khi phân tích file CV");
+    }
+  };
+
+  // Background auto-extraction simulation when JD sample is set
+  const handleUseSampleJD = () => {
+    setJdText(sampleJD);
+    setTargetRole("Senior Backend Engineer");
+    setExperienceLevel("Senior");
+    setSelectedPersonaId("STRICT_TECH_LEAD");
   };
 
   const handleToggleFocus = (item: string) => {
@@ -81,64 +145,163 @@ export default function MockInterviewSetupPage() {
     );
   };
 
-  const handleStartSession = () => {
-    const setupData = {
-      contextType,
-      contextData:
-        contextType === "jd"
-          ? jdText
-          : contextType === "text"
-          ? plainText
-          : cvFile?.name || "CV_Uploaded.pdf",
-      personaId: selectedPersonaId,
-      targetRole,
-      experienceLevel,
-      language: interviewLanguage,
-      focusAreas: selectedFocus,
-    };
-    // Navigate to standalone full-screen session without sidebar
-    navigate("/interviews/session", { state: setupData });
+  // Determine recommended persona based on role & level
+  const getRecommendedPersonaId = () => {
+    if (targetRole.toLowerCase().includes("backend") || targetRole.toLowerCase().includes("engineer")) {
+      return "STRICT_TECH_LEAD";
+    }
+    if (targetRole.toLowerCase().includes("hr") || experienceLevel === "Fresher") {
+      return "BEHAVIORAL_HR";
+    }
+    if (targetRole.toLowerCase().includes("manager") || targetRole.toLowerCase().includes("product")) {
+      return "PRODUCT_MANAGER";
+    }
+    return "SYSTEM_DESIGN_ENGINEER";
   };
+
+  const recommendedPersonaId = getRecommendedPersonaId();
+
+  // Map experience level to backend enum value
+  const mapSeniorityEnum = (level: string): SeniorityLevel => {
+    if (level.includes("Fresher") || level.includes("Intern")) return "FRESHER";
+    if (level.includes("Junior")) return "JUNIOR";
+    if (level.includes("Mid")) return "MID";
+    if (level.includes("Senior")) return "SENIOR";
+    if (level.includes("Lead") || level.includes("Architect")) return "LEAD";
+    return "FRESHER";
+  };
+
+  // Step 5: Review & Start Session via Backend API
+  const handleStartSession = async () => {
+    setIsLoading(true);
+    setErrorMessage("");
+
+    try {
+      // Always parse CV if a file is present — regardless of which tab is currently active
+      let cvMarkdown: string | undefined = cvParsedMarkdown || undefined;
+      if (cvFile && !cvMarkdown) {
+        try {
+          const parseResult = await interviewService.parseCv(cvFile);
+          if (parseResult.status === "success" && parseResult.markdown_text) {
+            cvMarkdown = parseResult.markdown_text;
+            setCvParsedMarkdown(cvMarkdown);
+          } else {
+            console.warn("[CV Parse] Could not extract text:", parseResult.message);
+          }
+        } catch (parseErr) {
+          console.warn("[CV Parse] Network error, continuing without CV markdown:", parseErr);
+        }
+      }
+
+      // Always send whatever is filled across all tabs — tabs just control which field to edit,
+      // not what gets submitted. Backend combines JD + plainTextNotes into one context string.
+      const sessionDetail = await interviewService.startSession({
+        personaCode: selectedPersonaId,
+        targetRole: targetRole.trim() ? targetRole : "Backend Software Engineer",
+        seniorityLevel: mapSeniorityEnum(experienceLevel),
+        jobDescription: jdText.trim() || undefined,
+        plainTextNotes: plainText.trim() || undefined,
+        cvMarkdown,
+      });
+
+      sessionStorage.setItem("active_interview_session_id", sessionDetail.sessionId);
+      sessionStorage.setItem("active_interview_role", targetRole);
+      sessionStorage.setItem("active_interview_persona", sessionDetail.personaName || selectedPersonaId);
+      sessionStorage.setItem("active_interview_duration_minutes", String(durationMinutes));
+
+      navigate(`/interviews/session?id=${sessionDetail.sessionId}`, {
+        state: {
+          sessionId: sessionDetail.sessionId,
+          sessionDetail,
+          targetRole,
+          personaId: selectedPersonaId,
+          personaName: sessionDetail.personaName,
+          interviewMode,
+          durationMinutes,
+        },
+      });
+    } catch (err: any) {
+      console.error("Failed to start session:", err);
+      setErrorMessage(
+        err.response?.data?.message || "Không thể kết nối đến máy chủ. Vui lòng thử lại!"
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const activeSessionId = sessionStorage.getItem("active_interview_session_id");
+  const activeRole = sessionStorage.getItem("active_interview_role") || "Backend Software Engineer";
 
   return (
     <div className="mis-setup">
+      {/* Active Session Alert Banner */}
+      {activeSessionId && (
+        <div className="bg-secondary/10 border-2 border-secondary p-4 mb-6 flex flex-col md:flex-row justify-between items-center gap-3">
+          <div>
+            <span className="font-bold text-secondary text-sm block">PHIÊN PHỎNG VẤN ĐANG DIỄN RA</span>
+            <span className="text-xs text-primary/80">
+              Bạn có một phiên phỏng vấn vị trí <strong>{activeRole}</strong> chưa hoàn thành.
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate(`/interviews/session?id=${activeSessionId}`)}
+              className="px-3.5 py-1.5 bg-secondary text-white text-xs font-bold hover:bg-secondary-600 transition shadow-sm"
+            >
+              Tiếp Tục Phỏng Vấn →
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sessionStorage.removeItem("active_interview_session_id");
+                sessionStorage.removeItem("active_interview_role");
+                sessionStorage.removeItem("active_interview_persona");
+                window.location.reload();
+              }}
+              className="px-3.5 py-1.5 bg-neutral-200 text-primary text-xs font-bold hover:bg-neutral-300 transition"
+            >
+              Hủy & Tạo Mới
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div className="mis-setup__header">
         <div>
-          <span className="mis-setup__ref">DOC.REF: MOCK-SETUP-01 // FLOW_CONFIG</span>
+          <span className="mis-setup__ref">DOC.REF: MOCK-SETUP-01 // 3-STEP_FLOW</span>
           <h1 className="mis-setup__title">Phòng Thiết Lập Mock Interview</h1>
-          <span className="mis-setup__subtitle">
-            Cung cấp bối cảnh & cá nhân hóa buổi phỏng vấn giả định cùng AI Coach.
-          </span>
         </div>
-        <div className="mis-setup__steps">
-          <button
-            onClick={() => setCurrentStep(1)}
-            className={`mis-setup__step-badge ${currentStep === 1 ? "mis-setup__step-badge--active" : ""}`}
-          >
-            01. NGUỒN BỐI CẢNH
-          </button>
-          <span className="mis-setup__step-arrow">→</span>
-          <button
-            onClick={() => setCurrentStep(2)}
-            className={`mis-setup__step-badge ${currentStep === 2 ? "mis-setup__step-badge--active" : ""}`}
-          >
-            02. CÁ NHÂN HÓA
-          </button>
+      </div>
+
+      {errorMessage && (
+        <div className="bg-error/10 border border-error text-error text-xs p-3 rounded-md mb-4 font-mono">
+          ⚠️ {errorMessage}
+        </div>
+      )}
+
+      {/* Visual Stepper */}
+      <div className="mis-setup__stepper">
+        <div className="mis-stepper__track">
+          <div
+            className="mis-stepper__progress"
+            style={{ width: currentStep === 1 ? "0%" : currentStep === 2 ? "50%" : "100%" }}
+          />
         </div>
       </div>
 
       <div className="mis-setup__content">
-        {/* STEP 1: CONTEXT INPUT */}
+        {/* STEP 1: CONTEXT & EXTRACTED INFO */}
         {currentStep === 1 && (
           <div className="mis-setup__card">
             <div className="mis-setup__card-header">
               <h2 className="mis-setup__card-title">
-                <FiFileText className="mr-2 inline-block text-secondary" />
-                Bước 1: Chọn Nguồn Bối Cảnh (Context)
+                Bối Cảnh & Phân Tích Thông Tin
               </h2>
               <span className="mis-setup__card-sub">
-                AI sẽ phân tích tài liệu này để đưa ra các câu hỏi phỏng vấn thực tế & phù hợp nhất.
+                Cung cấp JD/CV, kiểm tra & điều chỉnh thông tin vị trí ứng tuyển.
               </span>
             </div>
 
@@ -160,7 +323,7 @@ export default function MockInterviewSetupPage() {
                 className={`mis-setup__tab ${contextType === "text" ? "mis-setup__tab--active" : ""}`}
                 onClick={() => setContextType("text")}
               >
-                Ghi Chú Văn Bản Thường
+                Ghi Chú Văn Bản
               </button>
             </div>
 
@@ -170,18 +333,26 @@ export default function MockInterviewSetupPage() {
                 <div className="flex justify-between items-center mb-2">
                   <label className="mis-setup__label">NỘI DUNG MÔ TẢ CÔNG VIỆC (JD)</label>
                   <button
-                    onClick={() => setJdText(sampleJD)}
+                    type="button"
+                    onClick={handleUseSampleJD}
                     className="mis-setup__sample-btn"
                   >
-                    + Dùng JD Mẫu (Senior React)
+                    + Dùng JD Mẫu (Senior Backend Java)
                   </button>
                 </div>
                 <textarea
                   className="mis-setup__textarea"
-                  rows={8}
+                  rows={6}
                   placeholder="Dán nội dung JD, yêu cầu kỹ năng, mô tả dự án tại đây..."
                   value={jdText}
-                  onChange={(e) => setJdText(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setJdText(val);
+                    const firstLine = val.split("\n")[0]?.replace(/^Vị trí:\s*/i, "").trim();
+                    if (firstLine && (targetRole === "Backend Software Engineer" || targetRole === "")) {
+                      setTargetRole(firstLine);
+                    }
+                  }}
                 />
               </div>
             )}
@@ -205,15 +376,29 @@ export default function MockInterviewSetupPage() {
                   />
                   {cvFile ? (
                     <div className="mis-setup__file-info">
-                      <FiCheckCircle size={32} className="text-success mb-2" />
+                      {cvParseStatus === "parsing" ? (
+                        <FiLoader size={32} className="text-secondary animate-spin mb-2" />
+                      ) : cvParseStatus === "error" ? (
+                        <FiAlertCircle size={32} className="text-warning mb-2" />
+                      ) : (
+                        <FiCheckCircle size={32} className="text-success mb-2" />
+                      )}
                       <span className="mis-setup__file-name">{cvFile.name}</span>
                       <span className="mis-setup__file-size">
-                        {(cvFile.size / 1024 / 1024).toFixed(2)} MB · Sẵn sàng phân tích
+                        {(cvFile.size / 1024 / 1024).toFixed(2)} MB ·{" "}
+                        {cvParseStatus === "parsing"
+                          ? "Đang gửi lên AI Server phân tích sang Markdown..."
+                          : cvParseStatus === "success"
+                          ? `Đã phân tích CV thành công (${cvParsedMarkdown?.length || 0} ký tự)`
+                          : "Sẵn sàng phân tích"}
                       </span>
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           setCvFile(null);
+                          setCvParsedMarkdown(null);
+                          setCvParseStatus("idle");
                         }}
                         className="mis-setup__file-remove"
                       >
@@ -238,95 +423,29 @@ export default function MockInterviewSetupPage() {
                 <label className="mis-setup__label">GHÍ CHÚ BỐI CẢNH HOẶC YÊU CẦU ĐẶC BIỆT</label>
                 <textarea
                   className="mis-setup__textarea"
-                  rows={8}
-                  placeholder="Nhập thông tin về dự án cá nhân, chủ đề bạn muốn rèn luyện, hoặc câu hỏi bạn hay gặp..."
+                  rows={6}
+                  placeholder="Nhập thông tin về dự án cá nhân, chủ đề bạn muốn rèn luyện..."
                   value={plainText}
                   onChange={(e) => setPlainText(e.target.value)}
                 />
               </div>
             )}
 
-            {/* Step 1 Actions */}
-            <div className="mis-setup__card-footer">
-              <span className="mis-setup__hint">
-                * Có thể bổ sung hoặc cập nhật lại bối cảnh bất cứ lúc nào.
-              </span>
-              <button
-                className="mis-setup__btn mis-setup__btn--primary"
-                onClick={() => setCurrentStep(2)}
-              >
-                <span>Tiếp Theo: Cá Nhân Hóa</span>
-                <FiArrowRight size={16} />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 2: PERSONALIZATION */}
-        {currentStep === 2 && (
-          <div className="mis-setup__card">
-            <div className="mis-setup__card-header">
-              <h2 className="mis-setup__card-title">
-                <FiSliders className="mr-2 inline-block text-secondary" />
-                Bước 2: Thiết Lập Cá Nhân Hóa (Personalization)
-              </h2>
-              <span className="mis-setup__card-sub">
-                Chọn người phỏng vấn, cấp độ độ khó, ngôn ngữ & các khía cạnh trọng tâm.
-              </span>
-            </div>
-
-            <div className="mis-setup__body space-y-6">
-              {/* Persona Selection Grid */}
-              <div>
-                <label className="mis-setup__label mb-3 block">01. CHỌN AI INTERVIEWER PERSONA</label>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {personas.map((persona) => {
-                    const isSelected = selectedPersonaId === persona.id;
-                    return (
-                      <div
-                        key={persona.id}
-                        onClick={() => setSelectedPersonaId(persona.id)}
-                        className={`mis-setup__persona-card ${isSelected ? "mis-setup__persona-card--selected" : ""}`}
-                      >
-                        <div className="flex items-start gap-3">
-                          <div className="mis-setup__persona-avatar">
-                            {persona.avatar.length > 5 ? (
-                              <img src={persona.avatar} alt={persona.name} className="w-full h-full object-cover" />
-                            ) : (
-                              <span>{persona.avatar}</span>
-                            )}
-                          </div>
-                          <div className="flex-1">
-                            <div className="flex justify-between items-center">
-                              <h4 className="font-bold text-primary">{persona.name}</h4>
-                              <Badge variant="custom" color={difficultyColors[persona.difficulty]}>
-                                {persona.difficulty}
-                              </Badge>
-                            </div>
-                            <span className="text-xs text-secondary font-mono block mt-0.5">{persona.role}</span>
-                            <p className="text-xs text-primary/80 mt-2 line-clamp-2">{persona.description}</p>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Target Position & Level */}
+            {/* Extracted / Editable Confirmation Fields */}
+            <div className="mis-setup__body border-t border-neutral-700/30 pt-5 mt-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="mis-setup__label mb-2 block">02. VỊ TRÍ ỨNG TUYỂN</label>
+                  <label className="mis-setup__label mb-2 block">VỊ TRÍ ỨNG TUYỂN</label>
                   <input
                     type="text"
                     className="mis-setup__input"
                     value={targetRole}
                     onChange={(e) => setTargetRole(e.target.value)}
-                    placeholder="VD: Frontend Engineer"
+                    placeholder="VD: Backend Software Engineer"
                   />
                 </div>
                 <div>
-                  <label className="mis-setup__label mb-2 block">03. CẤP ĐỘ (LEVEL)</label>
+                  <label className="mis-setup__label mb-2 block">CẤP ĐỘ (LEVEL)</label>
                   <select
                     className="mis-setup__select"
                     value={experienceLevel}
@@ -334,32 +453,218 @@ export default function MockInterviewSetupPage() {
                   >
                     <option value="Intern/Fresher">Intern / Fresher</option>
                     <option value="Junior">Junior (1 - 2 năm)</option>
-                    <option value="Senior">Senior (3 - 5+ năm)</option>
+                    <option value="Mid">Mid-level (2 - 4 năm)</option>
+                    <option value="Senior">Senior (4 - 6+ năm)</option>
                     <option value="Tech Lead">Tech Lead / Architect</option>
                   </select>
                 </div>
-                <div>
-                  <label className="mis-setup__label mb-2 block">04. NGÔN NGỮ PHỎNG VẤN</label>
-                  <select
-                    className="mis-setup__select"
-                    value={interviewLanguage}
-                    onChange={(e) => setInterviewLanguage(e.target.value)}
-                  >
-                    <option value="vi">Tiếng Việt</option>
-                    <option value="en">English (Bilingual)</option>
-                  </select>
+              </div>
+            </div>
+
+            {/* Step 1 Actions */}
+            <div className="mis-setup__card-footer">
+              <span className="mis-setup__hint"></span>
+              <button
+                type="button"
+                className="mis-setup__btn mis-setup__btn--primary"
+                onClick={() => setCurrentStep(2)}
+              >
+                <span>Tiếp Theo: Chọn Phỏng Vấn Viên</span>
+                <FiArrowRight size={16} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 2: PERSONA & MODE SCOPE */}
+        {currentStep === 2 && (
+          <div className="mis-setup__card">
+            <div className="mis-setup__card-header">
+              <h2 className="mis-setup__card-title">
+                Chọn Phỏng Vấn viên
+              </h2>
+              <span className="mis-setup__card-sub">
+                Chọn người phỏng vấn phù hợp với vị trí và phong cách bạn muốn luyện tập.
+              </span>
+            </div>
+
+            <div className="mis-setup__body space-y-6">
+              {/* Persona Selection Grid - 4 Columns Row */}
+              <div>
+                <div className="flex justify-between items-center mb-3">
+                </div>
+                <div className="mis-persona-grid">
+                  {personasLoading ? (
+                    <div className="mis-setup__hint">Đang tải danh sách interviewer...</div>
+                  ) : personaList.map((persona) => {
+                    const isSelected = selectedPersonaId === persona.code;
+                    const isRecommended = persona.code === recommendedPersonaId;
+                    const focusLine = (persona.focusAreas && persona.focusAreas.length > 0
+                      ? persona.focusAreas
+                      : persona.tags
+                    ).join(" · ");
+
+                    return (
+                      <div
+                        key={persona.code}
+                        onClick={() => handlePersonaChange(persona.code)}
+                        className={`mis-persona-card--minimal ${isSelected ? "mis-persona-card--minimal-selected" : ""
+                          }`}
+                      >
+                        {/* Top bar with Info icon and optional Recommended label */}
+                        <div className="mis-persona-card__minimal-top">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDetailPersona(persona);
+                            }}
+                            className="mis-persona-card__minimal-info-btn"
+                            title="Xem chi tiết system prompt & mô tả"
+                          >
+                            <FiInfo size={14} />
+                          </button>
+
+                          {isRecommended && (
+                            <span className="mis-persona-card__minimal-recommended">
+                              ★ Đề xuất
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Image Container */}
+                        <div className="mis-persona-card__minimal-image">
+                          {getPersonaAvatar(persona.avatarUrl, persona.code) ? (
+                            <img
+                              src={getPersonaAvatar(persona.avatarUrl, persona.code)!}
+                              alt={persona.name}
+                              className="mis-persona-card__minimal-img"
+                            />
+                          ) : (
+                            <span className="mis-persona-card__minimal-placeholder">👤</span>
+                          )}
+                        </div>
+
+                        {/* Name & Difficulty Row */}
+                        <div className="mis-persona-card__minimal-name-row">
+                          <h4 className="mis-persona-card__minimal-name">{persona.name}</h4>
+                          <span
+                            className="mis-persona-card__minimal-difficulty"
+                            style={{ color: DIFFICULTY_COLORS[persona.difficulty] || "#C98A2E" }}
+                          >
+                            {persona.difficulty}
+                          </span>
+                        </div>
+
+                        {/* One-Line Focus String */}
+                        <div className="mis-persona-card__minimal-focus" title={focusLine}>
+                          {focusLine}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Focus Topics */}
+              {/* Mode Selection */}
               <div>
-                <label className="mis-setup__label mb-2 block">05. KHÍA CẠNH TRỌNG TÂM (FOCUS AREAS)</label>
-                <div className="flex flex-wrap gap-2">
+                <label className="mis-setup__label mb-3 block">CHẾ ĐỘ & PHẠM VI</label>
+                <div className="mis-setup__mode-grid">
+                  <div
+                    onClick={() => setInterviewMode("chat")}
+                    className={`mis-setup__mode-card ${interviewMode === "chat" ? "mis-setup__mode-card--active" : ""}`}
+                  >
+                    <FiMessageSquare size={22} className="mis-setup__mode-icon" />
+                    <div>
+                      <h4 className="mis-setup__mode-title">Phỏng vấn bằng Chat</h4>
+                      <p className="mis-setup__mode-sub">Trả lời câu hỏi bằng văn bản</p>
+                    </div>
+                  </div>
+
+                  <div
+                    onClick={() => setInterviewMode("voice")}
+                    className={`mis-setup__mode-card ${interviewMode === "voice" ? "mis-setup__mode-card--active" : ""}`}
+                  >
+                    <FiMic size={22} className="mis-setup__mode-icon" />
+                    <div>
+                      <h4 className="mis-setup__mode-title">Phỏng vấn qua Giọng nói</h4>
+                      <p className="mis-setup__mode-sub">Trả lời bằng giọng nói trực tiếp</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Scope & Duration Selector */}
+                <div className="mb-6">
+                  <label className="mis-setup__label mb-3 flex items-center gap-1.5">
+                    <span>THỜI LƯỢNG MONG MUỐN</span>
+                  </label>
+                  <div className="mis-setup__scope-grid">
+                    {[
+                      { label: "Nhanh (5 phút)", mins: 5 },
+                      { label: "Trung bình (10 phút)", mins: 10 },
+                      { label: "Tiêu chuẩn (15 phút)", mins: 15 },
+                      { label: "Chuyên sâu (30 phút)", mins: 30 },
+                    ].map((item) => {
+                      const isActive = durationMinutes === item.mins;
+                      return (
+                        <button
+                          key={item.mins}
+                          type="button"
+                          onClick={() => {
+                            setDurationMinutes(item.mins);
+                          }}
+                          className={`mis-setup__scope-btn ${isActive ? "mis-setup__scope-btn--active" : ""}`}
+                        >
+                          {item.label}
+                        </button>
+                      );
+                    })}
+
+                    {/* Tùy chọn Tùy chỉnh... (tạm đóng lại theo yêu cầu, có thể mở lại khi cần):
+                    <button
+                      type="button"
+                      onClick={() => setIsCustomDuration(true)}
+                      className={`mis-setup__scope-btn ${isCustomDuration ? "mis-setup__scope-btn--active" : ""}`}
+                    >
+                      Tùy chỉnh...
+                    </button>
+                    */}
+                  </div>
+
+                  {/* Khung nhập thời lượng tùy chỉnh (giữ lại ghi chú dùng sau nếu cần):
+                  {isCustomDuration && (
+                    <div className="mis-setup__custom-duration-row">
+                      <span className="mis-setup__custom-label">Thời lượng tùy chỉnh:</span>
+                      <div className="mis-setup__custom-input-wrapper">
+                        <input
+                          type="number"
+                          min={1}
+                          max={120}
+                          value={durationMinutes}
+                          onChange={(e) => {
+                            const val = Math.max(1, Math.min(120, parseInt(e.target.value) || 1));
+                            setDurationMinutes(val);
+                          }}
+                          className="mis-setup__custom-input"
+                          placeholder="15"
+                        />
+                        <span className="mis-setup__custom-unit">phút</span>
+                      </div>
+                      <span className="mis-setup__custom-hint">(Tối đa 120 phút)</span>
+                    </div>
+                  )}
+                  */}
+                </div>
+              </div>
+
+              {/* Focus Areas */}
+              <div>
+                <label className="mis-setup__label mb-3 block">KHÍA CẠNH TRỌNG TÂM</label>
+                <div className="mis-setup__chip-grid">
                   {[
                     "Technical Depth",
                     "System Design",
                     "Problem Solving",
-                    "Behavioral & STAR",
                     "Live Coding Logic",
                     "Communication & Soft Skills",
                   ].map((topic) => {
@@ -371,7 +676,6 @@ export default function MockInterviewSetupPage() {
                         onClick={() => handleToggleFocus(topic)}
                         className={`mis-setup__chip ${active ? "mis-setup__chip--active" : ""}`}
                       >
-                        <FiZap size={12} className="mr-1 inline-block" />
                         {topic}
                       </button>
                     );
@@ -383,23 +687,170 @@ export default function MockInterviewSetupPage() {
             {/* Step 2 Actions */}
             <div className="mis-setup__card-footer">
               <button
+                type="button"
                 className="mis-setup__btn mis-setup__btn--ghost"
                 onClick={() => setCurrentStep(1)}
               >
                 <FiArrowLeft size={16} />
-                <span>Quay lại Bước 1</span>
+                <span>Quay lại</span>
               </button>
               <button
+                type="button"
+                className="mis-setup__btn mis-setup__btn--primary"
+                onClick={() => setCurrentStep(3)}
+              >
+                <span>Tiếp Theo: Xác Nhận & Khởi Tạo</span>
+                <FiArrowRight size={16} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 3: REVIEW & START */}
+        {currentStep === 3 && (
+          <div className="mis-setup__card">
+            <div className="mis-setup__card-header">
+              <h2 className="mis-setup__card-title">
+                Xác Nhận & Khởi Tạo Phỏng Vấn
+              </h2>
+              <span className="mis-setup__card-sub">
+                Kiểm tra lại toàn bộ cấu hình trước khi mở phòng phỏng vấn thực tế.
+              </span>
+            </div>
+
+            <div className="mis-setup__body space-y-4">
+              <div className="mis-setup__summary-box">
+                <div className="mis-setup__summary-row">
+                  <span className="mis-setup__summary-key">Vị trí phỏng vấn:</span>
+                  <span className="mis-setup__summary-val">{targetRole} ({experienceLevel})</span>
+                </div>
+                <div className="mis-setup__summary-row">
+                  <span className="mis-setup__summary-key">Interviewer Persona:</span>
+                  <span className="mis-setup__summary-val">
+                    {personaList.find((p) => p.code === selectedPersonaId)?.name || selectedPersonaId}
+                  </span>
+                </div>
+                <div className="mis-setup__summary-row">
+                  <span className="mis-setup__summary-key">Chế độ tương tác:</span>
+                  <span className="mis-setup__summary-val capitalize">{interviewMode} Interactive</span>
+                </div>
+                <div className="mis-setup__summary-row">
+                  <span className="mis-setup__summary-key">Thời lượng dự kiến:</span>
+                  <span className="mis-setup__summary-val">{durationMinutes} phút</span>
+                </div>
+                <div className="mis-setup__summary-row">
+                  <span className="mis-setup__summary-key">Trọng tâm đánh giá:</span>
+                  <span className="mis-setup__summary-val">{selectedFocus.join(", ")}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Step 3 Actions */}
+            <div className="mis-setup__card-footer">
+              <button
+                type="button"
+                className="mis-setup__btn mis-setup__btn--ghost"
+                onClick={() => setCurrentStep(2)}
+                disabled={isLoading}
+              >
+                <FiArrowLeft size={16} />
+                <span>Điều chỉnh lại</span>
+              </button>
+              <button
+                type="button"
                 className="mis-setup__btn mis-setup__btn--gold"
                 onClick={handleStartSession}
+                disabled={isLoading}
               >
-                <FiUserCheck size={16} />
-                <span>Bắt Đầu Phiên Phỏng Vấn Mock</span>
+                {isLoading ? (
+                  <span>Đang khởi tạo phiên...</span>
+                ) : (
+                  <>
+                    <FiUserCheck size={16} />
+                    <span>Xác Nhận & Bắt Đầu Phỏng Vấn</span>
+                  </>
+                )}
               </button>
             </div>
           </div>
         )}
       </div>
+
+      {/* Persona Detail Modal */}
+      {detailPersona && (
+        <div className="mis-persona-modal__overlay">
+          <div className="mis-persona-modal__content">
+            <button
+              type="button"
+              onClick={() => setDetailPersona(null)}
+              className="mis-persona-modal__close"
+            >
+              <FiX size={20} />
+            </button>
+
+            <div className="mis-persona-modal__header">
+              <div className="mis-persona-modal__avatar">
+                {getPersonaAvatar(detailPersona.avatarUrl, detailPersona.code) ? (
+                  <img
+                    src={getPersonaAvatar(detailPersona.avatarUrl, detailPersona.code)!}
+                    alt={detailPersona.name}
+                    className="mis-persona-card__avatar-img"
+                  />
+                ) : (
+                  <span></span>
+                )}
+              </div>
+              <div>
+                <h3 className="mis-setup__card-title">{detailPersona.name}</h3>
+                <span className="mis-persona-card__role">{detailPersona.role}</span>
+              </div>
+            </div>
+
+            <div className="mis-persona-modal__body">
+              <div>
+                <label className="mis-setup__label">MÔ TẢ PERSONA</label>
+                <p className="mis-persona-modal__desc">
+                  {detailPersona.description}
+                </p>
+              </div>
+
+              {detailPersona.focusAreas && (
+                <div>
+                  <label className="mis-setup__label">TRỌNG TÂM ĐÁNH GIÁ</label>
+                  <div className="mis-persona-modal__chips">
+                    {detailPersona.focusAreas.map((area: string) => (
+                      <span key={area} className="mis-setup__chip">
+                        {area}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="mis-persona-modal__footer">
+              <button
+                type="button"
+                onClick={() => setDetailPersona(null)}
+                className="mis-setup__btn mis-setup__btn--ghost"
+              >
+                Đóng
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedPersonaId(detailPersona.code);
+                  setDetailPersona(null);
+                }}
+                className="mis-setup__btn mis-setup__btn--gold"
+              >
+                <FiUserCheck size={14} />
+                <span>Chọn Persona Này</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,18 +1,18 @@
 import { useState, useEffect, useRef } from "react";
-import { useLocation, useNavigate, Link } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { interviewService } from "../../services";
+import type { SessionMessageResponse } from "../../types";
 import {
   FiLogOut,
   FiMic,
   FiSend,
-  FiAlertTriangle,
   FiCheckCircle,
-  FiBell,
-  FiSettings,
-  FiMapPin,
+  FiLoader,
+  FiAlertCircle,
 } from "react-icons/fi";
 
-interface Message {
-  id: string;
+interface MessageItem {
+  id: string | number;
   sender: "interviewer" | "candidate";
   time: string;
   text: string;
@@ -21,56 +21,123 @@ interface Message {
 export default function MockInterviewSessionPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const setupData = location.state || {
-    targetRole: "Systems Design & Architecture",
-    personaId: "Strict Tech Lead (Minh Triết)",
-    language: "vi",
-  };
+  const [searchParams] = useSearchParams();
+  const setupData = location.state || {};
+
+  const urlSessionId = searchParams.get("id");
+  const storedSessionId = sessionStorage.getItem("active_interview_session_id");
+  const sessionId: string | undefined = setupData.sessionId || urlSessionId || storedSessionId || undefined;
+
+  const [targetRole, setTargetRole] = useState(
+    setupData.targetRole || sessionStorage.getItem("active_interview_role") || "Backend Software Engineer"
+  );
+  const [personaName, setPersonaName] = useState(
+    setupData.personaName || sessionStorage.getItem("active_interview_persona") || "Strict Tech Lead"
+  );
+
+  // Duration & Countdown timer state
+  const initialDurationMinutes = Number(
+    setupData.durationMinutes ||
+    sessionStorage.getItem("active_interview_duration_minutes") ||
+    15
+  );
+  const [durationMinutes] = useState<number>(initialDurationMinutes);
+
+  // Session state
+  const [messages, setMessages] = useState<MessageItem[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isFinishing, setIsFinishing] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   // Exit Modal State
   const [showExitModal, setShowExitModal] = useState(false);
 
   // Timer State
-  const [secondsElapsed, setSecondsElapsed] = useState(842); // 14:02 initial sample
-  const [isRecording, setIsRecording] = useState(true);
+  const [secondsElapsed, setSecondsElapsed] = useState(0);
+  const isRecording = true;
 
-  // Transcript state
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: "m1",
-      sender: "interviewer",
-      time: "10:04",
-      text: "Welcome. Let's discuss a scenario where you need to design a scalable URL shortener, similar to bit.ly. What are the primary functional requirements you would establish before discussing the architecture?",
-    },
-    {
-      id: "m2",
-      sender: "candidate",
-      time: "10:05",
-      text: "Okay, first I'd clarify the scope. The main functional requirements would be: given a long URL, the system returns a short, unique alias. And when a user clicks the short link, they are redirected to the original long URL. We might also want to support custom aliases and specify expiration times for the links.",
-    },
-    {
-      id: "m3",
-      sender: "interviewer",
-      time: "10:06",
-      text: "That's a solid start on functional requirements. What about non-functional requirements? Consider the scale: let's assume 100 million new URLs generated per month and a 10:1 read-to-write ratio.",
-    },
-    {
-      id: "m4",
-      sender: "candidate",
-      time: "10:07",
-      text: "For non-functional, high availability is crucial. If the redirect fails, the service is useless. URL redirection should happen with minimal latency. Also, the short links shouldn't be guessable to prevent scraping.",
-    },
-    {
-      id: "m5",
-      sender: "interviewer",
-      time: "10:08",
-      text: "Agreed. Let's move to capacity planning based on those numbers. Can you walk me through your estimates for storage and bandwidth?",
-    },
-  ]);
+  const totalDurationSeconds = durationMinutes * 60;
+  const isTimeUp = secondsElapsed >= totalDurationSeconds;
+  const remainingSeconds = totalDurationSeconds - secondsElapsed;
+  const progressPercent = totalDurationSeconds > 0 ? Math.min((secondsElapsed / totalDurationSeconds) * 100, 100) : 0;
 
   const [inputResponse, setInputResponse] = useState("");
   const [isMicActive, setIsMicActive] = useState(false);
   const rollEndRef = useRef<HTMLDivElement>(null);
+
+  const clearSessionStorage = () => {
+    sessionStorage.removeItem("active_interview_session_id");
+    sessionStorage.removeItem("active_interview_role");
+    sessionStorage.removeItem("active_interview_persona");
+    sessionStorage.removeItem("active_interview_duration_minutes");
+  };
+
+  // 1. Fetch existing session detail or initialize messages on mount
+  useEffect(() => {
+    async function loadSession() {
+      // If passed from Setup page state with starting AI greeting & question, use immediately
+      if (setupData.sessionDetail?.messages && setupData.sessionDetail.messages.length > 0) {
+        if (setupData.sessionId) {
+          sessionStorage.setItem("active_interview_session_id", setupData.sessionId);
+        }
+        const mapped: MessageItem[] = setupData.sessionDetail.messages.map((m: SessionMessageResponse) => ({
+          id: m.id,
+          sender: m.sender.toUpperCase() === "PERSONA" ? "interviewer" : "candidate",
+          time: new Date(m.createdAt || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          text: m.content,
+        }));
+        setMessages(mapped);
+        return;
+      }
+
+      if (!sessionId) {
+        // Fallback sample messages if accessed directly without session ID
+        setMessages([
+          {
+            id: "m1",
+            sender: "interviewer",
+            time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            text: "Chào bạn! Chào mừng bạn đến với buổi phỏng vấn giả định. Bạn hãy giới thiệu bản thân?",
+          },
+        ]);
+        return;
+      }
+
+      // Persist active session ID in storage
+      sessionStorage.setItem("active_interview_session_id", sessionId);
+
+      setIsLoading(true);
+      try {
+        const detail = await interviewService.getSessionDetail(sessionId);
+        if (detail.targetRole) {
+          setTargetRole(detail.targetRole);
+          sessionStorage.setItem("active_interview_role", detail.targetRole);
+        }
+        if (detail.personaName) {
+          setPersonaName(detail.personaName);
+          sessionStorage.setItem("active_interview_persona", detail.personaName);
+        }
+
+        if (detail.messages && detail.messages.length > 0) {
+          const mapped: MessageItem[] = detail.messages.map((m: SessionMessageResponse) => ({
+            id: m.id,
+            sender: m.sender.toUpperCase() === "PERSONA" ? "interviewer" : "candidate",
+            time: new Date(m.createdAt || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            text: m.content,
+          }));
+          setMessages(mapped);
+        }
+      } catch (err: any) {
+        console.error("Failed to load session detail:", err);
+        setErrorMessage("Không thể kết nối đến phiên phỏng vấn trên server. Bạn vẫn có thể thử nghiệm ở chế độ offline.");
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    loadSession();
+  }, [sessionId, setupData.sessionDetail]);
 
   // Auto timer
   useEffect(() => {
@@ -90,125 +157,125 @@ export default function MockInterviewSessionPage() {
   // Scroll transcript to bottom
   useEffect(() => {
     rollEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, isSubmitting]);
 
-  const handleSubmitResponse = () => {
-    if (!inputResponse.trim()) return;
+  // 2. Submit Turn Candidate Answer
+  const handleSubmitResponse = async () => {
+    if (!inputResponse.trim() || isSubmitting) return;
 
-    const newMsg: Message = {
-      id: Date.now().toString(),
+    const userText = inputResponse.trim();
+    setInputResponse("");
+    setErrorMessage("");
+
+    const localUserMsgId = `user-${Date.now()}`;
+    const localUserMsg: MessageItem = {
+      id: localUserMsgId,
       sender: "candidate",
       time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      text: inputResponse.trim(),
+      text: userText,
     };
 
-    setMessages((prev) => [...prev, newMsg]);
-    setInputResponse("");
+    setMessages((prev) => [...prev, localUserMsg]);
+    setIsSubmitting(true);
 
-    // Simulate AI response after 1.5s
-    setTimeout(() => {
-      const aiReply: Message = {
-        id: (Date.now() + 1).toString(),
-        sender: "interviewer",
-        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        text: "That's a very clear estimation! I appreciate how you broke down 100M writes/month into ~44 TPS write and ~440 TPS read capacity. Now, how would you design the database schema and caching layer to achieve sub-10ms redirect latency?",
-      };
-      setMessages((prev) => [...prev, aiReply]);
-    }, 1500);
+    try {
+      if (sessionId) {
+        const personaReply = await interviewService.submitTurn(sessionId, {
+          candidateAnswer: userText,
+        });
+
+        const replyMsg: MessageItem = {
+          id: personaReply.id,
+          sender: "interviewer",
+          time: new Date(personaReply.createdAt || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          text: personaReply.content,
+        };
+
+        setMessages((prev) => [...prev, replyMsg]);
+      } else {
+        // Fallback simulation if no sessionId
+        setTimeout(() => {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `persona-${Date.now()}`,
+              sender: "interviewer",
+              time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+              text: "Cảm ơn câu trả lời của bạn. Bạn có thể giải thích chi tiết hơn về trải nghiệm của bạn với Spring Boot và PostgreSQL không?",
+            },
+          ]);
+        }, 1000);
+      }
+    } catch (err: any) {
+      console.error("Failed to submit turn:", err);
+      // Restore user text input so work is not lost
+      setInputResponse(userText);
+      // Remove unsubmitted candidate message from list
+      setMessages((prev) => prev.filter((m) => m.id !== localUserMsgId));
+      setErrorMessage("Không thể kết nối đến AI Coach. Vui lòng kiểm tra lại kết nối và nhấn SUBMIT để thử lại.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleFinishInterview = () => {
-    navigate("/interviews/evaluation", {
-      state: {
-        targetRole: setupData.targetRole,
-        personaId: setupData.personaId,
-        duration: formatTimer(secondsElapsed),
-        totalAnswers: messages.filter((m) => m.sender === "candidate").length,
-      },
-    });
+  // 3. Finish Session & Finalize Feedback
+  const handleFinishInterview = async () => {
+    setIsFinishing(true);
+    setErrorMessage("");
+
+    try {
+      let feedbackData = null;
+      if (sessionId) {
+        feedbackData = await interviewService.finishSession(sessionId);
+      }
+      clearSessionStorage();
+      navigate("/interviews/evaluation", {
+        state: {
+          sessionId,
+          feedback: feedbackData,
+          targetRole: targetRole || "Backend Software Engineer",
+          personaName: personaName || "Strict Tech Lead",
+          duration: formatTimer(secondsElapsed),
+          totalAnswers: messages.filter((m) => m.sender === "candidate").length,
+        },
+      });
+    } catch (err: any) {
+      console.error("Failed to finish session:", err);
+      clearSessionStorage();
+      // Navigate anyway so user isn't stuck
+      navigate("/interviews/evaluation", {
+        state: {
+          sessionId,
+          targetRole: targetRole || "Backend Software Engineer",
+          personaName: personaName || "Strict Tech Lead",
+          duration: formatTimer(secondsElapsed),
+          totalAnswers: messages.filter((m) => m.sender === "candidate").length,
+        },
+      });
+    } finally {
+      setIsFinishing(false);
+    }
+  };
+
+  const handleExitToNewSession = () => {
+    clearSessionStorage();
+    navigate("/interviews");
   };
 
   return (
     <div className="live-session">
-      {/* ══════════════════════════════════════
-         TOP BAR (Header) - Fullscreen, No Sidebar
-         ══════════════════════════════════════ */}
-      <header className="live-session__topbar">
-        <div className="live-session__topbar-inner">
-          {/* Brand & Nav links */}
-          <div className="flex items-center">
-            <Link to="/dashboard" className="live-session__brand">
-              Luyện Là Đậu
-            </Link>
-            <nav className="live-session__nav hidden md:flex">
-              <Link to="/dashboard" className="live-session__nav-link">
-                Dashboard
-              </Link>
-              <Link to="/interviews" className="live-session__nav-link live-session__nav-link--active">
-                Practice
-              </Link>
-              <Link to="/library" className="live-session__nav-link">
-                Resources
-              </Link>
-              <Link to="/rubrics" className="live-session__nav-link">
-                History
-              </Link>
-            </nav>
-          </div>
-
-          {/* Controls: Notifications, Exit Button, End CTA, User Avatar */}
-          <div className="live-session__topbar-right">
-            <button className="live-session__icon-btn" title="Notifications">
-              <FiBell size={18} />
-            </button>
-            <button className="live-session__icon-btn" title="Settings">
-              <FiSettings size={18} />
-            </button>
-
-            {/* Exit Button */}
-            <button
-              onClick={() => setShowExitModal(true)}
-              className="live-session__exit-btn"
-              title="Thoát phiên phỏng vấn"
-            >
-              <FiLogOut size={15} />
-              <span>EXIT</span>
-            </button>
-
-            {/* Complete & Grade CTA */}
-            <button
-              onClick={handleFinishInterview}
-              className="live-session__finish-btn"
-            >
-              <FiCheckCircle size={15} />
-              <span>FINISH & GRADE</span>
-            </button>
-
-            <div className="live-session__avatar">
-              <img
-                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"
-                alt="Academic Profile Portrait"
-                className="live-session__avatar-img"
-              />
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* ══════════════════════════════════════
-         MAIN CANVAS (Transcript + Live Analysis)
-         ══════════════════════════════════════ */}
+      {/* MAIN CANVAS */}
       <div className="live-session__canvas">
-        {/* Left Transcript Canvas */}
+        {/* Left Transcript Area */}
         <div className="live-session__transcript-area">
           {/* Document Header Info */}
           <div className="live-session__doc-header">
             <div>
               <h1 className="live-session__doc-title">
-                Session #402: {setupData.targetRole || "Systems Design"}
+                Session: {targetRole}
               </h1>
               <div className="live-session__doc-sub">
-                <span>ID: SD-992-A</span>
+                <span>Interviewer: {personaName}</span>
                 <span>•</span>
                 <span>
                   Status: <span className="live-session__status-tag">IN_PROGRESS</span>
@@ -216,58 +283,165 @@ export default function MockInterviewSessionPage() {
               </div>
             </div>
 
-            <div className="live-session__rec-box">
-              <div className="live-session__rec-indicator">
+            {/* Header Right: Flat timer + Exit / Finish buttons */}
+            <div className="flex flex-col sm:flex-row items-end sm:items-center gap-3 sm:gap-4">
+              {/* Flat Timer (No box) */}
+              <div className="live-session__timer-flat">
                 <span className={`live-session__rec-dot ${isRecording ? "" : "opacity-30"}`} />
-                REC
+                <span className="live-session__rec-text">REC</span>
+                <span className={`live-session__timer-text ${isTimeUp ? "text-error font-bold" : ""}`}>
+                  Đã phỏng vấn: {formatTimer(secondsElapsed)} / {durationMinutes}:00
+                </span>
               </div>
-              <div className="live-session__timer-text">{formatTimer(secondsElapsed)} elapsed</div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowExitModal(true)}
+                  className="live-session__header-exit-btn"
+                  title="Thoát phiên phỏng vấn"
+                >
+                  <FiLogOut size={13} />
+                  <span>EXIT</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleFinishInterview}
+                  disabled={isFinishing}
+                  className={`live-session__header-finish-btn disabled:opacity-50 ${
+                    isTimeUp ? "live-session__header-finish-btn--highlight" : ""
+                  }`}
+                  title="Hoàn tất và nộp bài chấm điểm"
+                >
+                  {isFinishing ? (
+                    <span>ĐANG ĐÁNH GIÁ...</span>
+                  ) : (
+                    <>
+                      <FiCheckCircle size={14} />
+                      <span>FINISH & GRADE</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* The Roll (Scrollable Transcript Messages) */}
+          {/* Time Progress Bar */}
+          <div
+            className="live-session__time-track"
+            title={`Tiến độ thời gian: ${Math.round(progressPercent)}% (${formatTimer(secondsElapsed)} / ${durationMinutes}:00)`}
+          >
+            <div
+              className={`live-session__time-fill ${
+                isTimeUp
+                  ? "live-session__time-fill--timeup"
+                  : remainingSeconds <= 30
+                  ? "live-session__time-fill--critical"
+                  : remainingSeconds <= 120
+                  ? "live-session__time-fill--warning"
+                  : ""
+              }`}
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+
+          {/* Time Up Alert Banner (Option 1) */}
+          {isTimeUp && (
+            <div className="live-session__timeup-banner">
+              <div className="flex items-center gap-2.5">
+                <FiAlertCircle size={20} className="text-error shrink-0 animate-bounce" />
+                <div>
+                  <span className="font-bold text-error text-xs block uppercase tracking-wider">
+                    ĐÃ HẾT THỜI LƯỢNG PHỎNG VẤN ({durationMinutes} PHÚT)
+                  </span>
+                  <span className="text-xs text-primary/80">
+                    Bạn có thể gửi nốt câu trả lời hiện tại hoặc nhấn nút <strong>FINISH & GRADE</strong> ở góc phải để kết thúc và nhận đánh giá từ AI.
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleFinishInterview}
+                disabled={isFinishing}
+                className="live-session__timeup-btn"
+              >
+                Hoàn Tất & Chấm Điểm →
+              </button>
+            </div>
+          )}
+
+          {errorMessage && (
+            <div className="bg-error/10 border border-error text-error text-xs p-2.5 mx-4 mt-2 rounded font-mono">
+              ⚠️ {errorMessage}
+            </div>
+          )}
+
+          {/* The Roll (Messages) */}
           <div className="live-session__roll">
-            {messages.map((msg) => (
-              <div key={msg.id} className="live-session__msg-row">
-                <div className="live-session__msg-time">{msg.time}</div>
-                <div
-                  className={`live-session__msg-bubble ${
-                    msg.sender === "candidate" ? "live-session__msg-bubble--user" : ""
-                  }`}
-                >
+            {isLoading ? (
+              <div className="flex items-center justify-center p-8 text-neutral-400 font-mono text-xs gap-2">
+                <FiLoader className="animate-spin" size={18} /> Đang tải lịch sử hội thoại...
+              </div>
+            ) : (
+              messages.map((msg) => (
+                <div key={msg.id} className="live-session__msg-row">
+                  <div className="live-session__msg-time">{msg.time}</div>
                   <div
-                    className={`live-session__msg-sender ${
-                      msg.sender === "candidate" ? "live-session__msg-sender--user" : ""
+                    className={`live-session__msg-bubble ${
+                      msg.sender === "candidate" ? "live-session__msg-bubble--user" : ""
                     }`}
                   >
-                    {msg.sender === "interviewer" ? "INTERVIEWER (AI)" : "CANDIDATE"}
+                    <div
+                      className={`live-session__msg-sender ${
+                        msg.sender === "candidate" ? "live-session__msg-sender--user" : ""
+                      }`}
+                    >
+                      {msg.sender === "interviewer" ? "INTERVIEWER (AI)" : "CANDIDATE"}
+                    </div>
+                    <p
+                      className={`live-session__msg-text whitespace-pre-wrap ${
+                        msg.sender === "interviewer" ? "live-session__msg-text--bold" : ""
+                      }`}
+                    >
+                      {msg.text}
+                    </p>
                   </div>
-                  <p
-                    className={`live-session__msg-text ${
-                      msg.sender === "interviewer" ? "live-session__msg-text--bold" : ""
-                    }`}
-                  >
-                    {msg.text}
+                </div>
+              ))
+            )}
+
+            {isSubmitting && (
+              <div className="live-session__msg-row">
+                <div className="live-session__msg-time">--:--</div>
+                <div className="live-session__msg-bubble live-session__msg-bubble--thinking">
+                  <div className="live-session__msg-sender">
+                    INTERVIEWER (AI)
+                  </div>
+                  <p className="live-session__msg-text--thinking">
+                    <FiLoader className="animate-spin" size={14} /> AI Interviewer đang suy nghĩ câu phản hồi...
                   </p>
                 </div>
               </div>
-            ))}
+            )}
             <div ref={rollEndRef} />
           </div>
 
-          {/* Input Area at Bottom */}
+          {/* Input Area */}
           <div className="live-session__input-area">
             <div className="live-session__input-wrapper">
               <label htmlFor="response-input" className="sr-only">
                 Your Response
               </label>
-              <div className="live-session__textarea-box">
+              <div className="live-session__input-card">
                 <textarea
                   id="response-input"
                   rows={3}
                   className="live-session__textarea"
-                  placeholder="Your Response..."
+                  placeholder="Nhập câu trả lời phỏng vấn của bạn (Hỗ trợ Markdown)..."
                   value={inputResponse}
+                  disabled={isSubmitting || isFinishing}
                   onChange={(e) => setInputResponse(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
@@ -276,118 +450,66 @@ export default function MockInterviewSessionPage() {
                     }
                   }}
                 />
-                <div className="live-session__input-actions">
-                  <button
-                    type="button"
-                    onClick={() => setIsMicActive(!isMicActive)}
-                    className={`live-session__mic-btn ${isMicActive ? "live-session__mic-btn--active" : ""}`}
-                    title="Toggle Voice Input"
-                  >
-                    <FiMic size={18} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSubmitResponse}
-                    className="live-session__submit-btn"
-                  >
-                    SUBMIT
-                  </button>
+                <div className="live-session__input-toolbar">
+                  <div className="live-session__toolbar-left">
+                    <button
+                      type="button"
+                      onClick={() => setIsMicActive(!isMicActive)}
+                      className={`live-session__mic-btn ${isMicActive ? "live-session__mic-btn--active" : ""}`}
+                      title="Toggle Voice Input"
+                    >
+                      <FiMic size={16} />
+                      <span className="live-session__mic-text">
+                        {isMicActive ? "Đang thu âm..." : "Voice Input"}
+                      </span>
+                    </button>
+                    <span className="live-session__hint-tag">Markdown supported</span>
+                  </div>
+                  <div className="live-session__toolbar-right">
+                    <span className="live-session__key-hint">Enter to send · Shift+Enter for new line</span>
+                    <button
+                      type="button"
+                      onClick={handleSubmitResponse}
+                      disabled={isSubmitting || isFinishing || !inputResponse.trim()}
+                      className="live-session__submit-btn disabled:opacity-50"
+                    >
+                      <FiSend size={13} />
+                      <span>SUBMIT</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <div className="live-session__input-footer">
-                <span>Markdown supported</span>
-                <span>Enter to send, Shift+Enter for new line</span>
               </div>
             </div>
           </div>
         </div>
-
-        {/* Right Margin Notes / Live Analysis Sidebar */}
-        <aside className="live-session__analysis-sidebar hidden lg:block">
-          <div className="live-session__analysis-header">
-            <h3 className="live-session__analysis-title">LIVE ANALYSIS</h3>
-          </div>
-
-          <div className="live-session__analysis-content">
-            {/* Metric Slip 1 */}
-            <div className="live-session__slip">
-              <div className="live-session__pin-badge">
-                <FiMapPin size={14} className="text-secondary" />
-              </div>
-              <div className="live-session__slip-header">
-                <span className="live-session__slip-label">REQUIREMENTS</span>
-                <span className="live-session__slip-score">A-</span>
-              </div>
-              <hr className="live-session__slip-divider" />
-              <p className="live-session__slip-text">
-                Strong identification of functional vs non-functional. Caught the read-heavy nature of the system.
-              </p>
-            </div>
-
-            {/* Flag Alert */}
-            <div className="live-session__flag-card">
-              <div className="live-session__flag-header">
-                <FiAlertTriangle size={14} />
-                FLAG
-              </div>
-              <p className="live-session__flag-text">
-                Missed mentioning custom alias length constraints initially. Might be probed later.
-              </p>
-            </div>
-
-            {/* Metric Slip 2 (Capacity Estimation) */}
-            <div className="live-session__slip live-session__slip--active">
-              <div className="live-session__slip-header">
-                <span className="live-session__slip-label">CAPACITY ESTIMATION</span>
-                <span className="live-session__slip-score animate-pulse">EVALUATING</span>
-              </div>
-              <hr className="live-session__slip-divider" />
-              <p className="live-session__slip-text italic">
-                Waiting for bandwidth and storage calculations based on 100M/month constraint.
-              </p>
-              <div className="mt-4 pt-3 border-t border-primary/20">
-                <span className="font-mono text-[10px] text-neutral-500 uppercase block mb-1">
-                  EXPECTED METRICS
-                </span>
-                <ul className="font-mono text-xs text-primary space-y-1">
-                  <li>• ~3.8M writes/day</li>
-                  <li>• ~44 writes/sec</li>
-                  <li>• ~440 reads/sec</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </aside>
       </div>
 
-      {/* ══════════════════════════════════════
-         EXIT CONFIRMATION MODAL
-         ══════════════════════════════════════ */}
+      {/* EXIT CONFIRMATION MODAL */}
       {showExitModal && (
         <div className="live-session__modal-overlay">
           <div className="live-session__modal">
             <h3 className="live-session__modal-title">Xác Nhận Thoát Phiên Phỏng Vấn</h3>
             <p className="live-session__modal-desc">
-              Bạn có chắc chắn muốn rời khỏi phiên phỏng vấn mock? Tiến trình hiện tại sẽ được lưu lại.
+              Bạn muốn tiếp tục phỏng vấn, kết thúc để xem điểm đánh giá ngay hay hủy phiên này để tạo phiên mới?
             </p>
             <div className="live-session__modal-actions">
               <button
                 onClick={() => setShowExitModal(false)}
                 className="live-session__modal-btn live-session__modal-btn--ghost"
               >
-                Tiếp tục phỏng vấn
+                Tiếp Tục Phỏng Vấn
               </button>
               <button
                 onClick={handleFinishInterview}
                 className="live-session__modal-btn live-session__modal-btn--gold"
               >
-                Kết thúc & Đánh giá ngay
+                Kết Thúc & Xem Đánh Giá
               </button>
               <button
-                onClick={() => navigate("/dashboard")}
+                onClick={handleExitToNewSession}
                 className="live-session__modal-btn live-session__modal-btn--danger"
               >
-                Thoát về Dashboard
+                Hủy & Tạo Phiên Mới
               </button>
             </div>
           </div>
