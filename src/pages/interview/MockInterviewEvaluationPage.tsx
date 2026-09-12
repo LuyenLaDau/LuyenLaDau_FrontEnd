@@ -10,10 +10,7 @@ import {
   FiCheckCircle,
   FiAlertCircle,
   FiAward,
-  FiClock,
-  FiTarget,
   FiLoader,
-  FiFileText,
 } from "react-icons/fi";
 
 export default function MockInterviewEvaluationPage() {
