@@ -70,6 +70,8 @@ export default function MockInterviewSessionPage() {
   const [inputResponse, setInputResponse] = useState("");
   const [isMicActive, setIsMicActive] = useState(false);
   const rollEndRef = useRef<HTMLDivElement>(null);
+  const hasStartedInitRef = useRef(false);
+  const hasLoadedSessionRef = useRef(false);
 
   const clearSessionStorage = () => {
     sessionStorage.removeItem("active_interview_session_id");
@@ -81,8 +83,8 @@ export default function MockInterviewSessionPage() {
   // 1A. FAST LAUNCH PIPELINE: If navigated with isInitializing, call /start API in the background while showing Skeleton
   useEffect(() => {
     if (!isInitializing || !setupData.startPayload) return;
-
-    let isMounted = true;
+    if (hasStartedInitRef.current) return;
+    hasStartedInitRef.current = true;
 
     async function initSessionFromStartPayload() {
       setIsLoading(true);
@@ -104,7 +106,6 @@ export default function MockInterviewSessionPage() {
         }
 
         const sessionDetail = await interviewService.startSession(payload);
-        if (!isMounted) return;
 
         sessionStorage.setItem("active_interview_session_id", sessionDetail.sessionId);
         if (sessionDetail.targetRole) {
@@ -133,7 +134,7 @@ export default function MockInterviewSessionPage() {
 
         setIsInitializing(false);
       } catch (err: any) {
-        if (!isMounted) return;
+        hasStartedInitRef.current = false;
         console.error("Failed to initialize interview session:", err);
         setErrorMessage(
           err.response?.data?.message ||
@@ -141,22 +142,18 @@ export default function MockInterviewSessionPage() {
         );
         setIsInitializing(false);
       } finally {
-        if (isMounted) {
-          setIsLoading(false);
-        }
+        setIsLoading(false);
       }
     }
 
     initSessionFromStartPayload();
-
-    return () => {
-      isMounted = false;
-    };
   }, [isInitializing, setupData.startPayload, setupData.cvFile]);
 
   // 1B. Fetch existing session detail or initialize messages on mount (for direct URL or restored session)
   useEffect(() => {
     if (isInitializing || setupData.startPayload) return;
+    if (hasLoadedSessionRef.current) return;
+    hasLoadedSessionRef.current = true;
 
     async function loadSession() {
       // If passed from Setup page state with starting AI greeting & question, use immediately

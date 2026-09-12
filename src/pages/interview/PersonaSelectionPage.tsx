@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "../../components";
 import type { PersonaResponse } from "../../types";
@@ -20,8 +20,12 @@ import {
 export default function PersonaSelectionPage() {
   const [personaList, setPersonaList] = useState<PersonaResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const hasLoadedRef = useRef(false);
 
   useEffect(() => {
+    if (hasLoadedRef.current) return;
+    hasLoadedRef.current = true;
+
     async function loadPersonas() {
       try {
         const data = await interviewService.getPersonas();

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { RadarChart, Badge, Skeleton } from "../../components";
 import { interviewService } from "../../services";
@@ -9,7 +9,6 @@ import {
   FiDownload,
   FiCheckCircle,
   FiAlertCircle,
-  FiAward,
   FiLoader,
 } from "react-icons/fi";
 
@@ -31,11 +30,14 @@ export default function MockInterviewEvaluationPage() {
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // Ref guard to prevent double-execution in React StrictMode (development mode)
+  const requestDispatchedRef = useRef(false);
+
   // Fetch or Finalize feedback when sessionId is available and feedback is not yet populated
   useEffect(() => {
     if (!sessionId || feedback) return;
-
-    let isMounted = true;
+    if (requestDispatchedRef.current) return;
+    requestDispatchedRef.current = true;
 
     const fetchOrFinalizeFeedback = async () => {
       setIsLoading(true);
@@ -44,23 +46,14 @@ export default function MockInterviewEvaluationPage() {
       try {
         let res: InterviewFeedbackResponse;
         if (location.state?.isEvaluating) {
-          try {
-            // First attempt to call finishSession to finalize the report via AI
-            res = await interviewService.finishSession(sessionId);
-          } catch (finishErr: any) {
-            console.warn("finishSession error, falling back to getSessionFeedback:", finishErr);
-            // Fallback to get existing feedback if session was already finished
-            res = await interviewService.getSessionFeedback(sessionId);
-          }
+          res = await interviewService.finishSession(sessionId);
         } else {
           res = await interviewService.getSessionFeedback(sessionId);
         }
 
-        if (isMounted) {
-          setFeedback(res);
-        }
+        setFeedback(res);
       } catch (err: any) {
-        if (!isMounted) return;
+        requestDispatchedRef.current = false; // allow retry if failed
         console.error("Failed to fetch interview feedback:", err);
         setErrorMessage(
           err.response?.data?.message ||
@@ -68,17 +61,11 @@ export default function MockInterviewEvaluationPage() {
           "Không thể hoàn tất hoặc tải dữ liệu đánh giá phỏng vấn. Vui lòng thử lại!"
         );
       } finally {
-        if (isMounted) {
-          setIsLoading(false);
-        }
+        setIsLoading(false);
       }
     };
 
     fetchOrFinalizeFeedback();
-
-    return () => {
-      isMounted = false;
-    };
   }, [sessionId, location.state?.isEvaluating]);
 
   // Extract data from feedback or use fallback values
@@ -430,7 +417,7 @@ export default function MockInterviewEvaluationPage() {
           {/* Recommendations Box */}
           <div className="mie-sidebar__coach-box">
             <h4 className="mie-sidebar__coach-title">
-              <FiAward size={16} /> KHUYẾN NGHỊ TỪ AI COACH
+              KHUYẾN NGHỊ TỪ AI COACH
             </h4>
             <div className="mie-sidebar__coach-text space-y-2">
               {isLoading ? (
@@ -454,7 +441,7 @@ export default function MockInterviewEvaluationPage() {
                   )}
                   {recommendationsList.map((rec, idx) => (
                     <p key={idx} className="text-xs italic text-secondary">
-                      💡 {rec}
+                      • {rec}
                     </p>
                   ))}
                 </>

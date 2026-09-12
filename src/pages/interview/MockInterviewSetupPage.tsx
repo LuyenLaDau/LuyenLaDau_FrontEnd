@@ -45,9 +45,9 @@ export default function MockInterviewSetupPage() {
   const [fileError, setFileError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Step 2 & 3: Persona list — loaded from API, no static merge
   const [personaList, setPersonaList] = useState<PersonaResponse[]>([]);
   const [personasLoading, setPersonasLoading] = useState(true);
+  const hasLoadedPersonasRef = useRef(false);
 
   //  ALL HARDED CODE
   const [selectedPersonaId, setSelectedPersonaId] = useState<string>("STRICT_TECH_LEAD");
@@ -56,6 +56,9 @@ export default function MockInterviewSetupPage() {
   const [experienceLevel, setExperienceLevel] = useState("Fresher");
 
   useEffect(() => {
+    if (hasLoadedPersonasRef.current) return;
+    hasLoadedPersonasRef.current = true;
+
     async function loadPersonas() {
       try {
         const dbPersonas = await interviewService.getPersonas();

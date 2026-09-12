@@ -3,6 +3,7 @@ import {
   useContext,
   useState,
   useEffect,
+  useRef,
   useCallback,
   type ReactNode,
 } from "react";
@@ -18,9 +19,13 @@ const AuthContext = createContext<AuthContextType | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const hasRestoredRef = useRef(false);
 
   /** Restore session from localStorage + verify via GET /auth/me */
   useEffect(() => {
+    if (hasRestoredRef.current) return;
+    hasRestoredRef.current = true;
+
     const restoreSession = async () => {
       const storedUser = localStorage.getItem(AUTH_STORAGE_KEYS.USER);
       const accessToken = localStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN);
