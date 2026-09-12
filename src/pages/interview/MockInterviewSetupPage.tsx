@@ -31,8 +31,8 @@ Yêu cầu:
 export default function MockInterviewSetupPage() {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
-  const [isLoading, setIsLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
+  const [isLoading] = useState(false);
+  const [errorMessage] = useState("");
 
   // Step 1: Context Input
   const [contextType, setContextType] = useState<"jd" | "cv" | "text">("jd");
@@ -171,63 +171,39 @@ export default function MockInterviewSetupPage() {
     return "FRESHER";
   };
 
-  // Step 5: Review & Start Session via Backend API
-  const handleStartSession = async () => {
-    setIsLoading(true);
-    setErrorMessage("");
+  // Step 5: Review & Start Session via Backend API - Direct fast navigation with skeleton loading
+  const handleStartSession = () => {
+    const role = targetRole.trim() ? targetRole.trim() : "Backend Software Engineer";
+    const selectedPersonaObj = personaList.find((p) => p.code === selectedPersonaId);
+    const personaDisplayName = selectedPersonaObj?.name || selectedPersonaId;
 
-    try {
-      // Always parse CV if a file is present — regardless of which tab is currently active
-      let cvMarkdown: string | undefined = cvParsedMarkdown || undefined;
-      if (cvFile && !cvMarkdown) {
-        try {
-          const parseResult = await interviewService.parseCv(cvFile);
-          if (parseResult.status === "success" && parseResult.markdown_text) {
-            cvMarkdown = parseResult.markdown_text;
-            setCvParsedMarkdown(cvMarkdown);
-          } else {
-            console.warn("[CV Parse] Could not extract text:", parseResult.message);
-          }
-        } catch (parseErr) {
-          console.warn("[CV Parse] Network error, continuing without CV markdown:", parseErr);
-        }
-      }
+    const startPayload = {
+      personaCode: selectedPersonaId,
+      targetRole: role,
+      seniorityLevel: mapSeniorityEnum(experienceLevel),
+      jobDescription: jdText.trim() || undefined,
+      plainTextNotes: plainText.trim() || undefined,
+      cvMarkdown: cvParsedMarkdown || undefined,
+    };
 
-      // Always send whatever is filled across all tabs — tabs just control which field to edit,
-      // not what gets submitted. Backend combines JD + plainTextNotes into one context string.
-      const sessionDetail = await interviewService.startSession({
-        personaCode: selectedPersonaId,
-        targetRole: targetRole.trim() ? targetRole : "Backend Software Engineer",
-        seniorityLevel: mapSeniorityEnum(experienceLevel),
-        jobDescription: jdText.trim() || undefined,
-        plainTextNotes: plainText.trim() || undefined,
-        cvMarkdown,
-      });
+    // Preliminary session storage metadata
+    sessionStorage.setItem("active_interview_role", role);
+    sessionStorage.setItem("active_interview_persona", personaDisplayName);
+    sessionStorage.setItem("active_interview_duration_minutes", String(durationMinutes));
 
-      sessionStorage.setItem("active_interview_session_id", sessionDetail.sessionId);
-      sessionStorage.setItem("active_interview_role", targetRole);
-      sessionStorage.setItem("active_interview_persona", sessionDetail.personaName || selectedPersonaId);
-      sessionStorage.setItem("active_interview_duration_minutes", String(durationMinutes));
-
-      navigate(`/interviews/session?id=${sessionDetail.sessionId}`, {
-        state: {
-          sessionId: sessionDetail.sessionId,
-          sessionDetail,
-          targetRole,
-          personaId: selectedPersonaId,
-          personaName: sessionDetail.personaName,
-          interviewMode,
-          durationMinutes,
-        },
-      });
-    } catch (err: any) {
-      console.error("Failed to start session:", err);
-      setErrorMessage(
-        err.response?.data?.message || "Không thể kết nối đến máy chủ. Vui lòng thử lại!"
-      );
-    } finally {
-      setIsLoading(false);
-    }
+    // Instant transition to interview session room with skeleton loading state
+    navigate("/interviews/session", {
+      state: {
+        isInitializing: true,
+        startPayload,
+        cvFile: !cvParsedMarkdown && cvFile ? cvFile : undefined,
+        targetRole: role,
+        personaId: selectedPersonaId,
+        personaName: personaDisplayName,
+        interviewMode,
+        durationMinutes,
+      },
+    });
   };
 
   const activeSessionId = sessionStorage.getItem("active_interview_session_id");

@@ -5,6 +5,7 @@ export { default as Divider } from "./ui/Divider";
 export { default as Badge } from "./ui/Badge";
 export { default as RadarChart } from "./ui/RadarChart";
 export { default as ScoreCircle } from "./ui/ScoreCircle";
+export { default as Skeleton } from "./ui/Skeleton";
 export { default as Sidebar } from "./layout/Sidebar";
 export { default as Header } from "./layout/Header";
 export { default as Footer } from "./layout/Footer";

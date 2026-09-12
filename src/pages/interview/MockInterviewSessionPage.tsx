@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { interviewService } from "../../services";
+import { Skeleton } from "../../components";
 import type { SessionMessageResponse } from "../../types";
 import {
   FiLogOut,
@@ -26,7 +27,10 @@ export default function MockInterviewSessionPage() {
 
   const urlSessionId = searchParams.get("id");
   const storedSessionId = sessionStorage.getItem("active_interview_session_id");
-  const sessionId: string | undefined = setupData.sessionId || urlSessionId || storedSessionId || undefined;
+  const [currentSessionId, setCurrentSessionId] = useState<string | undefined>(
+    setupData.sessionId || urlSessionId || storedSessionId || undefined
+  );
+  const sessionId = currentSessionId;
 
   const [targetRole, setTargetRole] = useState(
     setupData.targetRole || sessionStorage.getItem("active_interview_role") || "Backend Software Engineer"
@@ -45,9 +49,10 @@ export default function MockInterviewSessionPage() {
 
   // Session state
   const [messages, setMessages] = useState<MessageItem[]>([]);
+  const [isInitializing, setIsInitializing] = useState<boolean>(Boolean(setupData.isInitializing));
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isFinishing, setIsFinishing] = useState(false);
+  const [isFinishing] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
   // Exit Modal State
@@ -73,8 +78,86 @@ export default function MockInterviewSessionPage() {
     sessionStorage.removeItem("active_interview_duration_minutes");
   };
 
-  // 1. Fetch existing session detail or initialize messages on mount
+  // 1A. FAST LAUNCH PIPELINE: If navigated with isInitializing, call /start API in the background while showing Skeleton
   useEffect(() => {
+    if (!isInitializing || !setupData.startPayload) return;
+
+    let isMounted = true;
+
+    async function initSessionFromStartPayload() {
+      setIsLoading(true);
+      setErrorMessage("");
+
+      try {
+        const payload = { ...setupData.startPayload };
+
+        // If CV file was passed and markdown not ready yet, parse first
+        if (setupData.cvFile && !payload.cvMarkdown) {
+          try {
+            const parseRes = await interviewService.parseCv(setupData.cvFile);
+            if (parseRes.status === "success" && parseRes.markdown_text) {
+              payload.cvMarkdown = parseRes.markdown_text;
+            }
+          } catch (cvErr) {
+            console.warn("[Session Init] CV Parse warning:", cvErr);
+          }
+        }
+
+        const sessionDetail = await interviewService.startSession(payload);
+        if (!isMounted) return;
+
+        sessionStorage.setItem("active_interview_session_id", sessionDetail.sessionId);
+        if (sessionDetail.targetRole) {
+          sessionStorage.setItem("active_interview_role", sessionDetail.targetRole);
+          setTargetRole(sessionDetail.targetRole);
+        }
+        if (sessionDetail.personaName) {
+          sessionStorage.setItem("active_interview_persona", sessionDetail.personaName);
+          setPersonaName(sessionDetail.personaName);
+        }
+
+        setCurrentSessionId(sessionDetail.sessionId);
+
+        // Update URL to match session ID without reloading
+        window.history.replaceState(null, "", `/interviews/session?id=${sessionDetail.sessionId}`);
+
+        if (sessionDetail.messages && sessionDetail.messages.length > 0) {
+          const mapped: MessageItem[] = sessionDetail.messages.map((m: SessionMessageResponse) => ({
+            id: m.id,
+            sender: m.sender.toUpperCase() === "PERSONA" ? "interviewer" : "candidate",
+            time: new Date(m.createdAt || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            text: m.content,
+          }));
+          setMessages(mapped);
+        }
+
+        setIsInitializing(false);
+      } catch (err: any) {
+        if (!isMounted) return;
+        console.error("Failed to initialize interview session:", err);
+        setErrorMessage(
+          err.response?.data?.message ||
+          "Không thể kết nối và khởi tạo phiên phỏng vấn với AI Coach. Vui lòng kiểm tra lại kết nối!"
+        );
+        setIsInitializing(false);
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    initSessionFromStartPayload();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isInitializing, setupData.startPayload, setupData.cvFile]);
+
+  // 1B. Fetch existing session detail or initialize messages on mount (for direct URL or restored session)
+  useEffect(() => {
+    if (isInitializing || setupData.startPayload) return;
+
     async function loadSession() {
       // If passed from Setup page state with starting AI greeting & question, use immediately
       if (setupData.sessionDetail?.messages && setupData.sessionDetail.messages.length > 0) {
@@ -137,15 +220,16 @@ export default function MockInterviewSessionPage() {
     }
 
     loadSession();
-  }, [sessionId, setupData.sessionDetail]);
+  }, [sessionId, setupData.sessionDetail, isInitializing, setupData.startPayload]);
 
-  // Auto timer
+  // Auto timer - only tick after initialization is completed
   useEffect(() => {
+    if (isInitializing) return;
     const interval = setInterval(() => {
       setSecondsElapsed((prev) => prev + 1);
     }, 1000);
     return () => clearInterval(interval);
-  }, []);
+  }, [isInitializing]);
 
   // Format time MM:SS
   const formatTimer = (totalSeconds: number) => {
@@ -157,11 +241,11 @@ export default function MockInterviewSessionPage() {
   // Scroll transcript to bottom
   useEffect(() => {
     rollEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isSubmitting]);
+  }, [messages, isSubmitting, isInitializing]);
 
   // 2. Submit Turn Candidate Answer
   const handleSubmitResponse = async () => {
-    if (!inputResponse.trim() || isSubmitting) return;
+    if (!inputResponse.trim() || isSubmitting || isInitializing) return;
 
     const userText = inputResponse.trim();
     setInputResponse("");
@@ -218,43 +302,20 @@ export default function MockInterviewSessionPage() {
     }
   };
 
-  // 3. Finish Session & Finalize Feedback
-  const handleFinishInterview = async () => {
-    setIsFinishing(true);
-    setErrorMessage("");
-
-    try {
-      let feedbackData = null;
-      if (sessionId) {
-        feedbackData = await interviewService.finishSession(sessionId);
-      }
-      clearSessionStorage();
-      navigate("/interviews/evaluation", {
-        state: {
-          sessionId,
-          feedback: feedbackData,
-          targetRole: targetRole || "Backend Software Engineer",
-          personaName: personaName || "Strict Tech Lead",
-          duration: formatTimer(secondsElapsed),
-          totalAnswers: messages.filter((m) => m.sender === "candidate").length,
-        },
-      });
-    } catch (err: any) {
-      console.error("Failed to finish session:", err);
-      clearSessionStorage();
-      // Navigate anyway so user isn't stuck
-      navigate("/interviews/evaluation", {
-        state: {
-          sessionId,
-          targetRole: targetRole || "Backend Software Engineer",
-          personaName: personaName || "Strict Tech Lead",
-          duration: formatTimer(secondsElapsed),
-          totalAnswers: messages.filter((m) => m.sender === "candidate").length,
-        },
-      });
-    } finally {
-      setIsFinishing(false);
-    }
+  // 3. Finish Session & Finalize Feedback - Direct fast routing to evaluation page with skeleton loading
+  const handleFinishInterview = () => {
+    const activeId = currentSessionId || sessionId;
+    clearSessionStorage();
+    navigate("/interviews/evaluation", {
+      state: {
+        sessionId: activeId,
+        isEvaluating: true, // triggers instant evaluation page with skeleton loading while AI evaluates
+        targetRole: targetRole || "Backend Software Engineer",
+        personaName: personaName || "Strict Tech Lead",
+        duration: formatTimer(secondsElapsed),
+        totalAnswers: messages.filter((m) => m.sender === "candidate").length,
+      },
+    });
   };
 
   const handleExitToNewSession = () => {
@@ -278,7 +339,14 @@ export default function MockInterviewSessionPage() {
                 <span>Interviewer: {personaName}</span>
                 <span>•</span>
                 <span>
-                  Status: <span className="live-session__status-tag">IN_PROGRESS</span>
+                  Status:{" "}
+                  {isInitializing ? (
+                    <span className="live-session__status-tag animate-pulse text-[#8A6D1F]">
+                      CONNECTING...
+                    </span>
+                  ) : (
+                    <span className="live-session__status-tag">IN_PROGRESS</span>
+                  )}
                 </span>
               </div>
             </div>
@@ -287,10 +355,14 @@ export default function MockInterviewSessionPage() {
             <div className="flex flex-col sm:flex-row items-end sm:items-center gap-3 sm:gap-4">
               {/* Flat Timer (No box) */}
               <div className="live-session__timer-flat">
-                <span className={`live-session__rec-dot ${isRecording ? "" : "opacity-30"}`} />
-                <span className="live-session__rec-text">REC</span>
+                <span className={`live-session__rec-dot ${isRecording && !isInitializing ? "" : "opacity-30"}`} />
+                <span className="live-session__rec-text">{isInitializing ? "READY" : "REC"}</span>
                 <span className={`live-session__timer-text ${isTimeUp ? "text-error font-bold" : ""}`}>
-                  Đã phỏng vấn: {formatTimer(secondsElapsed)} / {durationMinutes}:00
+                  {isInitializing ? (
+                    "Đang kết nối AI Coach..."
+                  ) : (
+                    `Đã phỏng vấn: ${formatTimer(secondsElapsed)} / ${durationMinutes}:00`
+                  )}
                 </span>
               </div>
 
@@ -309,7 +381,7 @@ export default function MockInterviewSessionPage() {
                 <button
                   type="button"
                   onClick={handleFinishInterview}
-                  disabled={isFinishing}
+                  disabled={isInitializing || isFinishing}
                   className={`live-session__header-finish-btn disabled:opacity-50 ${
                     isTimeUp ? "live-session__header-finish-btn--highlight" : ""
                   }`}
@@ -347,7 +419,7 @@ export default function MockInterviewSessionPage() {
             />
           </div>
 
-          {/* Time Up Alert Banner (Option 1) */}
+          {/* Time Up Alert Banner */}
           {isTimeUp && (
             <div className="live-session__timeup-banner">
               <div className="flex items-center gap-2.5">
@@ -373,16 +445,69 @@ export default function MockInterviewSessionPage() {
           )}
 
           {errorMessage && (
-            <div className="bg-error/10 border border-error text-error text-xs p-2.5 mx-4 mt-2 rounded font-mono">
-              ⚠️ {errorMessage}
+            <div className="bg-error/10 border border-error text-error text-xs p-3 mx-4 mt-2 flex items-center justify-between font-mono">
+              <div className="flex items-center gap-2">
+                <FiAlertCircle size={16} className="shrink-0" />
+                <span>⚠️ {errorMessage}</span>
+              </div>
+              {messages.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => navigate("/interviews")}
+                  className="px-2 py-1 bg-error text-white font-label font-bold text-[10px] hover:bg-black uppercase ml-3 shrink-0"
+                >
+                  Quay lại cấu hình
+                </button>
+              )}
             </div>
           )}
 
-          {/* The Roll (Messages) */}
+          {/* The Roll (Messages) with Shimmer Skeleton */}
           <div className="live-session__roll">
-            {isLoading ? (
-              <div className="flex items-center justify-center p-8 text-neutral-400 font-mono text-xs gap-2">
-                <FiLoader className="animate-spin" size={18} /> Đang tải lịch sử hội thoại...
+            {isInitializing || (isLoading && messages.length === 0) ? (
+              <div className="space-y-6">
+                {/* Status notification banner */}
+                <div className="mis-skeleton-status-banner">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 bg-secondary/15 flex items-center justify-center text-secondary shrink-0 border border-secondary/30">
+                      <FiLoader className="animate-spin text-secondary" size={16} />
+                    </div>
+                    <div>
+                      <div className="font-label text-xs font-bold text-primary flex items-center gap-2">
+                        <span>AI COACH ĐANG KẾT NỐI</span>
+                        <span className="inline-block w-2 h-2 rounded-full bg-secondary animate-ping" />
+                      </div>
+                      <p className="font-body text-xs text-primary/70 mt-0.5">
+                        Đang nạp bối cảnh vị trí <strong>{targetRole}</strong> và soạn thảo câu hỏi mở đầu thực chiến...
+                      </p>
+                    </div>
+                  </div>
+                  <div className="hidden sm:block">
+                    <span className="font-label text-[10px] uppercase font-bold tracking-wider px-2 py-1 bg-secondary/10 text-secondary border border-secondary/30">
+                      INITIALIZING // 01
+                    </span>
+                  </div>
+                </div>
+
+                {/* AI Interviewer Greeting & Question Skeleton with Shimmer */}
+                <div className="mis-skeleton-msg">
+                  <div className="live-session__msg-time">
+                    <Skeleton width={45} height={14} className="ml-auto" />
+                  </div>
+                  <div className="mis-skeleton-bubble">
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <Skeleton variant="circular" width={22} height={22} />
+                      <Skeleton width={140} height={15} />
+                      <Skeleton width={65} height={13} />
+                    </div>
+                    <Skeleton width="92%" height={18} />
+                    <Skeleton width="98%" height={18} />
+                    <Skeleton width="85%" height={18} />
+                    <div className="pt-2">
+                      <Skeleton width="65%" height={18} />
+                    </div>
+                  </div>
+                </div>
               </div>
             ) : (
               messages.map((msg) => (
@@ -416,12 +541,15 @@ export default function MockInterviewSessionPage() {
               <div className="live-session__msg-row">
                 <div className="live-session__msg-time">--:--</div>
                 <div className="live-session__msg-bubble live-session__msg-bubble--thinking">
-                  <div className="live-session__msg-sender">
-                    INTERVIEWER (AI)
+                  <div className="live-session__msg-sender">INTERVIEWER (AI)</div>
+                  <div className="space-y-2 mt-1">
+                    <div className="flex items-center gap-2 text-xs font-mono text-secondary">
+                      <FiLoader className="animate-spin" size={13} />
+                      <span>AI Coach đang phân tích câu trả lời & chuẩn bị phản hồi tiếp theo...</span>
+                    </div>
+                    <Skeleton width="88%" height={16} />
+                    <Skeleton width="70%" height={16} />
                   </div>
-                  <p className="live-session__msg-text--thinking">
-                    <FiLoader className="animate-spin" size={14} /> AI Interviewer đang suy nghĩ câu phản hồi...
-                  </p>
                 </div>
               </div>
             )}
@@ -439,9 +567,13 @@ export default function MockInterviewSessionPage() {
                   id="response-input"
                   rows={3}
                   className="live-session__textarea"
-                  placeholder="Nhập câu trả lời phỏng vấn của bạn (Hỗ trợ Markdown)..."
+                  placeholder={
+                    isInitializing
+                      ? "AI Coach đang chuẩn bị câu hỏi mở đầu... Vui lòng đợi trong giây lát."
+                      : "Nhập câu trả lời phỏng vấn của bạn (Hỗ trợ Markdown)..."
+                  }
                   value={inputResponse}
-                  disabled={isSubmitting || isFinishing}
+                  disabled={isInitializing || isSubmitting || isFinishing}
                   onChange={(e) => setInputResponse(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
@@ -455,12 +587,13 @@ export default function MockInterviewSessionPage() {
                     <button
                       type="button"
                       onClick={() => setIsMicActive(!isMicActive)}
+                      disabled={isInitializing || isSubmitting || isFinishing}
                       className={`live-session__mic-btn ${isMicActive ? "live-session__mic-btn--active" : ""}`}
-                      title="Toggle Voice Input"
+                      title={isMicActive ? "Tắt micro" : "Bật micro (Voice input)"}
                     >
-                      <FiMic size={16} />
+                      <FiMic size={14} />
                       <span className="live-session__mic-text">
-                        {isMicActive ? "Đang thu âm..." : "Voice Input"}
+                        {isMicActive ? "REC ON" : "VOICE"}
                       </span>
                     </button>
                     <span className="live-session__hint-tag">Markdown supported</span>
@@ -470,11 +603,20 @@ export default function MockInterviewSessionPage() {
                     <button
                       type="button"
                       onClick={handleSubmitResponse}
-                      disabled={isSubmitting || isFinishing || !inputResponse.trim()}
+                      disabled={isInitializing || isSubmitting || isFinishing || !inputResponse.trim()}
                       className="live-session__submit-btn disabled:opacity-50"
                     >
-                      <FiSend size={13} />
-                      <span>SUBMIT</span>
+                      {isInitializing ? (
+                        <>
+                          <FiLoader className="animate-spin" size={13} />
+                          <span>ĐANG KẾT NỐI...</span>
+                        </>
+                      ) : (
+                        <>
+                          <FiSend size={13} />
+                          <span>SUBMIT</span>
+                        </>
+                      )}
                     </button>
                   </div>
                 </div>
