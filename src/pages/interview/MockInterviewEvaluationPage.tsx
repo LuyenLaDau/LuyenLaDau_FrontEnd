@@ -440,7 +440,7 @@ export default function MockInterviewEvaluationPage() {
                     </p>
                   )}
                   {recommendationsList.map((rec, idx) => (
-                    <p key={idx} className="text-xs italic text-secondary">
+                    <p key={idx} className="mie-sidebar__coach-rec">
                       • {rec}
                     </p>
                   ))}

@@ -216,18 +216,21 @@ export default function MockInterviewSetupPage() {
     <div className="mis-setup">
       {/* Active Session Alert Banner */}
       {activeSessionId && (
-        <div className="bg-secondary/10 border-2 border-secondary p-4 mb-6 flex flex-col md:flex-row justify-between items-center gap-3">
-          <div>
-            <span className="font-bold text-secondary text-sm block">PHIÊN PHỎNG VẤN ĐANG DIỄN RA</span>
-            <span className="text-xs text-primary/80">
+        <div className="mis-alert">
+          <div className="mis-alert__content">
+            <div className="mis-alert__badge">
+              <span className="mis-alert__pulse" />
+              PHIÊN PHỎNG VẤN ĐANG DIỄN RA
+            </div>
+            <p className="mis-alert__text">
               Bạn có một phiên phỏng vấn vị trí <strong>{activeRole}</strong> chưa hoàn thành.
-            </span>
+            </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="mis-alert__actions">
             <button
               type="button"
               onClick={() => navigate(`/interviews/session?id=${activeSessionId}`)}
-              className="px-3.5 py-1.5 bg-secondary text-white text-xs font-bold hover:bg-secondary-600 transition shadow-sm"
+              className="mis-alert__btn mis-alert__btn--primary"
             >
               Tiếp Tục Phỏng Vấn →
             </button>
@@ -239,7 +242,7 @@ export default function MockInterviewSetupPage() {
                 sessionStorage.removeItem("active_interview_persona");
                 window.location.reload();
               }}
-              className="px-3.5 py-1.5 bg-neutral-200 text-primary text-xs font-bold hover:bg-neutral-300 transition"
+              className="mis-alert__btn mis-alert__btn--secondary"
             >
               Hủy & Tạo Mới
             </button>
@@ -256,8 +259,9 @@ export default function MockInterviewSetupPage() {
       </div>
 
       {errorMessage && (
-        <div className="bg-error/10 border border-error text-error text-xs p-3 rounded-md mb-4 font-mono">
-          ⚠️ {errorMessage}
+        <div className="mis-error-alert">
+          <span className="mis-error-alert__icon">⚠️</span>
+          <span className="mis-error-alert__text">{errorMessage}</span>
         </div>
       )}
 
