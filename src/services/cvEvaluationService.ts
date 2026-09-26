@@ -4,7 +4,9 @@ import type { ApiResponse } from "../types";
 export interface RubricCategoryScore {
   name: string;
   score: number;
-  maxScore: number;
+  maxScore?: number;
+  max_score?: number;
+  status?: string;
   badgeClass?: string;
   feedback: string;
 }
@@ -25,11 +27,39 @@ export interface RatingHistoryItem {
 }
 
 export interface CvAnnotation {
-  targetBulletId: string;
-  targetPhrase: string;
-  annotationType: "strikethrough" | "circle" | "wavy_underline" | "checkmark";
+  targetBulletId?: string;
+  target_bullet_id?: string;
+  targetPhrase?: string;
+  target_phrase?: string;
+  annotationType?: "strikethrough" | "circle" | "wavy_underline" | "underline" | "checkmark";
+  annotation_type?: "strikethrough" | "circle" | "wavy_underline" | "underline" | "checkmark";
+  sentiment?: "good" | "bad";
   replacementText?: string;
+  replacement_text?: string;
   comment?: string;
+}
+
+export interface CvProjectItemData {
+  title: string;
+  description: string;
+  stack: string;
+  bullets?: Array<{
+    id: string;
+    text: string;
+  }>;
+}
+
+export interface CvEducationItemData {
+  degree: string;
+  school: string;
+  period: string;
+  details?: string;
+}
+
+export interface CvCertificationItemData {
+  name: string;
+  issuer?: string;
+  period?: string;
 }
 
 export interface CvStructuredData {
@@ -40,6 +70,9 @@ export interface CvStructuredData {
     location: string;
   };
   summary_text?: string;
+  skills?: string[];
+  skills_categories?: Record<string, string[]>;
+  extracted_skills?: string[];
   experience: Array<{
     title: string;
     company: string;
@@ -49,17 +82,10 @@ export interface CvStructuredData {
       text: string;
     }>;
   }>;
-  projects: Array<{
-    title: string;
-    description: string;
-    stack: string;
-  }>;
-  education: {
-    degree: string;
-    school: string;
-    period: string;
-  };
-  extracted_skills?: string[];
+  projects: CvProjectItemData[];
+  education: CvEducationItemData;
+  education_list?: CvEducationItemData[];
+  certifications?: CvCertificationItemData[];
 }
 
 export interface CvEvaluationDetailResponse {

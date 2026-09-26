@@ -5095,11 +5095,44 @@ body {
   font-weight: 700;
 }
 
+.rubric-slip__score-badge {
+  font-family: var(--font-technical-data);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+}
+
+.rubric-slip__score-badge--good {
+  background-color: #DCFCE7;
+  color: #15803D;
+  border: 1px solid #BBF7D0;
+}
+
+.rubric-slip__score-badge--warn {
+  background-color: #FEF3C7;
+  color: #B45309;
+  border: 1px solid #FDE68A;
+}
+
 .rubric-slip__feedback {
   font-family: var(--font-body);
-  font-size: 0.75rem;
-  color: var(--color-neutral-400);
-  line-height: 1.375;
+  font-size: 0.8125rem;
+  color: #4B5563;
+  line-height: 1.5;
+}
+
+.cvr-verdict-note-text {
+  font-size: 0.8125rem;
+  color: #6B7280;
+  font-style: italic;
+  margin: 0.5rem 0;
+  border-left: 3px solid var(--color-secondary);
+  padding-left: 0.5rem;
+  line-height: 1.4;
 }
 
 /* Rating History Styles */
@@ -6115,6 +6148,118 @@ body {
   vertical-align: middle;
   margin-left: 0.25rem;
   overflow: visible;
+}
+
+/* Rough Keyword Annotations (Red / Green Teacher Annotations) */
+.rough-kw-annotation-root {
+  position: relative;
+  display: inline;
+}
+
+.rough-kw-strikethrough-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.rough-kw-replacement {
+  position: absolute;
+  top: -1.2rem;
+  left: 0.25rem;
+  font-family: 'Caveat', cursive;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  transform: rotate(-3deg);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.rough-kw-checkmark-wrapper {
+  display: inline-flex;
+  align-items: center;
+}
+
+.rough-kw-text-highlight {
+  font-weight: 700;
+}
+
+.rough-kw-comment-bubble {
+  font-family: 'Caveat', cursive;
+  font-size: 1rem;
+  font-weight: 600;
+  margin-left: 0.35rem;
+  display: inline;
+  line-height: 1.2;
+}
+
+.rough-kw-comment-dash {
+  font-weight: 400;
+}
+
+.rough-kw-comment--bad {
+  color: #B23A2E;
+}
+
+.rough-kw-comment--good {
+  color: #16A34A;
+}
+
+/* Structured Categorized Skills in CV Review */
+.cvr-paper__skills-structured {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+  margin-bottom: 0.6rem;
+}
+
+.cvr-paper__skill-row {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: #1F2937;
+}
+
+.cvr-paper__skill-category {
+  font-weight: 700;
+  color: #111827;
+  margin-right: 0.35rem;
+}
+
+.cvr-paper__skill-items {
+  color: #374151;
+}
+
+/* Fallback chips if used */
+.cvr-paper__skills-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.cvr-paper__skill-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  background-color: #F8FAFC;
+  color: #1E293B;
+  border: 1px solid #CBD5E1;
+  border-radius: 3px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.cvr-paper__stack-tag {
+  display: inline-block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #4B5563;
+  background-color: #F9FAFB;
+  border: 1px solid #E5E7EB;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.25rem;
 }
 
 /* ═══════════════════════════════════════════
