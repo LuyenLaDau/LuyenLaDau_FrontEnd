@@ -9,13 +9,23 @@ import {
   RoughScoreCircle,
 } from "../../components/rubrics/RoughAnnotations";
 import { RoughKeywordAnnotation } from "../../components/rubrics/RoughKeywordAnnotation";
-import { FiArrowLeft, FiFileText, FiDownload, FiUpload, FiRefreshCw, FiAlertCircle } from "react-icons/fi";
+import { AuthenticCvDocumentViewer } from "../../components/rubrics/AuthenticCvDocumentViewer";
+import {
+  FiArrowLeft,
+  FiFileText,
+  FiDownload,
+  FiUpload,
+  FiRefreshCw,
+  FiAlertCircle,
+  FiLayers,
+} from "react-icons/fi";
 
 export default function CVReviewPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
 
   const [data, setData] = useState<CvEvaluationDetailResponse | null>(null);
+  const [viewMode, setViewMode] = useState<"authentic" | "structured">("authentic");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -275,6 +285,52 @@ export default function CVReviewPage() {
           </div>
         </div>
 
+        {/* Toggle Mode: Authentic PDF + Rough.js vs Structured Text */}
+        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", marginRight: "1rem" }}>
+          <button
+            onClick={() => setViewMode("authentic")}
+            style={{
+              padding: "0.45rem 0.85rem",
+              borderRadius: "8px",
+              fontSize: "0.8125rem",
+              fontWeight: 600,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.4rem",
+              transition: "all 0.15s ease",
+              border: viewMode === "authentic" ? "1.5px solid #4f46e5" : "1px solid #d1d5db",
+              background: viewMode === "authentic" ? "#4f46e5" : "#ffffff",
+              color: viewMode === "authentic" ? "#ffffff" : "#4b5563",
+              boxShadow: viewMode === "authentic" ? "0 2px 8px rgba(79, 70, 229, 0.3)" : "none",
+            }}
+            title="Xem CV nguyên bản với lớp vẽ AI"
+          >
+            <FiFileText size={15} /> CV Gốc + Lớp vẽ
+          </button>
+          <button
+            onClick={() => setViewMode("structured")}
+            style={{
+              padding: "0.45rem 0.85rem",
+              borderRadius: "8px",
+              fontSize: "0.8125rem",
+              fontWeight: 600,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.4rem",
+              transition: "all 0.15s ease",
+              border: viewMode === "structured" ? "1.5px solid #4f46e5" : "1px solid #d1d5db",
+              background: viewMode === "structured" ? "#4f46e5" : "#ffffff",
+              color: viewMode === "structured" ? "#ffffff" : "#4b5563",
+              boxShadow: viewMode === "structured" ? "0 2px 8px rgba(79, 70, 229, 0.3)" : "none",
+            }}
+            title="Xem cấu trúc tóm tắt văn bản"
+          >
+            <FiLayers size={15} /> Tóm tắt văn bản
+          </button>
+        </div>
+
         {/* Handwritten Score Badge with Rough.js */}
         <div className="cvr-header__score-box">
           <div className="cvr-header__score-number cvr-score-number-inner">
@@ -295,8 +351,16 @@ export default function CVReviewPage() {
       <div className="cvr-body">
         {/* Scrollable CV Document Canvas */}
         <div className="cvr-canvas">
-          {/* Paper Document */}
-          <div className="cvr-paper">
+          {viewMode === "authentic" ? (
+            <AuthenticCvDocumentViewer
+              fileUrl={data.fileUrl}
+              fileName={data.fileName}
+              annotations={annotations}
+              onSwitchToStructured={() => setViewMode("structured")}
+            />
+          ) : (
+            /* Paper Document */
+            <div className="cvr-paper">
             {/* CV Header */}
             <div className="cvr-paper__header">
               <h2 className="cvr-paper__candidate-name">
@@ -464,6 +528,7 @@ export default function CVReviewPage() {
               </div>
             )}
           </div>
+          )}
         </div>
 
         {/* ══════════════════════════════════════

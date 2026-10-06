@@ -10,8 +10,8 @@ export interface RoughKeywordAnnotationProps {
   children: React.ReactNode;
   /** Explicit annotation type or 'random' to pick between circle and underline */
   type?: "circle" | "underline" | "wavy_underline" | "strikethrough" | "checkmark" | "random";
-  /** Sentiment dictates color: good = green (#16A34A), bad = red (#B23A2E) */
-  sentiment?: "good" | "bad";
+  /** Sentiment dictates color: good = green (#16A34A), bad = red (#B23A2E), warning = yellow/amber (#D97706) */
+  sentiment?: "good" | "bad" | "warning";
   /** Suggested replacement wording (written above strikethrough) */
   replacementText?: string;
   /** Handwritten teacher margin note / question */
@@ -25,9 +25,10 @@ export interface RoughKeywordAnnotationProps {
 
 /**
  * Reusable Rough.js Keyword Annotation component for CV Review.
- * Supports authentic red-pen / green-pen teacher annotations:
+ * Supports authentic red-pen / green-pen / yellow-pen teacher annotations:
  * - Red (#B23A2E) for improvements/critiques (bad)
  * - Green (#16A34A) for achievements/highlights (good)
+ * - Amber/Yellow (#D97706) for lack of information / missing details (warning)
  * - Random or explicit choice of Circle, Wavy Underline, Strikethrough, or Checkmark.
  */
 export const RoughKeywordAnnotation: React.FC<RoughKeywordAnnotationProps> = ({
@@ -40,8 +41,13 @@ export const RoughKeywordAnnotation: React.FC<RoughKeywordAnnotationProps> = ({
   color,
   className = "",
 }) => {
-  const isGood = sentiment === "good";
-  const strokeColor = color || (isGood ? "#16A34A" : "#B23A2E");
+  const strokeColor =
+    color ||
+    (sentiment === "good"
+      ? "#16A34A"
+      : sentiment === "warning"
+      ? "#D97706"
+      : "#B23A2E");
 
   // Determine actual rendered shape
   let resolvedType = type;
@@ -113,11 +119,11 @@ export const RoughKeywordAnnotation: React.FC<RoughKeywordAnnotationProps> = ({
   };
 
   return (
-    <span className={`rough-kw-annotation-root rough-kw--${isGood ? "good" : "bad"}`}>
+    <span className={`rough-kw-annotation-root rough-kw--${sentiment}`}>
       {renderShape()}
       {comment && (
         <span
-          className={`rough-kw-comment-bubble rough-kw-comment--${isGood ? "good" : "bad"}`}
+          className={`rough-kw-comment-bubble rough-kw-comment--${sentiment}`}
           style={{ color: strokeColor }}
         >
           <span className="rough-kw-comment-dash">— </span>

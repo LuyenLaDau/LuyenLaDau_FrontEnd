@@ -33,7 +33,7 @@ export interface CvAnnotation {
   target_phrase?: string;
   annotationType?: "strikethrough" | "circle" | "wavy_underline" | "underline" | "checkmark";
   annotation_type?: "strikethrough" | "circle" | "wavy_underline" | "underline" | "checkmark";
-  sentiment?: "good" | "bad";
+  sentiment?: "good" | "bad" | "warning";
   replacementText?: string;
   replacement_text?: string;
   comment?: string;
@@ -88,6 +88,16 @@ export interface CvStructuredData {
   certifications?: CvCertificationItemData[];
 }
 
+export interface CvPresignUploadResponse {
+  cloudName: string;
+  apiKey: string;
+  timestamp: number;
+  signature: string;
+  folder: string;
+  uploadUrl: string;
+  configured: boolean;
+}
+
 export interface CvEvaluationDetailResponse {
   id: string;
   fileName: string;
@@ -103,23 +113,38 @@ export interface CvEvaluationDetailResponse {
   rubrics: RubricCategoryScore[];
   cvStructured: CvStructuredData;
   annotations: CvAnnotation[];
+  fileUrl?: string;
   createdAt: string;
 }
 
 export const cvEvaluationService = {
+  /**
+   * Get Cloudinary presigned upload parameters from backend.
+   */
+  async getPresignUpload(): Promise<CvPresignUploadResponse> {
+    const res = await apiClient.get<ApiResponse<CvPresignUploadResponse>>(
+      "/evaluations/cv/presign-upload"
+    );
+    return res.data.result;
+  },
+
   /**
    * Upload and evaluate CV against target role and optional JD text.
    */
   async rateCv(
     file: File,
     targetRole: string = "Software Engineer",
-    jobDescription: string = ""
+    jobDescription: string = "",
+    fileUrl?: string
   ): Promise<CvEvaluationDetailResponse> {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("target_role", targetRole);
     if (jobDescription) {
       formData.append("job_description", jobDescription);
+    }
+    if (fileUrl) {
+      formData.append("file_url", fileUrl);
     }
 
     const res = await apiClient.post<ApiResponse<CvEvaluationDetailResponse>>(

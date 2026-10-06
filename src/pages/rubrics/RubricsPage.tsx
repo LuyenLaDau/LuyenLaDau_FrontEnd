@@ -5,6 +5,7 @@ import {
   cvEvaluationService,
   type RatingHistoryItem,
 } from "../../services/cvEvaluationService";
+import { cloudinaryService } from "../../services/cloudinaryService";
 import {
   FiUpload,
   FiFileText,
@@ -20,10 +21,10 @@ import {
 } from "react-icons/fi";
 
 const SCAN_STAGES = [
-  "Đang tải lên và phân tích cấu trúc CV bằng Microsoft MarkItDown...",
-  "Đang trích xuất và đối sánh Skills bằng MiniLM BERT Embedding (40%)...",
-  "Llama 3.2 3B đang đánh giá chiều sâu dự án & kinh nghiệm thực tế (60%)...",
-  "Đang khởi tạo bộ Rubrics 5 tiêu chí và vẽ chú thích bút đỏ Rough.js...",
+  "Đang lưu trữ CV nguyên bản lên Cloudinary qua Presigned URL...",
+  "Đang trích xuất văn bản & đối sánh kỹ năng MiniLM BERT Embedding...",
+  "AI đang phân tích chiều sâu dự án và phát hiện từ khóa điểm tốt/thiếu sót...",
+  "Đang khởi tạo bộ Rubrics và lớp vẽ chú thích Rough.js đè lên CV...",
 ];
 
 export default function RubricsPage() {
@@ -118,10 +119,23 @@ export default function RubricsPage() {
     }, 2400);
 
     try {
+      // 1. Direct Presigned Upload to Cloudinary (bypassing server bandwidth)
+      let uploadedFileUrl: string | undefined = undefined;
+      try {
+        const cldUrl = await cloudinaryService.uploadCv(file);
+        if (cldUrl) {
+          uploadedFileUrl = cldUrl;
+        }
+      } catch (cldErr) {
+        console.warn("Cloudinary upload skipped or failed, proceeding with direct evaluate:", cldErr);
+      }
+
+      // 2. Call backend rateCv passing file and uploadedFileUrl
       const result = await cvEvaluationService.rateCv(
         file,
         targetRole.trim() || "Software Engineer",
-        jobDescription.trim()
+        jobDescription.trim(),
+        uploadedFileUrl
       );
 
       clearInterval(stageTimer);

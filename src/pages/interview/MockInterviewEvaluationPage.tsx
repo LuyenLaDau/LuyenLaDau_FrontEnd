@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { RadarChart, Badge, Skeleton } from "../../components";
+import { RadarChart, Badge, Skeleton, IntegrityAuditCard } from "../../components";
 import { interviewService } from "../../services";
 import type { InterviewFeedbackResponse } from "../../types/interview.types";
 import {
@@ -21,6 +21,11 @@ export default function MockInterviewEvaluationPage() {
     duration: "00:02",
   };
   const sessionId = location.state?.sessionId || null;
+
+  const isStrictMode = Boolean(location.state?.isStrictMode);
+  const integrityScore = location.state?.integrityScore ?? 100;
+  const totalPenalties = location.state?.totalPenalties ?? 0;
+  const auditReport = location.state?.auditReport || null;
 
   const [feedback, setFeedback] = useState<InterviewFeedbackResponse | null>(
     location.state?.feedback || null
@@ -140,6 +145,14 @@ export default function MockInterviewEvaluationPage() {
                   </span>
                 </>
               )}
+              {isStrictMode && (
+                <span className="mie-header__meta-item">
+                  <span className="mie-header__meta-label">Chế độ:</span>
+                  <span className="font-label text-[10px] font-bold uppercase px-2 py-0.5 bg-secondary/15 text-secondary border border-secondary/40">
+                    NGHIÊM NGẶT (CÓ CAMERA)
+                  </span>
+                </span>
+              )}
             </div>
             {totalScore === null && (
               <div className="mie-header__warning-pill">
@@ -217,6 +230,15 @@ export default function MockInterviewEvaluationPage() {
       <div className="mie-body">
         {/* Left Column */}
         <div className="mie-main">
+          {/* Integrity Audit Transcript (If Strict Mode) */}
+          {isStrictMode && (
+            <IntegrityAuditCard
+              auditReport={auditReport}
+              finalIntegrityScore={integrityScore}
+              totalPenalties={totalPenalties}
+            />
+          )}
+
           {/* Rubrics Breakdown Card */}
           <div className="mie-rubrics-card">
             <div className="mie-card-header">
