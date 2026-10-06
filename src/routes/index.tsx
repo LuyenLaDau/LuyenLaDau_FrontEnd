@@ -1,7 +1,7 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { ROUTES } from "../constants";
 import { AuthLayout, MainLayout, OnboardingLayout, PublicLayout } from "../layouts";
-import { ProtectedRoute, GuestRoute } from "../components";
+import { ProtectedRoute, GuestRoute, AdminRoute } from "../components";
 import {
   LoginPage,
   RegisterPage,
@@ -21,6 +21,8 @@ import {
   LiveCodingListPage,
   LiveCodingSessionPage,
   LiveCodingResultPage,
+  AdminUserManagementPage,
+  AdminProblemManagementPage,
 } from "../pages";
 
 const router = createBrowserRouter([
@@ -84,6 +86,20 @@ const router = createBrowserRouter([
           { path: "/performance", element: <PerformancePage /> },
         ],
       },
+
+      // Admin routes (require ADMIN role)
+      {
+        element: <AdminRoute />,
+        children: [
+          {
+            element: <MainLayout />,
+            children: [
+              { path: ROUTES.ADMIN_USERS, element: <AdminUserManagementPage /> },
+              { path: ROUTES.ADMIN_QUESTIONS, element: <AdminProblemManagementPage /> },
+            ],
+          },
+        ],
+      },
     ],
   },
 
@@ -92,3 +108,4 @@ const router = createBrowserRouter([
 ]);
 
 export default router;
+

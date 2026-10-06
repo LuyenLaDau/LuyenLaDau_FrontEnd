@@ -10,6 +10,7 @@ import {
   FiHelpCircle,
   FiArchive,
   FiLogOut,
+  FiUsers,
 } from "react-icons/fi";
 
 const navItems = [
@@ -18,6 +19,11 @@ const navItems = [
   { label: "Live Coding", icon: FiCode, path: ROUTES.LIVE_CODING },
   { label: "Đánh giá CV", icon: FiClipboard, path: ROUTES.RUBRICS },
   { label: "Ngân Hàng Câu Hỏi", icon: FiBook, path: "/library" },
+];
+
+const adminItems = [
+  { label: "Quản lý Users", icon: FiUsers, path: ROUTES.ADMIN_USERS },
+  { label: "Quản lý Problems", icon: FiCode, path: ROUTES.ADMIN_QUESTIONS },
 ];
 
 const bottomItems = [
@@ -31,6 +37,7 @@ export default function Sidebar() {
   const { user, logout } = useAuth(); 
 
   const isActive = (path: string) => location.pathname === path;
+  const isAdmin = user?.role === "ADMIN";
 
   const handleSignOut = async () => {
     await logout();
@@ -77,6 +84,26 @@ export default function Sidebar() {
         ))}
       </nav>
 
+      {/* ── Admin Section (only for ADMIN role) ── */}
+      {isAdmin && (
+        <>
+          <div className="sidebar__admin-divider" />
+          <span className="sidebar__admin-label">Admin</span>
+          <nav className="sidebar__nav">
+            {adminItems.map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                className={`sidebar__nav-item ${isActive(item.path) ? "sidebar__nav-item--active" : ""}`}
+              >
+                <item.icon size={18} />
+                <span>{item.label}</span>
+              </NavLink>
+            ))}
+          </nav>
+        </>
+      )}
+
       {/* ── Spacer ── */}
       <div className="sidebar__spacer" />
 
@@ -104,3 +131,4 @@ export default function Sidebar() {
     </aside>
   );
 }
+

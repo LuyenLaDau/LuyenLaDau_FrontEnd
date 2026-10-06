@@ -9,5 +9,5 @@ export { default as Skeleton } from "./ui/Skeleton";
 export { default as Sidebar } from "./layout/Sidebar";
 export { default as Header } from "./layout/Header";
 export { default as Footer } from "./layout/Footer";
-export { ProtectedRoute, GuestRoute } from "./guards";
+export { ProtectedRoute, GuestRoute, AdminRoute } from "./guards";
 export * from "./proctor";
