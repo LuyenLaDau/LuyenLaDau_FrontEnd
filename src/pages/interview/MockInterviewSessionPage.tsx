@@ -138,6 +138,9 @@ export default function MockInterviewSessionPage() {
         }
 
         setCurrentSessionId(sessionDetail.sessionId);
+        if (isStrictMode) {
+          proctorService.resetProctorSession(sessionDetail.sessionId);
+        }
 
         // Update URL to match session ID without reloading
         window.history.replaceState(null, "", `/interviews/session?id=${sessionDetail.sessionId}`);
@@ -444,7 +447,7 @@ export default function MockInterviewSessionPage() {
     let auditReport = null;
     if (isStrictMode) {
       try {
-        auditReport = await proctorService.getAuditReport();
+        auditReport = await proctorService.getAuditReport(activeId);
       } catch (err) {
         console.warn("Could not fetch final proctor audit report:", err);
       }
@@ -880,6 +883,7 @@ export default function MockInterviewSessionPage() {
       {/* Bottom-Left Camera PiP for Strict Proctoring Mode */}
       {isStrictMode && (
         <ProctorCameraBox
+          sessionId={currentSessionId || sessionId}
           onIntegrityUpdate={(score, penalties) => {
             setIntegrityScore(score);
             setTotalPenalties(penalties);

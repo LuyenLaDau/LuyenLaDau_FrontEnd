@@ -63,12 +63,15 @@ export default function CameraCalibrationModal({
           await videoRef.current.play();
         }
 
-        // Connect WebSocket for calibration feedback
+        // Connect WebSocket for calibration feedback (isolated calibration mode)
         wsHandlerRef.current = proctorService.connectProctorWebSocket({
+          sessionId: "calibration-preview",
+          mode: "calibration",
           onTelemetry: (telemetry: ProctorTelemetry) => {
             if (!isMounted) return;
 
-            const hasFace = telemetry.faces_count === 1;
+            const isOccluded = telemetry.active_alerts?.some((a) => a.rule === "occlusion") || false;
+            const hasFace = telemetry.faces_count === 1 && !isOccluded;
             const lightGood = !telemetry.quality.is_underexposed && !telemetry.quality.is_backlight;
             const headStraight = Math.abs(telemetry.pose.yaw) < 20 && Math.abs(telemetry.pose.pitch) < 20;
 
@@ -76,7 +79,9 @@ export default function CameraCalibrationModal({
             setLightingOk(lightGood);
             setPoseOk(headStraight);
 
-            if (!hasFace) {
+            if (isOccluded) {
+              setCurrentTip("Phát hiện bàn tay hoặc vật thể che khuất khuôn mặt. Vui lòng để lộ rõ toàn bộ khuôn mặt.");
+            } else if (!hasFace) {
               if (telemetry.faces_count === 0) {
                 setCurrentTip("Vui lòng ngồi ngay ngắn trước camera để hệ thống nhận diện khuôn mặt.");
               } else {
@@ -99,7 +104,7 @@ export default function CameraCalibrationModal({
           },
         });
 
-        // Loop sending frames at ~6 FPS for calibration preview
+        // Loop sending frames at ~6 FPS for calibration preview with cover crop
         const offCanvas = document.createElement("canvas");
         offCanvas.width = 320;
         offCanvas.height = 240;
@@ -109,7 +114,22 @@ export default function CameraCalibrationModal({
           if (!videoRef.current || !wsHandlerRef.current) return;
           if (videoRef.current.readyState < 2) return;
 
-          ctx?.drawImage(videoRef.current, 0, 0, 320, 240);
+          const video = videoRef.current;
+          const vw = video.videoWidth || 320;
+          const vh = video.videoHeight || 240;
+          const videoAspect = vw / vh;
+          const targetAspect = 320 / 240; // 4:3
+
+          let sx = 0, sy = 0, sw = vw, sh = vh;
+          if (videoAspect > targetAspect) {
+            sw = vh * targetAspect;
+            sx = (vw - sw) / 2;
+          } else {
+            sh = vw / targetAspect;
+            sy = (vh - sh) / 2;
+          }
+
+          ctx?.drawImage(video, sx, sy, sw, sh, 0, 0, 320, 240);
           offCanvas.toBlob(
             (blob) => {
               if (blob && wsHandlerRef.current) {

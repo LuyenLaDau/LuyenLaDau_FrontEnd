@@ -13,10 +13,11 @@ import { proctorService, type ProctorTelemetry, type ProctorWebSocketHandler } f
 const SHOW_SKELETON_DEBUG = false;
 
 interface ProctorCameraBoxProps {
+  sessionId?: string;
   onIntegrityUpdate?: (score: number, totalPenalties: number, incidents: any[]) => void;
 }
 
-export default function ProctorCameraBox({ onIntegrityUpdate }: ProctorCameraBoxProps) {
+export default function ProctorCameraBox({ sessionId, onIntegrityUpdate }: ProctorCameraBoxProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -57,6 +58,8 @@ export default function ProctorCameraBox({ onIntegrityUpdate }: ProctorCameraBox
 
         // Initialize WebSocket connection
         wsHandlerRef.current = proctorService.connectProctorWebSocket({
+          sessionId,
+          mode: "interview",
           onTelemetry: (data: ProctorTelemetry) => {
             if (!isMounted) return;
 
@@ -91,7 +94,7 @@ export default function ProctorCameraBox({ onIntegrityUpdate }: ProctorCameraBox
           },
         });
 
-        // Send frames at 10 FPS
+        // Send frames at 10 FPS with aspect-ratio cover crop (prevents distorted landmarks)
         const offCanvas = document.createElement("canvas");
         offCanvas.width = 320;
         offCanvas.height = 240;
@@ -101,7 +104,22 @@ export default function ProctorCameraBox({ onIntegrityUpdate }: ProctorCameraBox
           if (!videoRef.current || !wsHandlerRef.current) return;
           if (videoRef.current.readyState < 2) return;
 
-          ctx?.drawImage(videoRef.current, 0, 0, 320, 240);
+          const video = videoRef.current;
+          const vw = video.videoWidth || 320;
+          const vh = video.videoHeight || 240;
+          const videoAspect = vw / vh;
+          const targetAspect = 320 / 240; // 4:3
+
+          let sx = 0, sy = 0, sw = vw, sh = vh;
+          if (videoAspect > targetAspect) {
+            sw = vh * targetAspect;
+            sx = (vw - sw) / 2;
+          } else {
+            sh = vw / targetAspect;
+            sy = (vh - sh) / 2;
+          }
+
+          ctx?.drawImage(video, sx, sy, sw, sh, 0, 0, 320, 240);
           offCanvas.toBlob(
             (blob) => {
               if (blob && wsHandlerRef.current) {
@@ -136,21 +154,22 @@ export default function ProctorCameraBox({ onIntegrityUpdate }: ProctorCameraBox
         streamRef.current = null;
       }
     };
-  }, []);
+  }, [sessionId]);
 
   /**
-   * Vẽ khung nhận diện và 5 điểm mốc khuôn mặt (chỉ chạy khi SHOW_SKELETON_DEBUG = true)
+   * Vẽ khung nhận diện và 5 điểm mốc khuôn mặt khớp pixel-perfect với toạ độ AI trả về
    */
   const drawDebugSkeleton = (
     data: ProctorTelemetry,
     canvas: HTMLCanvasElement,
-    video: HTMLVideoElement
+    _video: HTMLVideoElement
   ) => {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    canvas.width = video.videoWidth || 320;
-    canvas.height = video.videoHeight || 240;
+    const [targetW, targetH] = data.frame_size && data.frame_size.length === 2 ? data.frame_size : [320, 240];
+    if (canvas.width !== targetW) canvas.width = targetW;
+    if (canvas.height !== targetH) canvas.height = targetH;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     if (data.primary_face) {
@@ -166,7 +185,7 @@ export default function ProctorCameraBox({ onIntegrityUpdate }: ProctorCameraBox
         ctx.fillStyle = "#FFD700";
         data.primary_face.landmarks.forEach(([lx, ly]) => {
           ctx.beginPath();
-          ctx.arc(lx, ly, 4, 0, 2 * Math.PI);
+          ctx.arc(lx, ly, 3, 0, 2 * Math.PI);
           ctx.fill();
         });
       }
@@ -177,29 +196,29 @@ export default function ProctorCameraBox({ onIntegrityUpdate }: ProctorCameraBox
     status === "PENALTY"
       ? "proctor-camera-pip__card--penalty"
       : status === "WARNING"
-      ? "proctor-camera-pip__card--warning"
-      : "proctor-camera-pip__card--normal";
+        ? "proctor-camera-pip__card--warning"
+        : "proctor-camera-pip__card--normal";
 
   const dotVariantClass =
     status === "PENALTY"
       ? "proctor-camera-pip__dot--penalty"
       : status === "WARNING"
-      ? "proctor-camera-pip__dot--warning"
-      : "proctor-camera-pip__dot--normal";
+        ? "proctor-camera-pip__dot--warning"
+        : "proctor-camera-pip__dot--normal";
 
   const badgeVariantClass =
     status === "PENALTY"
       ? "proctor-camera-pip__badge--penalty"
       : status === "WARNING"
-      ? "proctor-camera-pip__badge--warning"
-      : "proctor-camera-pip__badge--normal";
+        ? "proctor-camera-pip__badge--warning"
+        : "proctor-camera-pip__badge--normal";
 
   const scoreVariantClass =
     integrityScore >= 90
       ? "proctor-camera-pip__score--good"
       : integrityScore >= 70
-      ? "proctor-camera-pip__score--medium"
-      : "proctor-camera-pip__score--low";
+        ? "proctor-camera-pip__score--medium"
+        : "proctor-camera-pip__score--low";
 
   return (
     <aside
@@ -211,11 +230,10 @@ export default function ProctorCameraBox({ onIntegrityUpdate }: ProctorCameraBox
         <div
           role="status"
           aria-live="polite"
-          className={`proctor-camera-pip__toast ${
-            activeAlert.stage === "penalty"
-              ? "proctor-camera-pip__toast--penalty"
-              : "proctor-camera-pip__toast--warning"
-          }`}
+          className={`proctor-camera-pip__toast ${activeAlert.stage === "penalty"
+            ? "proctor-camera-pip__toast--penalty"
+            : "proctor-camera-pip__toast--warning"
+            }`}
         >
           <FiAlertTriangle size={16} />
           <div>
@@ -246,8 +264,8 @@ export default function ProctorCameraBox({ onIntegrityUpdate }: ProctorCameraBox
             {status === "PENALTY"
               ? "TRỪ ĐIỂM"
               : status === "WARNING"
-              ? "CẢNH BÁO"
-              : "CHUẨN"}
+                ? "CẢNH BÁO"
+                : "CHUẨN"}
           </span>
         </div>
 

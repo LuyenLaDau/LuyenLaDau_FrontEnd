@@ -64,8 +64,11 @@ export interface ProctorWebSocketHandler {
 export const proctorService = {
   /**
    * Khởi tạo kết nối WebSocket trực tiếp đến endpoint /ws/proctor của FastAPI AI Microservice.
+   * Hỗ trợ cách ly theo sessionId và mode (interview / calibration).
    */
   connectProctorWebSocket(callbacks: {
+    sessionId?: string;
+    mode?: "interview" | "calibration";
     onTelemetry: (data: ProctorTelemetry) => void;
     onError?: (err: any) => void;
     onClose?: () => void;
@@ -77,7 +80,12 @@ export const proctorService = {
     } else if (wsBaseUrl.startsWith("https://")) {
       wsBaseUrl = wsBaseUrl.replace("https://", "wss://");
     }
-    const wsUrl = `${wsBaseUrl}/ws/proctor`;
+
+    const queryParams = new URLSearchParams();
+    if (callbacks.sessionId) queryParams.set("session_id", callbacks.sessionId);
+    if (callbacks.mode) queryParams.set("mode", callbacks.mode);
+    const queryString = queryParams.toString() ? `?${queryParams.toString()}` : "";
+    const wsUrl = `${wsBaseUrl}/ws/proctor${queryString}`;
 
     let isClosed = false;
     let socket: WebSocket | null = null;
@@ -139,11 +147,14 @@ export const proctorService = {
   },
 
   /**
-   * Lấy báo cáo liêm chính của phiên phỏng vấn từ AI Microservice qua REST API.
+   * Lấy báo cáo liêm chính của phiên phỏng vấn từ AI Microservice qua REST API theo session_id.
    */
-  async getAuditReport(): Promise<ProctorAuditReport> {
+  async getAuditReport(sessionId?: string): Promise<ProctorAuditReport> {
     const rawAiUrl = import.meta.env.VITE_AI_URL || "http://localhost:8000";
-    const res = await fetch(`${rawAiUrl}/proctor/audit-report`);
+    const url = sessionId
+      ? `${rawAiUrl}/proctor/audit-report?session_id=${encodeURIComponent(sessionId)}`
+      : `${rawAiUrl}/proctor/audit-report`;
+    const res = await fetch(url);
     if (!res.ok) {
       throw new Error(`Lỗi tải biên bản liêm chính (${res.status})`);
     }
@@ -151,12 +162,15 @@ export const proctorService = {
   },
 
   /**
-   * Đặt lại phiên giám sát mới trên AI Microservice.
+   * Đặt lại phiên giám sát mới trên AI Microservice theo session_id.
    */
-  async resetProctorSession(): Promise<void> {
+  async resetProctorSession(sessionId?: string): Promise<void> {
     const rawAiUrl = import.meta.env.VITE_AI_URL || "http://localhost:8000";
+    const url = sessionId
+      ? `${rawAiUrl}/proctor/reset?session_id=${encodeURIComponent(sessionId)}`
+      : `${rawAiUrl}/proctor/reset`;
     try {
-      await fetch(`${rawAiUrl}/proctor/reset`, { method: "POST" });
+      await fetch(url, { method: "POST" });
     } catch (e) {
       console.warn("[Proctor Reset Warning]", e);
     }
