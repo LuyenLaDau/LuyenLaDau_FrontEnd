@@ -17,4 +17,5 @@ export { default as PerformancePage } from "./performance/PerformancePage";
 export { default as RubricsPage } from "./rubrics/RubricsPage";
 export { default as CVReviewPage } from "./rubrics/CVReviewPage";
 export { LiveCodingListPage, LiveCodingSessionPage, LiveCodingResultPage } from "./live-coding";
-
+export { default as AdminUserManagementPage } from "./admin/AdminUserManagementPage";
+export { default as AdminProblemManagementPage } from "./admin/AdminProblemManagementPage";
