@@ -5504,14 +5504,15 @@ body {
    ═══════════════════════════════════════════ */
 
 .cvr-page {
-  min-height: 100vh;
+  height: 100vh;
+  max-height: 100vh;
   background-color: var(--color-neutral-50);
   color: #1c1b1b;
   font-family: var(--font-body);
   display: flex;
   flex-direction: column;
   position: relative;
-  padding-bottom: 6rem;
+  overflow: hidden;
 }
 
 .cvr-header {
@@ -5621,7 +5622,8 @@ body {
   flex-direction: column;
   overflow: hidden;
   position: relative;
-  background-color: #FAF9F5;
+  background-color: var(--color-neutral-50, #F7F4EC);
+  height: calc(100vh - 6rem);
 }
 
 @media (min-width: 768px) {
@@ -5632,17 +5634,16 @@ body {
 
 .cvr-canvas {
   flex: 1;
-  overflow-y: auto;
-  padding: 1.5rem;
+  overflow: hidden;
+  padding: 0;
   position: relative;
   display: flex;
-  justify-content: center;
-  padding-bottom: 7rem;
+  flex-direction: column;
 }
 
 @media (min-width: 768px) {
   .cvr-canvas {
-    padding: 2.5rem;
+    padding: 0;
   }
 }
 
@@ -6103,7 +6104,7 @@ body {
 .rough-score-circle-svg {
   position: absolute;
   top: -0.75rem;
-  left: -0.75rem;
+  left: 0.75rem;
   width: 110px;
   height: 110px;
   pointer-events: none;
