@@ -14,6 +14,22 @@ export interface StartInterviewSessionPayload {
 
 export interface SubmitTurnPayload {
   candidateAnswer: string;
+  personaReply?: string;
+}
+
+export interface StreamTurnMessageItem {
+  sender: string;
+  content: string;
+}
+
+export interface StreamTurnPayload {
+  persona: string;
+  targetRole: string;
+  seniorityLevel: string;
+  candidateAnswer: string;
+  history: StreamTurnMessageItem[];
+  jobDescription?: string;
+  contextDocuments?: string[];
 }
 
 export interface SessionMessageResponse {

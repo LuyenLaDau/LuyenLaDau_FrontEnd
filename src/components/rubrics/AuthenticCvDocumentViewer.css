@@ -1,0 +1,335 @@
+/* ══════════════════════════════════════════════════════════
+   Authentic CV Document Viewer Styles
+   Two-Layer Architecture: Original Document + Rough.js Pen
+   ══════════════════════════════════════════════════════════ */
+
+.authentic-cv-viewer {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: #2a2a2e;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  font-family: inherit;
+}
+
+/* ── Viewer Toolbar ── */
+.authentic-cv-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  background: #1f1f23;
+  border-bottom: 1px solid #38383f;
+  color: #f3f4f6;
+  z-index: 20;
+}
+
+.authentic-cv-toolbar__left,
+.authentic-cv-toolbar__center,
+.authentic-cv-toolbar__right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.authentic-cv-toolbar__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: 6px;
+  background: #2d2d34;
+  color: #e5e7eb;
+  border: 1px solid #44444e;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.authentic-cv-toolbar__btn:hover:not(:disabled) {
+  background: #3c3c46;
+  color: #ffffff;
+  border-color: #5b5b68;
+}
+
+.authentic-cv-toolbar__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.authentic-cv-toolbar__zoom-text {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #9ca3af;
+  min-width: 48px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Annotation Legend Pills ── */
+.authentic-cv-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1.25rem;
+  background: #232328;
+  border-bottom: 1px solid #33333a;
+  font-size: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.authentic-cv-legend__title {
+  color: #9ca3af;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-right: 0.25rem;
+}
+
+.authentic-cv-legend__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  font-size: 0.725rem;
+}
+
+.authentic-cv-legend__pill--good {
+  background: rgba(22, 163, 74, 0.15);
+  color: #4ade80;
+  border: 1px solid rgba(22, 163, 74, 0.35);
+}
+
+.authentic-cv-legend__pill--bad {
+  background: rgba(178, 58, 46, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(178, 58, 46, 0.35);
+}
+
+.authentic-cv-legend__pill--warning {
+  background: rgba(217, 119, 6, 0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(217, 119, 6, 0.35);
+}
+
+.authentic-cv-legend__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.authentic-cv-legend__pill--good .authentic-cv-legend__dot {
+  background: #22c55e;
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.6);
+}
+
+.authentic-cv-legend__pill--bad .authentic-cv-legend__dot {
+  background: #ef4444;
+  box-shadow: 0 0 6px rgba(239, 68, 68, 0.6);
+}
+
+.authentic-cv-legend__pill--warning .authentic-cv-legend__dot {
+  background: #f59e0b;
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.6);
+}
+
+/* ── Scrollable Document Viewport ── */
+.authentic-cv-viewport {
+  position: relative;
+  overflow: auto;
+  max-height: calc(100vh - 160px);
+  min-height: 520px;
+  padding: 2.5rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.5rem;
+  background: #3b3b44;
+}
+
+/* ── Single Document Page Container (Layer 1 + Layer 2) ── */
+.authentic-cv-page-container {
+  position: relative;
+  background: #ffffff;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.2);
+  border-radius: 2px;
+  overflow: visible;
+  transition: width 0.1s ease, height 0.1s ease;
+}
+
+/* Layer 1: Native Canvas Render */
+.authentic-cv-page-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Layer 1: PDF.js Text Layer (Selectable text) */
+.authentic-cv-page-container .textLayer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  opacity: 0.25;
+  line-height: 1;
+  pointer-events: auto;
+}
+
+.authentic-cv-page-container .textLayer ::selection {
+  background: rgba(37, 99, 235, 0.35);
+}
+
+/* Layer 2: Pen Annotation Layer (Rough.js SVG) */
+.authentic-cv-pen-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+  overflow: visible;
+}
+
+/* Layer 2: Interactive Comment Callouts & Margin Notes */
+.authentic-cv-comments-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 12;
+}
+
+/* Handwritten Teacher Callout Pin / Margin Bubble */
+.authentic-callout-bubble {
+  position: absolute;
+  pointer-events: auto;
+  font-family: "Caveat", "Patrick Hand", "Comic Sans MS", cursive, sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  font-weight: 700;
+  padding: 0.25rem 0.55rem;
+  border-radius: 4px;
+  white-space: nowrap;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 2px 3px 8px rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s ease;
+  user-select: none;
+}
+
+.authentic-callout-bubble:hover {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 3px 6px 14px rgba(0, 0, 0, 0.25);
+  max-width: 380px;
+  white-space: normal;
+  z-index: 30;
+}
+
+.authentic-callout-bubble--good {
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1.5px solid #22c55e;
+}
+
+.authentic-callout-bubble--bad {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1.5px solid #ef4444;
+}
+
+.authentic-callout-bubble--warning {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1.5px solid #f59e0b;
+}
+
+.authentic-callout-dash {
+  margin-right: 0.2rem;
+  opacity: 0.7;
+}
+
+.authentic-callout-replacement {
+  display: block;
+  font-size: 0.75rem;
+  font-style: italic;
+  font-family: inherit;
+  margin-top: 0.15rem;
+  color: #0284c7;
+}
+
+/* ── Fallback / Empty States ── */
+.authentic-cv-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+  background: #232328;
+  color: #9ca3af;
+  text-align: center;
+}
+
+.authentic-cv-empty__icon {
+  color: #8b5cf6;
+  margin-bottom: 1rem;
+}
+
+.authentic-cv-empty__title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #f3f4f6;
+  margin-bottom: 0.5rem;
+}
+
+.authentic-cv-empty__desc {
+  font-size: 0.875rem;
+  max-width: 480px;
+  line-height: 1.5;
+  margin-bottom: 1.5rem;
+}
+
+.authentic-cv-empty__upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.25rem;
+  background: #8b5cf6;
+  color: #ffffff;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.authentic-cv-empty__upload-btn:hover {
+  background: #7c3aed;
+}
+
+/* ── Loading Spinner ── */
+.authentic-cv-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5rem 2rem;
+  color: #d1d5db;
+  gap: 1rem;
+}

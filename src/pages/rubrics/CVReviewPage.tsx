@@ -7,18 +7,25 @@ import {
 } from "../../services/cvEvaluationService";
 import {
   RoughScoreCircle,
-  RoughStrikeThrough,
-  RoughCircle,
-  RoughUnderline,
-  RoughCheckMark,
 } from "../../components/rubrics/RoughAnnotations";
-import { FiArrowLeft, FiFileText, FiDownload, FiUpload, FiRefreshCw, FiAlertCircle } from "react-icons/fi";
+import { RoughKeywordAnnotation } from "../../components/rubrics/RoughKeywordAnnotation";
+import { AuthenticCvDocumentViewer } from "../../components/rubrics/AuthenticCvDocumentViewer";
+import {
+  FiArrowLeft,
+  FiFileText,
+  FiDownload,
+  FiUpload,
+  FiRefreshCw,
+  FiAlertCircle,
+  FiLayers,
+} from "react-icons/fi";
 
 export default function CVReviewPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
 
   const [data, setData] = useState<CvEvaluationDetailResponse | null>(null);
+  const [viewMode, setViewMode] = useState<"authentic" | "structured">("authentic");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -60,53 +67,74 @@ export default function CVReviewPage() {
       .trim();
   };
 
-  const renderAnnotationWrapper = (text: string, ann: CvAnnotation) => {
-    switch (ann.annotationType) {
-      case "strikethrough":
-        return (
-          <span className="rough-strikethrough-container">
-            <RoughStrikeThrough>{text}</RoughStrikeThrough>
-            {ann.replacementText && (
-              <span className="annotation annotation--strikethrough">
-                {ann.replacementText}
-              </span>
-            )}
-          </span>
-        );
-      case "circle":
-        return (
-          <span className="rough-circle-container">
-            <RoughCircle>{text}</RoughCircle>
-          </span>
-        );
-      case "wavy_underline":
-        return (
-          <span className="rough-underline-container">
-            <RoughUnderline>{text}</RoughUnderline>
-          </span>
-        );
-      case "checkmark":
-        return (
-          <span className="cvr-paper__highlight">
-            {text}
-            <RoughCheckMark />
-          </span>
-        );
-      default:
-        return <span>{text}</span>;
+  const formatRubricFeedback = (feedback: any): string => {
+    if (!feedback) return "";
+    let clean = "";
+    if (typeof feedback === "string") {
+      const trimmed = feedback.trim();
+      if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+        try {
+          const parsed = JSON.parse(
+            trimmed.replace(/'/g, '"').replace(/\bNone\b/g, "null").replace(/\bTrue\b/g, "true").replace(/\bFalse\b/g, "false")
+          );
+          if (Array.isArray(parsed)) {
+            const comments = parsed.map((item) => item?.comment).filter(Boolean);
+            if (comments.length) clean = comments.join(" — ");
+          } else if (parsed?.comment) {
+            clean = String(parsed.comment);
+          }
+        } catch (e) {
+          // fallback
+        }
+      }
+      if (!clean) clean = trimmed;
+    } else if (Array.isArray(feedback)) {
+      const comments = feedback.map((item) => (typeof item === "string" ? item : item?.comment || "")).filter(Boolean);
+      clean = comments.join(" — ");
+    } else if (typeof feedback === "object" && feedback?.comment) {
+      clean = String(feedback.comment);
+    } else {
+      clean = String(feedback);
     }
+    // Clean all HTML tags like <font color='...'>, <span>, etc.
+    return clean.replace(/<[^>]+>/g, "").trim();
   };
 
   const renderAnnotatedBullet = (bulletText: string, bulletId: string, annotations: CvAnnotation[] = []) => {
-    const matched = annotations.filter((a) => a.targetBulletId === bulletId);
+    const matched = annotations.filter((a) => {
+      const bId = a.targetBulletId || a.target_bullet_id;
+      if (bId === bulletId) return true;
+      if (bulletId === "summary-0" && (bId === "summary" || bId === "summary-0")) return true;
+      // Fallback: match by phrase if present in bullet
+      const phrase = (a.targetPhrase || a.target_phrase || "").trim();
+      if (phrase && phrase.length >= 4 && bulletText.includes(phrase)) {
+        return true;
+      }
+      return false;
+    });
+
     if (!matched.length) {
       return <span>{bulletText}</span>;
     }
 
     const ann = matched[0];
-    const phrase = (ann.targetPhrase || "").trim();
+    const phrase = (ann.targetPhrase || ann.target_phrase || "").trim();
+    const annType = ann.annotationType || ann.annotation_type || "random";
+    const sentiment = ann.sentiment || (annType === "checkmark" ? "good" : "bad");
+    const replacementText = ann.replacementText || ann.replacement_text;
+    const comment = ann.comment;
+
     if (!phrase) {
-      return <span>{bulletText}</span>;
+      return (
+        <span>
+          {bulletText}
+          {comment && (
+            <span className={`rough-kw-comment-bubble rough-kw-comment--${sentiment}`}>
+              — {comment}
+            </span>
+          )}
+        </span>
+      );
     }
 
     // Tier 1: Exact substring match
@@ -146,27 +174,33 @@ export default function CVReviewPage() {
       return (
         <span>
           {before}
-          {renderAnnotationWrapper(matchedText, ann)}
+          <RoughKeywordAnnotation
+            type={annType as any}
+            sentiment={sentiment}
+            replacementText={replacementText}
+            comment={comment}
+            seed={bulletId}
+          >
+            {matchedText}
+          </RoughKeywordAnnotation>
           {after}
-          {ann.comment && (
-            <span className="annotation--margin-note">
-              — {ann.comment}
-            </span>
-          )}
         </span>
       );
     }
 
-    // Tier 4: Bullet-Level Margin Fallback
+    // Tier 4: Bullet-Level Fallback
     return (
       <span>
         {bulletText}
-        {ann.annotationType === "checkmark" && <RoughCheckMark />}
-        {(ann.comment || ann.replacementText) && (
-          <span className="annotation--margin-note">
-            — {ann.comment || `Gợi ý: ${ann.replacementText}`}
-          </span>
-        )}
+        <RoughKeywordAnnotation
+          type={annType as any}
+          sentiment={sentiment}
+          replacementText={replacementText}
+          comment={comment}
+          seed={bulletId}
+        >
+          {" "}
+        </RoughKeywordAnnotation>
       </span>
     );
   };
@@ -211,6 +245,12 @@ export default function CVReviewPage() {
   const experienceList = data.cvStructured?.experience || [];
   const projectsList = data.cvStructured?.projects || [];
   const education = data.cvStructured?.education || { degree: "", school: "", period: "" };
+  const educationList = data.cvStructured?.education_list && data.cvStructured.education_list.length > 0
+    ? data.cvStructured.education_list
+    : (education.school || education.degree ? [education] : []);
+  const skillsCategories = data.cvStructured?.skills_categories;
+  const skillsList = data.cvStructured?.skills || data.cvStructured?.extracted_skills || [];
+  const certificationsList = data.cvStructured?.certifications || [];
   const summaryText = data.cvStructured?.summary_text || "";
   const annotations = data.annotations || [];
   const rubrics = data.rubrics || [];
@@ -245,6 +285,52 @@ export default function CVReviewPage() {
           </div>
         </div>
 
+        {/* Toggle Mode: Authentic PDF + Rough.js vs Structured Text */}
+        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", marginRight: "1rem" }}>
+          <button
+            onClick={() => setViewMode("authentic")}
+            style={{
+              padding: "0.45rem 0.85rem",
+              borderRadius: "8px",
+              fontSize: "0.8125rem",
+              fontWeight: 600,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.4rem",
+              transition: "all 0.15s ease",
+              border: viewMode === "authentic" ? "1.5px solid #4f46e5" : "1px solid #d1d5db",
+              background: viewMode === "authentic" ? "#4f46e5" : "#ffffff",
+              color: viewMode === "authentic" ? "#ffffff" : "#4b5563",
+              boxShadow: viewMode === "authentic" ? "0 2px 8px rgba(79, 70, 229, 0.3)" : "none",
+            }}
+            title="Xem CV nguyên bản với lớp vẽ AI"
+          >
+            <FiFileText size={15} /> CV Gốc + Lớp vẽ
+          </button>
+          <button
+            onClick={() => setViewMode("structured")}
+            style={{
+              padding: "0.45rem 0.85rem",
+              borderRadius: "8px",
+              fontSize: "0.8125rem",
+              fontWeight: 600,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.4rem",
+              transition: "all 0.15s ease",
+              border: viewMode === "structured" ? "1.5px solid #4f46e5" : "1px solid #d1d5db",
+              background: viewMode === "structured" ? "#4f46e5" : "#ffffff",
+              color: viewMode === "structured" ? "#ffffff" : "#4b5563",
+              boxShadow: viewMode === "structured" ? "0 2px 8px rgba(79, 70, 229, 0.3)" : "none",
+            }}
+            title="Xem cấu trúc tóm tắt văn bản"
+          >
+            <FiLayers size={15} /> Tóm tắt văn bản
+          </button>
+        </div>
+
         {/* Handwritten Score Badge with Rough.js */}
         <div className="cvr-header__score-box">
           <div className="cvr-header__score-number cvr-score-number-inner">
@@ -265,8 +351,16 @@ export default function CVReviewPage() {
       <div className="cvr-body">
         {/* Scrollable CV Document Canvas */}
         <div className="cvr-canvas">
-          {/* Paper Document */}
-          <div className="cvr-paper">
+          {viewMode === "authentic" ? (
+            <AuthenticCvDocumentViewer
+              fileUrl={data.fileUrl}
+              fileName={data.fileName}
+              annotations={annotations}
+              onSwitchToStructured={() => setViewMode("structured")}
+            />
+          ) : (
+            /* Paper Document */
+            <div className="cvr-paper">
             {/* CV Header */}
             <div className="cvr-paper__header">
               <h2 className="cvr-paper__candidate-name">
@@ -296,37 +390,38 @@ export default function CVReviewPage() {
                   Tóm Tắt Nghề Nghiệp (Professional Summary)
                 </h3>
                 <p className="cvr-paper__summary-text">
-                  {summaryText}
+                  {renderAnnotatedBullet(summaryText, "summary-0", annotations)}
                 </p>
-                {data.verdictNote && (
-                  <div className="annotation annotation--summary">
-                    <svg
-                      className="annotation--svg-arrow"
-                      fill="none"
-                      stroke="#B23A2E"
-                      strokeWidth="2"
-                      viewBox="0 0 50 30"
-                    >
-                      <path d="M45,15 Q25,25 5,5" markerEnd="url(#arrow)"></path>
-                      <defs>
-                        <marker
-                          id="arrow"
-                          markerHeight="6"
-                          markerWidth="6"
-                          orient="auto-start-reverse"
-                          refX="5"
-                          refY="5"
-                          viewBox="0 0 10 10"
-                        >
-                          <path d="M 0 0 L 10 5 L 0 10 z" fill="#B23A2E"></path>
-                        </marker>
-                      </defs>
-                    </svg>
-                    {data.verdictNote}
-                  </div>
-                )}
               </div>
             )}
+
+            {/* Technical Skills Section */}
+            {(skillsCategories && Object.keys(skillsCategories).length > 0) ? (
+              <div className="cvr-paper__section">
+                <h3 className="cvr-paper__section-title">
+                  Kỹ Năng Kỹ Thuật (Technical Skills)
+                </h3>
+                <div className="cvr-paper__skills-structured">
+                  {Object.entries(skillsCategories).map(([category, items]) => (
+                    <div key={category} className="cvr-paper__skill-row">
+                      <span className="cvr-paper__skill-category">{category}:</span>{" "}
+                      <span className="cvr-paper__skill-items">{items.join(", ")}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : skillsList.length > 0 ? (
+              <div className="cvr-paper__section">
+                <h3 className="cvr-paper__section-title">
+                  Kỹ Năng Kỹ Thuật (Technical Skills)
+                </h3>
+                <div className="cvr-paper__skills-structured">
+                  <div className="cvr-paper__skill-row">
+                    <span className="cvr-paper__skill-items">{skillsList.join(", ")}</span>
+                  </div>
+                </div>
+              </div>
+            ) : null}
 
             {/* Experience Section */}
             {experienceList.length > 0 && (
@@ -335,20 +430,22 @@ export default function CVReviewPage() {
                   Kinh Nghiệm Làm Việc (Work Experience)
                 </h3>
                 {experienceList.map((exp, expIdx) => (
-                  <div key={expIdx} style={{ marginBottom: "1rem" }}>
+                  <div key={expIdx} style={{ marginBottom: "1.25rem" }}>
                     <div className="cvr-paper__exp-header">
                       <h4 className="cvr-paper__exp-role">{exp.title}</h4>
                       <span className="cvr-paper__exp-meta">
                         {exp.company} {exp.period ? `| ${exp.period}` : ""}
                       </span>
                     </div>
-                    <ul className="cvr-paper__list">
-                      {exp.bullets.map((b) => (
-                        <li key={b.id} className="cvr-paper__list-item">
-                          {renderAnnotatedBullet(b.text, b.id, annotations)}
-                        </li>
-                      ))}
-                    </ul>
+                    {exp.bullets && exp.bullets.length > 0 && (
+                      <ul className="cvr-paper__list">
+                        {exp.bullets.map((b) => (
+                          <li key={b.id} className="cvr-paper__list-item">
+                            {renderAnnotatedBullet(b.text, b.id, annotations)}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 ))}
               </div>
@@ -361,40 +458,77 @@ export default function CVReviewPage() {
                   Dự Án Nổi Bật (Key Projects)
                 </h3>
                 {projectsList.map((proj, pIdx) => (
-                  <div key={pIdx} style={{ marginBottom: "1rem" }}>
+                  <div key={pIdx} style={{ marginBottom: "1.25rem" }}>
                     <div className="cvr-paper__exp-header">
                       <h4 className="cvr-paper__exp-role">{proj.title}</h4>
                       {proj.stack && (
-                        <span className="cvr-paper__exp-meta">
+                        <span className="cvr-paper__exp-meta cvr-paper__stack-tag">
                           Stack: {proj.stack}
                         </span>
                       )}
                     </div>
-                    <p className="cvr-paper__summary-text">
-                      {proj.description}
-                    </p>
+                    {proj.description && (
+                      <p className="cvr-paper__summary-text" style={{ marginBottom: "0.5rem" }}>
+                        {proj.description}
+                      </p>
+                    )}
+                    {proj.bullets && proj.bullets.length > 0 && (
+                      <ul className="cvr-paper__list">
+                        {proj.bullets.map((b) => (
+                          <li key={b.id} className="cvr-paper__list-item">
+                            {renderAnnotatedBullet(b.text, b.id, annotations)}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 ))}
               </div>
             )}
 
             {/* Education */}
-            {(education.school || education.degree) && (
+            {educationList.length > 0 && (
               <div className="cvr-paper__section">
                 <h3 className="cvr-paper__section-title">
                   Học Vấn & Bằng Cấp (Education)
                 </h3>
-                <div className="cvr-paper__exp-header">
-                  <h4 className="cvr-paper__exp-role">
-                    {education.degree || "Đại học"}
-                  </h4>
-                  <span className="cvr-paper__exp-meta">
-                    {education.school} {education.period ? `| ${education.period}` : ""}
-                  </span>
-                </div>
+                {educationList.map((edu, edIdx) => (
+                  <div key={edIdx} style={{ marginBottom: "0.75rem" }}>
+                    <div className="cvr-paper__exp-header">
+                      <h4 className="cvr-paper__exp-role">
+                        {edu.degree || "Đại học"}
+                      </h4>
+                      <span className="cvr-paper__exp-meta">
+                        {edu.school} {edu.period ? `| ${edu.period}` : ""}
+                      </span>
+                    </div>
+                    {edu.details && (
+                      <p className="cvr-paper__summary-text" style={{ fontSize: "0.875rem", color: "var(--color-neutral-600)" }}>
+                        {edu.details}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Certifications */}
+            {certificationsList.length > 0 && (
+              <div className="cvr-paper__section">
+                <h3 className="cvr-paper__section-title">
+                  Chứng Chỉ & Giải Thưởng (Certifications & Awards)
+                </h3>
+                <ul className="cvr-paper__list">
+                  {certificationsList.map((cert, cIdx) => (
+                    <li key={cIdx} className="cvr-paper__list-item">
+                      {cert.name} {cert.issuer ? `— ${cert.issuer}` : ""} {cert.period ? `(${cert.period})` : ""}
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
           </div>
+          )}
         </div>
 
         {/* ══════════════════════════════════════
@@ -407,19 +541,26 @@ export default function CVReviewPage() {
             </h3>
           </div>
 
-          {rubrics.map((rubric, idx) => (
-            <div key={idx} className="rubric-slip">
-              <div className="rubric-slip__header">
-                <h4 className="rubric-slip__name">
-                  {rubric.name}
-                </h4>
-                <span className="rubric-slip__score">
-                  {rubric.score}/{rubric.maxScore}
-                </span>
+          {rubrics.map((rubric, idx) => {
+            const maxScore = rubric.maxScore ?? (rubric as any).max_score ?? 20;
+            const displayScore = rubric.score % 1 === 0 ? rubric.score : Number(rubric.score.toFixed(1));
+            const feedbackText = formatRubricFeedback(rubric.feedback);
+            const isGood = displayScore >= 14;
+
+            return (
+              <div key={idx} className="rubric-slip">
+                <div className="rubric-slip__header">
+                  <h4 className="rubric-slip__name">
+                    {rubric.name}
+                  </h4>
+                  <span className={`rubric-slip__score-badge ${isGood ? "rubric-slip__score-badge--good" : "rubric-slip__score-badge--warn"}`}>
+                    {displayScore}/{maxScore}
+                  </span>
+                </div>
+                <p className="rubric-slip__feedback">{feedbackText}</p>
               </div>
-              <p className="rubric-slip__feedback">{rubric.feedback}</p>
-            </div>
-          ))}
+            );
+          })}
 
           <div className="cvr-verdict-card">
             <span className="cvr-verdict-card__label">
@@ -428,6 +569,11 @@ export default function CVReviewPage() {
             <span className="cvr-verdict-card__value">
               {data.verdict} ({Math.round(data.totalScore)}/100)
             </span>
+            {data.verdictNote && (
+              <p className="cvr-verdict-note-text">
+                {data.verdictNote}
+              </p>
+            )}
             <p className="cvr-sub-score-info">
               Hard Skill: {Math.round(data.hardSkillScore)}% · Experience Depth: {Math.round(data.experienceScore)}%
             </p>

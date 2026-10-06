@@ -4,6 +4,7 @@ import type { SeniorityLevel, PersonaResponse } from "../../types";
 import { DIFFICULTY_COLORS } from "../../config/difficultyColors";
 import { interviewService } from "../../services";
 import { getPersonaAvatar } from "../../utils";
+import { StrictPolicyModal, CameraCalibrationModal } from "../../components";
 import {
   FiUpload,
   FiCheckCircle,
@@ -16,6 +17,7 @@ import {
   FiX,
   FiLoader,
   FiAlertCircle,
+  FiShield,
 } from "react-icons/fi";
 
 
@@ -86,6 +88,25 @@ export default function MockInterviewSetupPage() {
     "Technical Depth",
     "System Design",
   ]);
+
+  // Strict Mode Proctoring State & Modals
+  const [isStrictMode, setIsStrictMode] = useState<boolean>(false);
+  const [showPolicyModal, setShowPolicyModal] = useState(false);
+  const [showCalibrationModal, setShowCalibrationModal] = useState(false);
+
+  const handleOpenStrictMode = () => {
+    setShowPolicyModal(true);
+  };
+
+  const handlePolicyAccepted = () => {
+    setShowPolicyModal(false);
+    setShowCalibrationModal(true);
+  };
+
+  const handleCalibrationStart = () => {
+    setShowCalibrationModal(false);
+    handleStartSession(true);
+  };
 
   // Drag & drop handlers
   const handleDragOver = (e: React.DragEvent) => {
@@ -175,7 +196,7 @@ export default function MockInterviewSetupPage() {
   };
 
   // Step 5: Review & Start Session via Backend API - Direct fast navigation with skeleton loading
-  const handleStartSession = () => {
+  const handleStartSession = (isStrict: boolean = false) => {
     const role = targetRole.trim() ? targetRole.trim() : "Backend Software Engineer";
     const selectedPersonaObj = personaList.find((p) => p.code === selectedPersonaId);
     const personaDisplayName = selectedPersonaObj?.name || selectedPersonaId;
@@ -193,6 +214,7 @@ export default function MockInterviewSetupPage() {
     sessionStorage.setItem("active_interview_role", role);
     sessionStorage.setItem("active_interview_persona", personaDisplayName);
     sessionStorage.setItem("active_interview_duration_minutes", String(durationMinutes));
+    sessionStorage.setItem("active_interview_strict_mode", isStrict ? "true" : "false");
 
     // Instant transition to interview session room with skeleton loading state
     navigate("/interviews/session", {
@@ -205,6 +227,7 @@ export default function MockInterviewSetupPage() {
         personaName: personaDisplayName,
         interviewMode,
         durationMinutes,
+        isStrictMode: isStrict,
       },
     });
   };
@@ -725,34 +748,127 @@ export default function MockInterviewSetupPage() {
                   <span className="mis-setup__summary-key">Trọng tâm đánh giá:</span>
                   <span className="mis-setup__summary-val">{selectedFocus.join(", ")}</span>
                 </div>
+                <div className="mis-setup__summary-row">
+                  <span className="mis-setup__summary-key">Hình thức giám sát:</span>
+                  <span className="mis-setup__summary-val">
+                    {isStrictMode ? "Chế Độ Nghiêm Ngặt (Camera AI)" : "Phỏng Vấn Thường"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Lựa chọn hình thức phỏng vấn */}
+              <div className="pt-2 border-t border-[#D8D4C8]">
+                <span className="font-label text-xs uppercase font-bold text-primary block mb-3">
+                  HÌNH THỨC PHỎNG VẤN & GIÁM SÁT
+                </span>
+
+                <div className="proctor-choice-grid">
+                  {/* Tùy chọn 1: Phỏng vấn thường */}
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setIsStrictMode(false)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setIsStrictMode(false);
+                      }
+                    }}
+                    className={`proctor-choice-card ${
+                      !isStrictMode ? "proctor-choice-card--active-standard" : ""
+                    }`}
+                  >
+                    <div>
+                      <div className="proctor-choice-card__header">
+                        <span className="proctor-choice-card__tag">
+                          TIÊU CHUẨN // CHAT & VOICE
+                        </span>
+                        <span
+                          className={`proctor-choice-card__badge ${
+                            !isStrictMode
+                              ? "proctor-choice-card__badge--active-standard"
+                              : "proctor-choice-card__badge--inactive"
+                          }`}
+                        >
+                          {!isStrictMode ? "✓ ĐÃ CHỌN" : "CHỌN"}
+                        </span>
+                      </div>
+                      <h4 className="proctor-choice-card__title">Phỏng Vấn Thường</h4>
+                      <p className="proctor-choice-card__desc">
+                        Tập trung rèn luyện câu trả lời qua giọng nói hoặc văn bản, không bắt buộc bật camera giám sát.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Tùy chọn 2: Chế độ nghiêm ngặt */}
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setIsStrictMode(true)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setIsStrictMode(true);
+                      }
+                    }}
+                    className={`proctor-choice-card ${
+                      isStrictMode ? "proctor-choice-card--active-strict" : ""
+                    }`}
+                  >
+                    <div>
+                      <div className="proctor-choice-card__header">
+                        <span className="proctor-choice-card__tag proctor-choice-card__tag--strict">
+                          QUY CHẾ NGHIÊM NGẶT
+                        </span>
+                        <span
+                          className={`proctor-choice-card__badge ${
+                            isStrictMode
+                              ? "proctor-choice-card__badge--active-strict"
+                              : "proctor-choice-card__badge--inactive"
+                          }`}
+                        >
+                          {isStrictMode ? "✓ ĐÃ CHỌN" : "CHỌN"}
+                        </span>
+                      </div>
+                      <h4 className="proctor-choice-card__title">
+                        <FiShield size={16} className="text-secondary shrink-0" />
+                        <span>Chế Độ Nghiêm Ngặt</span>
+                      </h4>
+                      <p className="proctor-choice-card__desc">
+                        Bật camera giám sát tác phong, kiểm tra độ tập trung và chấm điểm liêm chính theo chuẩn tuyển dụng.
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
             {/* Step 3 Actions */}
-            <div className="mis-setup__card-footer">
+            <div className="mis-setup__card-footer flex flex-col sm:flex-row items-center justify-between gap-3">
               <button
                 type="button"
-                className="mis-setup__btn mis-setup__btn--ghost"
+                className="mis-setup__btn mis-setup__btn--ghost w-full sm:w-auto"
                 onClick={() => setCurrentStep(2)}
                 disabled={isLoading}
               >
                 <FiArrowLeft size={16} />
                 <span>Điều chỉnh lại</span>
               </button>
+
               <button
                 type="button"
-                className="mis-setup__btn mis-setup__btn--gold"
-                onClick={handleStartSession}
+                className="mis-setup__btn mis-setup__btn--gold w-full sm:w-auto flex items-center justify-center gap-2"
+                onClick={() => {
+                  if (isStrictMode) {
+                    handleOpenStrictMode();
+                  } else {
+                    handleStartSession(false);
+                  }
+                }}
                 disabled={isLoading}
               >
-                {isLoading ? (
-                  <span>Đang khởi tạo phiên...</span>
-                ) : (
-                  <>
-                    <FiUserCheck size={16} />
-                    <span>Xác Nhận & Bắt Đầu Phỏng Vấn</span>
-                  </>
-                )}
+                <FiUserCheck size={16} />
+                <span>Bắt đầu phỏng vấn</span>
               </button>
             </div>
           </div>
@@ -834,6 +950,20 @@ export default function MockInterviewSetupPage() {
           </div>
         </div>
       )}
+
+      {/* Strict Policy Modal */}
+      <StrictPolicyModal
+        isOpen={showPolicyModal}
+        onClose={() => setShowPolicyModal(false)}
+        onProceedToCalibration={handlePolicyAccepted}
+      />
+
+      {/* Camera Calibration Modal */}
+      <CameraCalibrationModal
+        isOpen={showCalibrationModal}
+        onClose={() => setShowCalibrationModal(false)}
+        onStartInterview={handleCalibrationStart}
+      />
     </div>
   );
 }

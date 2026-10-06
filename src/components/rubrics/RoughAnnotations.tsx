@@ -44,9 +44,11 @@ export function RoughScoreCircle({ className = "" }: { className?: string }) {
 export function RoughStrikeThrough({
   children,
   className = "",
+  color = "#B23A2E",
 }: {
   children: React.ReactNode;
   className?: string;
+  color?: string;
 }) {
   const containerRef = useRef<HTMLSpanElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -62,12 +64,12 @@ export function RoughStrikeThrough({
     const h = el.offsetHeight;
     const y = h / 2;
     const line = rc.line(-2, y + 1, w + 4, y - 2, {
-      stroke: "#B23A2E",
+      stroke: color,
       strokeWidth: 2.2,
       roughness: 1.6,
     });
     svg.appendChild(line);
-  }, [children]);
+  }, [children, color]);
 
   return (
     <span ref={containerRef} className={`rough-strikethrough-container ${className}`}>
@@ -83,9 +85,11 @@ export function RoughStrikeThrough({
 export function RoughCircle({
   children,
   className = "",
+  color = "#B23A2E",
 }: {
   children: React.ReactNode;
   className?: string;
+  color?: string;
 }) {
   const containerRef = useRef<HTMLSpanElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -99,14 +103,14 @@ export function RoughCircle({
     const rc = rough.svg(svg);
     const w = el.offsetWidth;
     const h = el.offsetHeight;
-    const oval = rc.ellipse(w / 2, h / 2, Math.max(w + 12, 30), Math.max(h + 8, 24), {
-      stroke: "#B23A2E",
+    const oval = rc.ellipse(w / 2, h / 2, Math.max(w + 14, 32), Math.max(h + 8, 24), {
+      stroke: color,
       strokeWidth: 2.0,
-      roughness: 1.7,
-      bowing: 1.2,
+      roughness: 1.8,
+      bowing: 1.4,
     });
     svg.appendChild(oval);
-  }, [children]);
+  }, [children, color]);
 
   return (
     <span ref={containerRef} className={`rough-circle-container ${className}`}>
@@ -122,9 +126,13 @@ export function RoughCircle({
 export function RoughUnderline({
   children,
   className = "",
+  color = "#B23A2E",
+  wavy = false,
 }: {
   children: React.ReactNode;
   className?: string;
+  color?: string;
+  wavy?: boolean;
 }) {
   const containerRef = useRef<HTMLSpanElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -138,13 +146,33 @@ export function RoughUnderline({
     const rc = rough.svg(svg);
     const w = el.offsetWidth;
     const h = el.offsetHeight;
-    const line = rc.line(0, h - 2, w, h - 1, {
-      stroke: "#B23A2E",
-      strokeWidth: 2.2,
-      roughness: 1.5,
-    });
-    svg.appendChild(line);
-  }, [children]);
+
+    if (wavy) {
+      // Draw wavy path under text
+      const step = 8;
+      let d = `M 0 ${h - 2}`;
+      let up = true;
+      for (let x = step; x <= w; x += step) {
+        const y = up ? h - 5 : h - 1;
+        d += ` L ${x} ${y}`;
+        up = !up;
+      }
+      d += ` L ${w} ${h - 2}`;
+      const path = rc.path(d, {
+        stroke: color,
+        strokeWidth: 2.0,
+        roughness: 1.2,
+      });
+      svg.appendChild(path);
+    } else {
+      const line = rc.line(0, h - 2, w, h - 1, {
+        stroke: color,
+        strokeWidth: 2.2,
+        roughness: 1.6,
+      });
+      svg.appendChild(line);
+    }
+  }, [children, color, wavy]);
 
   return (
     <span ref={containerRef} className={`rough-underline-container ${className}`}>
@@ -155,9 +183,15 @@ export function RoughUnderline({
 }
 
 /**
- * RoughCheckMark: authentic red pen checkmark.
+ * RoughCheckMark: authentic red or green pen checkmark.
  */
-export function RoughCheckMark({ className = "" }: { className?: string }) {
+export function RoughCheckMark({
+  className = "",
+  color = "#16A34A",
+}: {
+  className?: string;
+  color?: string;
+}) {
   const svgRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
@@ -166,11 +200,11 @@ export function RoughCheckMark({ className = "" }: { className?: string }) {
     while (svg.firstChild) svg.removeChild(svg.firstChild);
 
     const rc = rough.svg(svg);
-    const line1 = rc.line(2, 10, 8, 16, { stroke: "#B23A2E", strokeWidth: 2.5, roughness: 1.2 });
-    const line2 = rc.line(8, 16, 20, 3, { stroke: "#B23A2E", strokeWidth: 2.5, roughness: 1.4 });
+    const line1 = rc.line(2, 10, 8, 16, { stroke: color, strokeWidth: 2.5, roughness: 1.2 });
+    const line2 = rc.line(8, 16, 20, 3, { stroke: color, strokeWidth: 2.5, roughness: 1.4 });
     svg.appendChild(line1);
     svg.appendChild(line2);
-  }, []);
+  }, [color]);
 
   return (
     <svg

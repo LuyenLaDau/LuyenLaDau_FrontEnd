@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 /* ═══════════════════════════════════════════
    LUYỆN LÀ ĐẬU — Design System Stylesheet
@@ -13567,4 +13567,961 @@ body {
   }
 }
 
-
+
+/* ═══════════════════════════════════════════
+   PROCTORING & ANTI-FRAUD STYLES
+   Academic Warm Cream & Deep Charcoal Standard
+   ═══════════════════════════════════════════ */
+
+.animate-fadeIn {
+  animation: fadeIn 0.25s ease-out forwards;
+}
+
+@keyframes pulse-border-red {
+
+  0%,
+  100% {
+    border-color: #D32F2F;
+    box-shadow: 4px 4px 0px #D32F2F;
+  }
+
+  50% {
+    border-color: #BA1A1A;
+    box-shadow: 6px 6px 0px #BA1A1A;
+  }
+}
+
+/* ── Proctor Modals Base (Strict Policy & Calibration) ── */
+.proctor-modal__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background-color: rgba(28, 28, 28, 0.65);
+  backdrop-filter: blur(2px);
+  animation: fadeIn 0.25s ease-out forwards;
+}
+
+.proctor-modal__content {
+  background-color: #FFFFFF;
+  border: 2px solid #1C1C1C;
+  max-width: 36rem;
+  width: 100%;
+  padding: 1.75rem 2rem;
+  box-shadow: 8px 8px 0px #1C1C1C;
+  position: relative;
+}
+
+.proctor-modal__content--wide {
+  max-width: 44rem;
+}
+
+.proctor-modal__close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  border: none;
+  background: transparent;
+  color: rgba(28, 28, 28, 0.6);
+  cursor: pointer;
+  padding: 0.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s ease;
+}
+
+.proctor-modal__close:hover {
+  color: #1C1C1C;
+}
+
+.proctor-modal__tag {
+  display: inline-block;
+  font-family: var(--font-label);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.125rem 0.5rem;
+  background: rgba(138, 109, 31, 0.15);
+  color: #8A6D1F;
+  border: 1px solid rgba(138, 109, 31, 0.4);
+  margin-bottom: 0.5rem;
+}
+
+.proctor-modal__title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  margin-bottom: 1.25rem;
+}
+
+.proctor-modal__icon-box {
+  width: 2.5rem;
+  height: 2.5rem;
+  background: rgba(138, 109, 31, 0.1);
+  border: 1px solid rgba(138, 109, 31, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8A6D1F;
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
+.proctor-modal__title {
+  font-family: var(--font-headline);
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: #1C1C1C;
+  line-height: 1.25;
+}
+
+.proctor-modal__subtitle {
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  color: rgba(28, 28, 28, 0.7);
+  margin-top: 0.25rem;
+  line-height: 1.45;
+}
+
+.proctor-modal__rules-box {
+  background: rgba(247, 244, 236, 0.7);
+  border: 1px solid #D8D4C8;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.proctor-modal__rule-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  margin-bottom: 0.75rem;
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  color: #1C1C1C;
+  line-height: 1.45;
+}
+
+.proctor-modal__rule-item:last-child {
+  margin-bottom: 0;
+}
+
+.proctor-modal__rule-item--penalty {
+  padding-top: 0.75rem;
+  border-top: 1px solid #D8D4C8;
+}
+
+.proctor-modal__rule-icon {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
+.proctor-modal__rule-icon--gold {
+  color: #8A6D1F;
+}
+
+.proctor-modal__rule-icon--error {
+  color: #D32F2F;
+}
+
+.proctor-modal__rule-sublist {
+  list-style: disc inside;
+  margin-top: 0.35rem;
+  color: rgba(28, 28, 28, 0.8);
+  padding-left: 0.25rem;
+}
+
+.proctor-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.proctor-modal__btn-ghost {
+  padding: 0.625rem 1.25rem;
+  border: 1px solid #1C1C1C;
+  background: transparent;
+  color: #1C1C1C;
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.proctor-modal__btn-ghost:hover {
+  background-color: #E0DFDF;
+}
+
+.proctor-modal__btn-primary {
+  padding: 0.625rem 1.25rem;
+  border: 1px solid #1C1C1C;
+  background-color: #8A6D1F;
+  color: #FFFFFF;
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 2px 2px 0px #1C1C1C;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: background-color 0.15s ease;
+}
+
+.proctor-modal__btn-primary:hover {
+  background-color: #755B17;
+}
+
+/* ── Camera Calibration Modal Specifics ── */
+.proctor-calib__grid {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+  align-items: flex-start;
+}
+
+@media (max-width: 640px) {
+  .proctor-calib__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.proctor-calib__video-container {
+  position: relative;
+  background-color: #0A0A0A;
+  border: 2px solid #1C1C1C;
+  aspect-ratio: 4 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.proctor-calib__video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.proctor-calib__guide-oval {
+  position: absolute;
+  width: 60%;
+  height: 75%;
+  border-radius: 50%;
+  border: 2px dashed rgba(138, 109, 31, 0.7);
+  pointer-events: none;
+  transition: border-color 0.3s ease;
+}
+
+.proctor-calib__guide-oval--ready {
+  border-color: #4C6B4F;
+}
+
+.proctor-calib__status-tag {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  font-family: var(--font-label);
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.125rem 0.5rem;
+  background-color: #1C1C1C;
+  color: #FFFFFF;
+  border: 1px solid #787776;
+}
+
+.proctor-calib__status-tag--ready {
+  background-color: #4C6B4F;
+  border-color: #4C6B4F;
+}
+
+.proctor-calib__checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.proctor-calib__check-title {
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #1C1C1C;
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.proctor-calib__check-item {
+  padding: 0.625rem;
+  border: 1px solid #D8D4C8;
+  background: rgba(247, 244, 236, 0.5);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all 0.2s ease;
+}
+
+.proctor-calib__check-item--active {
+  background: rgba(76, 107, 79, 0.12);
+  border-color: #4C6B4F;
+  color: #4C6B4F;
+}
+
+.proctor-calib__check-text {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.proctor-calib__tip-box {
+  background: rgba(138, 109, 31, 0.1);
+  border: 1px solid rgba(138, 109, 31, 0.3);
+  padding: 0.625rem 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.proctor-calib__tip-label {
+  font-family: var(--font-label);
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #8A6D1F;
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.proctor-calib__tip-text {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  color: #1C1C1C;
+  line-height: 1.45;
+}
+
+.proctor-calib__error-box {
+  padding: 1rem;
+  text-align: center;
+  color: #FFFFFF;
+}
+
+.proctor-calib__error-icon {
+  color: #D32F2F;
+  margin: 0 auto 0.5rem;
+  display: block;
+}
+
+.proctor-calib__error-text {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  color: #D32F2F;
+  font-weight: 500;
+}
+
+.proctor-calib__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid #D8D4C8;
+}
+
+.proctor-calib__footer-text {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  color: rgba(28, 28, 28, 0.65);
+}
+
+.proctor-calib__footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.proctor-calib__btn-start {
+  padding: 0.625rem 1.5rem;
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  box-shadow: 2px 2px 0px #1C1C1C;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.proctor-calib__btn-start--ready {
+  background-color: #4C6B4F;
+  color: #FFFFFF;
+  border: 1px solid #4C6B4F;
+}
+
+.proctor-calib__btn-start--ready:hover {
+  background-color: #3b543e;
+}
+
+.proctor-calib__btn-start--pending {
+  background-color: #8A6D1F;
+  color: #FFFFFF;
+  border: 1px solid #8A6D1F;
+}
+
+.proctor-calib__btn-start--pending:hover {
+  background-color: #755B17;
+}
+
+/* ── Proctor Bottom-Left Floating Camera PiP ── */
+.proctor-camera-pip {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 1.25rem;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  user-select: none;
+}
+
+.proctor-camera-pip__toast {
+  margin-bottom: 0.5rem;
+  max-width: 280px;
+  padding: 0.625rem;
+  border: 2px solid;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 500;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  box-shadow: 3px 3px 0px #1C1C1C;
+  background-color: #FFFFFF;
+  animation: fadeIn 0.25s ease-out forwards;
+}
+
+.proctor-camera-pip__toast--warning {
+  border-color: #8A6D1F;
+  color: #8A6D1F;
+}
+
+.proctor-camera-pip__toast--penalty {
+  border-color: #D32F2F;
+  color: #D32F2F;
+}
+
+.proctor-camera-pip__toast-tag {
+  font-family: var(--font-label);
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  display: block;
+}
+
+.proctor-camera-pip__toast-msg {
+  font-size: 0.6875rem;
+  color: #1C1C1C;
+  margin-top: 0.125rem;
+  line-height: 1.35;
+}
+
+.proctor-camera-pip__card {
+  background-color: #FFFFFF;
+  border: 2px solid;
+  width: 250px;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.proctor-camera-pip__card--normal {
+  border-color: #1C1C1C;
+  box-shadow: 4px 4px 0px #1C1C1C;
+}
+
+.proctor-camera-pip__card--warning {
+  border-color: #8A6D1F;
+  box-shadow: 4px 4px 0px #8A6D1F;
+}
+
+.proctor-camera-pip__card--penalty {
+  border-color: #D32F2F;
+  box-shadow: 4px 4px 0px #D32F2F;
+  animation: pulse-border-red 1.5s infinite;
+}
+
+.proctor-camera-pip__header {
+  background-color: #F7F4EC;
+  padding: 0.375rem 0.625rem;
+  border-bottom: 1px solid #D8D4C8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.proctor-camera-pip__title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.proctor-camera-pip__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}
+
+.proctor-camera-pip__dot--normal {
+  background-color: #4C6B4F;
+}
+
+.proctor-camera-pip__dot--warning {
+  background-color: #8A6D1F;
+  animation: pulse 1s infinite;
+}
+
+.proctor-camera-pip__dot--penalty {
+  background-color: #D32F2F;
+  animation: ping 1s infinite;
+}
+
+.proctor-camera-pip__title {
+  font-family: var(--font-label);
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #1C1C1C;
+}
+
+.proctor-camera-pip__badge {
+  font-family: var(--font-label);
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.05rem 0.375rem;
+  border: 1px solid;
+}
+
+.proctor-camera-pip__badge--normal {
+  background: rgba(76, 107, 79, 0.15);
+  color: #4C6B4F;
+  border-color: rgba(76, 107, 79, 0.4);
+}
+
+.proctor-camera-pip__badge--warning {
+  background: rgba(138, 109, 31, 0.15);
+  color: #8A6D1F;
+  border-color: rgba(138, 109, 31, 0.4);
+}
+
+.proctor-camera-pip__badge--penalty {
+  background: rgba(211, 47, 47, 0.15);
+  color: #D32F2F;
+  border-color: rgba(211, 47, 47, 0.4);
+}
+
+.proctor-camera-pip__video-wrapper {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background-color: #0A0A0A;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.proctor-camera-pip__video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.proctor-camera-pip__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transform: scaleX(-1);
+}
+
+.proctor-camera-pip__error-box {
+  padding: 0.75rem;
+  text-align: center;
+  color: #FFFFFF;
+}
+
+.proctor-camera-pip__error-icon {
+  color: #D32F2F;
+  margin: 0 auto 0.25rem;
+  display: block;
+}
+
+.proctor-camera-pip__error-text {
+  font-family: var(--font-body);
+  font-size: 0.625rem;
+  color: #D32F2F;
+  font-weight: 500;
+}
+
+.proctor-camera-pip__footer {
+  padding: 0.375rem 0.625rem;
+  background: rgba(247, 244, 236, 0.7);
+  border-top: 1px solid #D8D4C8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.proctor-camera-pip__footer-icon {
+  color: #8A6D1F;
+}
+
+.proctor-camera-pip__label {
+  font-family: var(--font-body);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #1C1C1C;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.proctor-camera-pip__score {
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.proctor-camera-pip__score--good {
+  color: #4C6B4F;
+}
+
+.proctor-camera-pip__score--medium {
+  color: #8A6D1F;
+}
+
+.proctor-camera-pip__score--low {
+  color: #D32F2F;
+}
+
+/* ── Proctor Integrity Audit Card ── */
+.proctor-audit-card {
+  background-color: #FFFFFF;
+  border: 2px solid #1C1C1C;
+  padding: 1.5rem;
+  box-shadow: 6px 6px 0px #1C1C1C;
+  margin: 1.5rem 0;
+}
+
+.proctor-audit-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #D8D4C8;
+  padding-bottom: 0.75rem;
+}
+
+.proctor-audit-card__tag-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.proctor-audit-card__ref-text {
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #1C1C1C;
+}
+
+.proctor-audit-card__badge {
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid;
+}
+
+.proctor-audit-card__badge--excellent {
+  background: rgba(76, 107, 79, 0.15);
+  color: #4C6B4F;
+  border-color: rgba(76, 107, 79, 0.4);
+}
+
+.proctor-audit-card__badge--standard {
+  background: rgba(138, 109, 31, 0.15);
+  color: #8A6D1F;
+  border-color: rgba(138, 109, 31, 0.4);
+}
+
+.proctor-audit-card__badge--attention {
+  background: rgba(211, 47, 47, 0.15);
+  color: #D32F2F;
+  border-color: rgba(211, 47, 47, 0.4);
+}
+
+.proctor-audit-card__grid {
+  display: grid;
+  grid-template-columns: 4fr 8fr;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .proctor-audit-card__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.proctor-audit-card__score-col {
+  background-color: #F7F4EC;
+  padding: 1rem;
+  border: 1px solid #D8D4C8;
+  text-align: center;
+}
+
+.proctor-audit-card__score-label {
+  font-family: var(--font-label);
+  font-size: 0.625rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: rgba(28, 28, 28, 0.7);
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.proctor-audit-card__score-num {
+  font-family: var(--font-headline);
+  font-size: 3rem;
+  font-weight: 700;
+  color: #1C1C1C;
+  line-height: 1;
+}
+
+.proctor-audit-card__score-unit {
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: rgba(28, 28, 28, 0.5);
+}
+
+.proctor-audit-card__score-hint {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  color: rgba(28, 28, 28, 0.6);
+  margin-top: 0.35rem;
+  display: block;
+}
+
+.proctor-audit-card__details-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.proctor-audit-card__metrics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.proctor-audit-card__metric-item {
+  padding: 0.75rem;
+  border: 1px solid #D8D4C8;
+  background-color: #FFFFFF;
+}
+
+.proctor-audit-card__metric-title {
+  font-family: var(--font-label);
+  font-size: 0.625rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: rgba(28, 28, 28, 0.6);
+  display: block;
+}
+
+.proctor-audit-card__metric-value {
+  font-family: var(--font-headline);
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-top: 0.125rem;
+  display: block;
+}
+
+.proctor-audit-card__metric-value--gold {
+  color: #8A6D1F;
+}
+
+.proctor-audit-card__metric-value--green {
+  color: #4C6B4F;
+}
+
+.proctor-audit-card__metric-value--red {
+  color: #D32F2F;
+}
+
+.proctor-audit-card__metric-sub {
+  font-family: var(--font-body);
+  font-size: 0.6875rem;
+  color: rgba(28, 28, 28, 0.7);
+}
+
+.proctor-audit-card__observation-box {
+  background: rgba(247, 244, 236, 0.6);
+  border: 1px solid #D8D4C8;
+  padding: 0.75rem;
+  font-size: 0.75rem;
+  font-family: var(--font-body);
+  color: #1C1C1C;
+  line-height: 1.5;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.proctor-audit-card__observation-icon {
+  color: #8A6D1F;
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
+.proctor-audit-card__observation-content {
+  flex: 1;
+}
+
+.proctor-audit-card__icon {
+  color: #8A6D1F;
+  flex-shrink: 0;
+}
+
+/* ── Proctor Mode Selection Cards in Setup Page ── */
+.proctor-choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .proctor-choice-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.proctor-choice-card {
+  padding: 1.125rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  text-align: left;
+  background-color: #FFFFFF;
+  border: 2px solid #D8D4C8;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  user-select: none;
+  width: 100%;
+}
+
+.proctor-choice-card:hover {
+  border-color: #1C1C1C;
+  transform: translateY(-1px);
+}
+
+.proctor-choice-card--active-standard {
+  border: 2px solid #1C1C1C;
+  box-shadow: 4px 4px 0px #1C1C1C;
+  background-color: #FFFFFF;
+}
+
+.proctor-choice-card--active-strict {
+  border: 2px solid #8A6D1F;
+  box-shadow: 4px 4px 0px #8A6D1F;
+  background-color: #FFFFFF;
+}
+
+.proctor-choice-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.proctor-choice-card__tag {
+  font-family: var(--font-label);
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: rgba(28, 28, 28, 0.7);
+  display: inline-block;
+}
+
+.proctor-choice-card__tag--strict {
+  background: rgba(138, 109, 31, 0.1);
+  color: #8A6D1F;
+  border: 1px solid rgba(138, 109, 31, 0.3);
+  padding: 0.125rem 0.375rem;
+}
+
+.proctor-choice-card__badge {
+  font-family: var(--font-label);
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid;
+  transition: all 0.2s ease;
+}
+
+.proctor-choice-card__badge--active-standard {
+  background: #1C1C1C;
+  color: #FFFFFF;
+  border-color: #1C1C1C;
+}
+
+.proctor-choice-card__badge--active-strict {
+  background: #8A6D1F;
+  color: #FFFFFF;
+  border-color: #8A6D1F;
+}
+
+.proctor-choice-card__badge--inactive {
+  background: rgba(247, 244, 236, 0.6);
+  color: rgba(28, 28, 28, 0.5);
+  border-color: #D8D4C8;
+}
+
+.proctor-choice-card__title {
+  font-family: var(--font-headline);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #1C1C1C;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.proctor-choice-card__desc {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  color: rgba(28, 28, 28, 0.7);
+  margin-top: 0.35rem;
+  line-height: 1.45;
+}

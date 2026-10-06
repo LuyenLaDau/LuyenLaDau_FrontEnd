@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { interviewService } from "../../services";
-import { Skeleton } from "../../components";
+import { interviewService, proctorService } from "../../services";
+import { Skeleton, ProctorCameraBox } from "../../components";
 import type { SessionMessageResponse } from "../../types";
 import {
   FiLogOut,
@@ -10,6 +10,7 @@ import {
   FiCheckCircle,
   FiLoader,
   FiAlertCircle,
+  FiStopCircle,
 } from "react-icons/fi";
 
 interface MessageItem {
@@ -17,6 +18,7 @@ interface MessageItem {
   sender: "interviewer" | "candidate";
   time: string;
   text: string;
+  isStreaming?: boolean;
 }
 
 export default function MockInterviewSessionPage() {
@@ -24,6 +26,13 @@ export default function MockInterviewSessionPage() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const setupData = location.state || {};
+
+  const isStrictMode = Boolean(
+    setupData.isStrictMode ||
+    sessionStorage.getItem("active_interview_strict_mode") === "true"
+  );
+  const [integrityScore, setIntegrityScore] = useState<number>(100);
+  const [totalPenalties, setTotalPenalties] = useState<number>(0);
 
   const urlSessionId = searchParams.get("id");
   const storedSessionId = sessionStorage.getItem("active_interview_session_id");
@@ -37,6 +46,9 @@ export default function MockInterviewSessionPage() {
   );
   const [personaName, setPersonaName] = useState(
     setupData.personaName || sessionStorage.getItem("active_interview_persona") || "Strict Tech Lead"
+  );
+  const [personaCode, setPersonaCode] = useState<string>(
+    setupData.personaCode || setupData.startPayload?.personaCode || sessionStorage.getItem("active_interview_persona_code") || "strict_tech_lead"
   );
 
   // Duration & Countdown timer state
@@ -52,8 +64,10 @@ export default function MockInterviewSessionPage() {
   const [isInitializing, setIsInitializing] = useState<boolean>(Boolean(setupData.isInitializing));
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isStreaming, setIsStreaming] = useState(false);
   const [isFinishing] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const abortStreamRef = useRef<(() => void) | null>(null);
 
   // Exit Modal State
   const [showExitModal, setShowExitModal] = useState(false);
@@ -77,7 +91,9 @@ export default function MockInterviewSessionPage() {
     sessionStorage.removeItem("active_interview_session_id");
     sessionStorage.removeItem("active_interview_role");
     sessionStorage.removeItem("active_interview_persona");
+    sessionStorage.removeItem("active_interview_persona_code");
     sessionStorage.removeItem("active_interview_duration_minutes");
+    sessionStorage.removeItem("active_interview_strict_mode");
   };
 
   // 1A. FAST LAUNCH PIPELINE: If navigated with isInitializing, call /start API in the background while showing Skeleton
@@ -116,8 +132,15 @@ export default function MockInterviewSessionPage() {
           sessionStorage.setItem("active_interview_persona", sessionDetail.personaName);
           setPersonaName(sessionDetail.personaName);
         }
+        if (sessionDetail.personaCode) {
+          sessionStorage.setItem("active_interview_persona_code", sessionDetail.personaCode);
+          setPersonaCode(sessionDetail.personaCode);
+        }
 
         setCurrentSessionId(sessionDetail.sessionId);
+        if (isStrictMode) {
+          proctorService.resetProctorSession(sessionDetail.sessionId);
+        }
 
         // Update URL to match session ID without reloading
         window.history.replaceState(null, "", `/interviews/session?id=${sessionDetail.sessionId}`);
@@ -198,6 +221,10 @@ export default function MockInterviewSessionPage() {
           setPersonaName(detail.personaName);
           sessionStorage.setItem("active_interview_persona", detail.personaName);
         }
+        if (detail.personaCode) {
+          setPersonaCode(detail.personaCode);
+          sessionStorage.setItem("active_interview_persona_code", detail.personaCode);
+        }
 
         if (detail.messages && detail.messages.length > 0) {
           const mapped: MessageItem[] = detail.messages.map((m: SessionMessageResponse) => ({
@@ -238,11 +265,11 @@ export default function MockInterviewSessionPage() {
   // Scroll transcript to bottom
   useEffect(() => {
     rollEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isSubmitting, isInitializing]);
+  }, [messages, isSubmitting, isStreaming, isInitializing]);
 
-  // 2. Submit Turn Candidate Answer
+  // 2. Submit Turn Candidate Answer with WebSocket AI Streaming
   const handleSubmitResponse = async () => {
-    if (!inputResponse.trim() || isSubmitting || isInitializing) return;
+    if (!inputResponse.trim() || isSubmitting || isStreaming || isInitializing) return;
 
     const userText = inputResponse.trim();
     setInputResponse("");
@@ -256,52 +283,176 @@ export default function MockInterviewSessionPage() {
       text: userText,
     };
 
-    setMessages((prev) => [...prev, localUserMsg]);
+    const streamingMsgId = `persona-stream-${Date.now()}`;
+    const streamingMsg: MessageItem = {
+      id: streamingMsgId,
+      sender: "interviewer",
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      text: "",
+      isStreaming: true,
+    };
+
+    // Immediately append user message and streaming placeholder bubble
+    setMessages((prev) => [...prev, localUserMsg, streamingMsg]);
     setIsSubmitting(true);
+    setIsStreaming(true);
 
-    try {
+    // Prepare history payload for AI
+    const historyPayload = messages.map((m) => ({
+      sender: m.sender === "candidate" ? "candidate" : "interviewer",
+      content: m.text,
+    }));
+    historyPayload.push({
+      sender: "candidate",
+      content: userText,
+    });
+
+    let accumulatedText = "";
+    let hasReceivedTokens = false;
+
+    // Helper to persist finalized turn to backend
+    const persistTurnToBackend = async (finalText: string) => {
       if (sessionId) {
-        const personaReply = await interviewService.submitTurn(sessionId, {
-          candidateAnswer: userText,
-        });
-
-        const replyMsg: MessageItem = {
-          id: personaReply.id,
-          sender: "interviewer",
-          time: new Date(personaReply.createdAt || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-          text: personaReply.content,
-        };
-
-        setMessages((prev) => [...prev, replyMsg]);
-      } else {
-        // Fallback simulation if no sessionId
-        setTimeout(() => {
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: `persona-${Date.now()}`,
-              sender: "interviewer",
-              time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-              text: "Cảm ơn câu trả lời của bạn. Bạn có thể giải thích chi tiết hơn về trải nghiệm của bạn với Spring Boot và PostgreSQL không?",
-            },
-          ]);
-        }, 1000);
+        try {
+          await interviewService.submitTurn(sessionId, {
+            candidateAnswer: userText,
+            personaReply: finalText,
+          });
+        } catch (saveErr) {
+          console.warn("[Session Sync Warning] Failed to persist streamed turn to backend:", saveErr);
+        }
       }
-    } catch (err: any) {
-      console.error("Failed to submit turn:", err);
-      // Restore user text input so work is not lost
-      setInputResponse(userText);
-      // Remove unsubmitted candidate message from list
-      setMessages((prev) => prev.filter((m) => m.id !== localUserMsgId));
-      setErrorMessage("Không thể kết nối đến AI Coach. Vui lòng kiểm tra lại kết nối và nhấn SUBMIT để thử lại.");
-    } finally {
-      setIsSubmitting(false);
+    };
+
+    // Helper for graceful fallback to standard REST submitTurn
+    const executeRestFallback = async () => {
+      try {
+        if (sessionId) {
+          const personaReply = await interviewService.submitTurn(sessionId, {
+            candidateAnswer: userText,
+          });
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === streamingMsgId
+                ? { ...m, text: personaReply.content, isStreaming: false }
+                : m
+            )
+          );
+        } else {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === streamingMsgId
+                ? {
+                    ...m,
+                    text: "Cảm ơn câu trả lời của bạn. Bạn có thể giải thích chi tiết hơn về trải nghiệm của bạn không?",
+                    isStreaming: false,
+                  }
+                : m
+            )
+          );
+        }
+      } catch (err: any) {
+        console.error("Fallback turn submission failed:", err);
+        setInputResponse(userText);
+        setMessages((prev) => prev.filter((m) => m.id !== localUserMsgId && m.id !== streamingMsgId));
+        setErrorMessage("Không thể kết nối đến AI Coach. Vui lòng kiểm tra lại kết nối và nhấn SUBMIT để thử lại.");
+      } finally {
+        setIsStreaming(false);
+        setIsSubmitting(false);
+        abortStreamRef.current = null;
+      }
+    };
+
+    // Start WebSocket Stream
+    try {
+      const cancelWs = interviewService.streamTurnWebSocket(
+        {
+          persona: personaCode.toLowerCase(),
+          targetRole: targetRole,
+          seniorityLevel: setupData.seniorityLevel || "junior",
+          candidateAnswer: userText,
+          history: historyPayload,
+          jobDescription: setupData.startPayload?.jobDescription,
+        },
+        {
+          onToken: (token: string) => {
+            hasReceivedTokens = true;
+            accumulatedText += token;
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === streamingMsgId ? { ...m, text: accumulatedText } : m
+              )
+            );
+          },
+          onDone: async (fullText: string) => {
+            const finalText = fullText || accumulatedText;
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === streamingMsgId
+                  ? { ...m, text: finalText, isStreaming: false }
+                  : m
+              )
+            );
+            setIsStreaming(false);
+            setIsSubmitting(false);
+            abortStreamRef.current = null;
+            await persistTurnToBackend(finalText);
+          },
+          onError: async (err: any) => {
+            console.warn("[WebSocket Stream Error, attempting REST fallback]", err);
+            if (!hasReceivedTokens) {
+              await executeRestFallback();
+            } else {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === streamingMsgId
+                    ? { ...m, isStreaming: false }
+                    : m
+                )
+              );
+              setIsStreaming(false);
+              setIsSubmitting(false);
+              abortStreamRef.current = null;
+              await persistTurnToBackend(accumulatedText);
+            }
+          },
+        }
+      );
+
+      abortStreamRef.current = cancelWs;
+    } catch (wsInitErr) {
+      console.warn("[WS Init failed, falling back to REST]", wsInitErr);
+      await executeRestFallback();
     }
   };
 
+  // Stop Generation on demand
+  const handleStopGenerating = () => {
+    if (!isStreaming) return;
+    if (abortStreamRef.current) {
+      abortStreamRef.current();
+      abortStreamRef.current = null;
+    }
+    setIsStreaming(false);
+    setIsSubmitting(false);
+    setMessages((prev) =>
+      prev.map((m) => (m.isStreaming ? { ...m, isStreaming: false } : m))
+    );
+  };
+
   // 3. Finish Session & Finalize Feedback - Direct fast routing to evaluation page with skeleton loading
-  const handleFinishInterview = () => {
+  const handleFinishInterview = async () => {
     const activeId = currentSessionId || sessionId;
+
+    let auditReport = null;
+    if (isStrictMode) {
+      try {
+        auditReport = await proctorService.getAuditReport(activeId);
+      } catch (err) {
+        console.warn("Could not fetch final proctor audit report:", err);
+      }
+    }
+
     clearSessionStorage();
     navigate("/interviews/evaluation", {
       state: {
@@ -311,6 +462,10 @@ export default function MockInterviewSessionPage() {
         personaName: personaName || "Strict Tech Lead",
         duration: formatTimer(secondsElapsed),
         totalAnswers: messages.filter((m) => m.sender === "candidate").length,
+        isStrictMode,
+        integrityScore,
+        totalPenalties,
+        auditReport,
       },
     });
   };
@@ -345,6 +500,14 @@ export default function MockInterviewSessionPage() {
                     <span className="live-session__status-tag">IN_PROGRESS</span>
                   )}
                 </span>
+                {isStrictMode && (
+                  <>
+                    <span>•</span>
+                    <span className="font-label text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 bg-secondary/15 text-secondary border border-secondary/40">
+                      CHẾ ĐỘ NGHIÊM NGẶT
+                    </span>
+                  </>
+                )}
               </div>
             </div>
 
@@ -512,37 +675,74 @@ export default function MockInterviewSessionPage() {
                   <div className="live-session__msg-time">{msg.time}</div>
                   <div
                     className={`live-session__msg-bubble ${
-                      msg.sender === "candidate" ? "live-session__msg-bubble--user" : ""
+                      msg.sender === "candidate"
+                        ? "live-session__msg-bubble--user"
+                        : msg.isStreaming
+                        ? "live-session__msg-bubble--streaming"
+                        : ""
                     }`}
                   >
-                    <div
-                      className={`live-session__msg-sender ${
-                        msg.sender === "candidate" ? "live-session__msg-sender--user" : ""
-                      }`}
-                    >
-                      {msg.sender === "interviewer" ? "INTERVIEWER (AI)" : "CANDIDATE"}
+                    <div className="flex items-center justify-between mb-1">
+                      <div
+                        className={`live-session__msg-sender ${
+                          msg.sender === "candidate" ? "live-session__msg-sender--user" : ""
+                        }`}
+                      >
+                        {msg.sender === "interviewer" ? "INTERVIEWER (AI)" : "CANDIDATE"}
+                      </div>
+
+                      {msg.isStreaming && (
+                        <button
+                          type="button"
+                          onClick={handleStopGenerating}
+                          className="live-session__stop-btn"
+                          title="Dừng sinh câu trả lời"
+                        >
+                          <FiStopCircle size={13} className="text-[#BA1A1A]" />
+                          <span>Dừng nói</span>
+                        </button>
+                      )}
                     </div>
-                    <p
-                      className={`live-session__msg-text whitespace-pre-wrap ${
-                        msg.sender === "interviewer" ? "live-session__msg-text--bold" : ""
-                      }`}
-                    >
-                      {msg.text}
-                    </p>
+
+                    {msg.isStreaming && !msg.text ? (
+                      <div className="py-1">
+                        <div className="live-session__typing-indicator">
+                          <span className="live-session__typing-dots">
+                            <span className="live-session__typing-dot" />
+                            <span className="live-session__typing-dot" />
+                            <span className="live-session__typing-dot" />
+                          </span>
+                          <span className="live-session__typing-text">AI Coach đang soạn câu hỏi...</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <p
+                        className={`live-session__msg-text whitespace-pre-wrap ${
+                          msg.sender === "interviewer" ? "live-session__msg-text--bold" : ""
+                        }`}
+                      >
+                        {msg.text}
+                        {msg.isStreaming && <span className="live-session__stream-cursor" />}
+                      </p>
+                    )}
                   </div>
                 </div>
               ))
             )}
 
-            {isSubmitting && (
+            {isSubmitting && !isStreaming && (
               <div className="live-session__msg-row">
                 <div className="live-session__msg-time">--:--</div>
                 <div className="live-session__msg-bubble live-session__msg-bubble--thinking">
                   <div className="live-session__msg-sender">INTERVIEWER (AI)</div>
                   <div className="space-y-2 mt-1">
-                    <div className="flex items-center gap-2 text-xs font-mono text-secondary">
-                      <FiLoader className="animate-spin" size={13} />
-                      <span>AI Coach đang phân tích câu trả lời & chuẩn bị phản hồi tiếp theo...</span>
+                    <div className="live-session__typing-indicator">
+                      <span className="live-session__typing-dots">
+                        <span className="live-session__typing-dot" />
+                        <span className="live-session__typing-dot" />
+                        <span className="live-session__typing-dot" />
+                      </span>
+                      <span className="live-session__typing-text">AI Coach đang lắng nghe & suy nghĩ...</span>
                     </div>
                     <Skeleton width="88%" height={16} />
                     <Skeleton width="70%" height={16} />
@@ -597,24 +797,49 @@ export default function MockInterviewSessionPage() {
                   </div>
                   <div className="live-session__toolbar-right">
                     <span className="live-session__key-hint">Enter to send · Shift+Enter for new line</span>
-                    <button
-                      type="button"
-                      onClick={handleSubmitResponse}
-                      disabled={isInitializing || isSubmitting || isFinishing || !inputResponse.trim()}
-                      className="live-session__submit-btn disabled:opacity-50"
-                    >
-                      {isInitializing ? (
-                        <>
-                          <FiLoader className="animate-spin" size={13} />
-                          <span>ĐANG KẾT NỐI...</span>
-                        </>
-                      ) : (
-                        <>
-                          <FiSend size={13} />
-                          <span>SUBMIT</span>
-                        </>
-                      )}
-                    </button>
+                    {isStreaming ? (
+                      <button
+                        type="button"
+                        onClick={handleStopGenerating}
+                        className="live-session__stop-btn"
+                        title="Dừng sinh phản hồi AI"
+                      >
+                        <FiStopCircle size={14} className="text-[#BA1A1A]" />
+                        <span>DỪNG NÓI</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleSubmitResponse}
+                        disabled={isInitializing || isSubmitting || isFinishing || !inputResponse.trim()}
+                        className="live-session__submit-btn disabled:opacity-50"
+                      >
+                        {isInitializing ? (
+                          <>
+                            <span className="live-session__btn-dots">
+                              <span className="live-session__btn-dot" />
+                              <span className="live-session__btn-dot" />
+                              <span className="live-session__btn-dot" />
+                            </span>
+                            <span>ĐANG KẾT NỐI...</span>
+                          </>
+                        ) : isSubmitting ? (
+                          <>
+                            <span className="live-session__btn-dots">
+                              <span className="live-session__btn-dot" />
+                              <span className="live-session__btn-dot" />
+                              <span className="live-session__btn-dot" />
+                            </span>
+                            <span>ĐANG GỬI...</span>
+                          </>
+                        ) : (
+                          <>
+                            <FiSend size={13} />
+                            <span>SUBMIT</span>
+                          </>
+                        )}
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -653,6 +878,17 @@ export default function MockInterviewSessionPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Bottom-Left Camera PiP for Strict Proctoring Mode */}
+      {isStrictMode && (
+        <ProctorCameraBox
+          sessionId={currentSessionId || sessionId}
+          onIntegrityUpdate={(score, penalties) => {
+            setIntegrityScore(score);
+            setTotalPenalties(penalties);
+          }}
+        />
       )}
     </div>
   );

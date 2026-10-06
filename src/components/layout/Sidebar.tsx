@@ -45,7 +45,15 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="sidebar">
+    <aside
+      className="sidebar"
+      style={{
+        backgroundColor: "#F7F4EC",
+        color: "#1C1C1C",
+        forcedColorAdjust: "none",
+        colorScheme: "light",
+      }}
+    >
       {/* ── Brand ── */}
       <div className="sidebar__brand">
         <span className="sidebar__brand-logo">Luyện Là Đậu</span>
