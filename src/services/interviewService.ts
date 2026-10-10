@@ -99,6 +99,8 @@ export const interviewService = {
           history: payload.history,
           job_description: payload.jobDescription,
           context_documents: payload.contextDocuments,
+          phase: payload.phase || "normal",
+          remaining_seconds: payload.remainingSeconds,
         };
         socket?.send(JSON.stringify(msg));
       };
@@ -173,6 +175,8 @@ export const interviewService = {
           history: payload.history,
           job_description: payload.jobDescription,
           context_documents: payload.contextDocuments,
+          phase: payload.phase || "normal",
+          remaining_seconds: payload.remainingSeconds,
         }),
         signal,
       });

@@ -83,7 +83,7 @@ export default function StrictPolicyModal({
               <ul className="proctor-modal__rule-sublist">
                 <li>Cho phép cử động tự nhiên dưới 5 giây.</li>
                 <li>Vi phạm kéo dài quá <strong>5 giây</strong>: Hệ thống sẽ hiển thị cảnh báo nhắc nhở.</li>
-                <li>Tiếp tục vi phạm quá <strong>10 giây</strong>: Trừ <strong>10%</strong> điểm liêm chính.</li>
+                <li>Tiếp tục vi phạm quá <strong>10 giây</strong>: Trừ <strong>10%</strong> điểm trung thực.</li>
               </ul>
             </div>
           </div>

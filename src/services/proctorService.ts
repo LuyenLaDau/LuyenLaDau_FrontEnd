@@ -141,13 +141,13 @@ export const proctorService = {
           if (socket) {
             socket.close();
           }
-        } catch {}
+        } catch { }
       },
     };
   },
 
   /**
-   * Lấy báo cáo liêm chính của phiên phỏng vấn từ AI Microservice qua REST API theo session_id.
+   * Lấy báo cáo trung thực của phiên phỏng vấn từ AI Microservice qua REST API theo session_id.
    */
   async getAuditReport(sessionId?: string): Promise<ProctorAuditReport> {
     const rawAiUrl = import.meta.env.VITE_AI_URL || "http://localhost:8000";
@@ -156,7 +156,7 @@ export const proctorService = {
       : `${rawAiUrl}/proctor/audit-report`;
     const res = await fetch(url);
     if (!res.ok) {
-      throw new Error(`Lỗi tải biên bản liêm chính (${res.status})`);
+      throw new Error(`Lỗi tải biên bản trung thực (${res.status})`);
     }
     return res.json();
   },

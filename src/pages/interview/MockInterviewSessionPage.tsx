@@ -65,9 +65,16 @@ export default function MockInterviewSessionPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
-  const [isFinishing] = useState(false);
+  const [isFinishing, setIsFinishing] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const abortStreamRef = useRef<(() => void) | null>(null);
+
+  // End of Interview state
+  const [hasAskedLastQuestion, setHasAskedLastQuestion] = useState(false);
+  const [isInterviewCompleted, setIsInterviewCompleted] = useState(false);
+  const [redirectCountdown, setRedirectCountdown] = useState<number | null>(null);
+  const hasTriggeredTimeoutRef = useRef(false);
+  const hasTriggered3MinAutoRef = useRef(false);
 
   // Exit Modal State
   const [showExitModal, setShowExitModal] = useState(false);
@@ -77,11 +84,18 @@ export default function MockInterviewSessionPage() {
   const isRecording = true;
 
   const totalDurationSeconds = durationMinutes * 60;
-  const isTimeUp = secondsElapsed >= totalDurationSeconds;
-  const remainingSeconds = totalDurationSeconds - secondsElapsed;
+  const remainingSeconds = Math.max(0, totalDurationSeconds - secondsElapsed);
+  const isTimeUp = remainingSeconds <= 0 && !isInitializing;
+  const isCriticalTime = remainingSeconds <= 60 && remainingSeconds > 0 && !isInitializing;
+  const isWarningTime = remainingSeconds <= 180 && remainingSeconds > 60 && !isInitializing;
   const progressPercent = totalDurationSeconds > 0 ? Math.min((secondsElapsed / totalDurationSeconds) * 100, 100) : 0;
 
   const [inputResponse, setInputResponse] = useState("");
+  const messagesRef = useRef<MessageItem[]>([]);
+  messagesRef.current = messages;
+  const inputResponseRef = useRef(inputResponse);
+  inputResponseRef.current = inputResponse;
+
   const [isMicActive, setIsMicActive] = useState(false);
   const rollEndRef = useRef<HTMLDivElement>(null);
   const hasStartedInitRef = useRef(false);
@@ -246,14 +260,51 @@ export default function MockInterviewSessionPage() {
     loadSession();
   }, [sessionId, setupData.sessionDetail, isInitializing, setupData.startPayload]);
 
-  // Auto timer - only tick after initialization is completed
+  // Auto timer - only tick after initialization is completed and session is active
   useEffect(() => {
-    if (isInitializing) return;
+    if (isInitializing || isInterviewCompleted) return;
     const interval = setInterval(() => {
-      setSecondsElapsed((prev) => prev + 1);
+      setSecondsElapsed((prev) => {
+        if (totalDurationSeconds > 0 && prev + 1 >= totalDurationSeconds) {
+          clearInterval(interval);
+          return totalDurationSeconds;
+        }
+        return prev + 1;
+      });
     }, 1000);
     return () => clearInterval(interval);
-  }, [isInitializing]);
+  }, [isInitializing, isInterviewCompleted, totalDurationSeconds]);
+
+  // Auto-handle timeout when clock hits 00:00
+  useEffect(() => {
+    if (isInitializing || isInterviewCompleted || hasTriggeredTimeoutRef.current) return;
+    if (secondsElapsed >= totalDurationSeconds && totalDurationSeconds > 0) {
+      hasTriggeredTimeoutRef.current = true;
+      setIsInterviewCompleted(true);
+
+      const timeoutMsg: MessageItem = {
+        id: `interviewer-timeout-${Date.now()}`,
+        sender: "interviewer",
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        text: "Thời gian dành cho buổi phỏng vấn đã kết thúc! Cảm ơn bạn đã nỗ lực hoàn thành buổi phỏng vấn hôm nay. Hệ thống đang tổng hợp và chuyển sang trang đánh giá kết quả...",
+      };
+      setMessages((prev) => [...prev, timeoutMsg]);
+      setRedirectCountdown(5);
+    }
+  }, [secondsElapsed, totalDurationSeconds, isInitializing, isInterviewCompleted]);
+
+  // Auto redirect countdown to evaluation page
+  useEffect(() => {
+    if (redirectCountdown === null) return;
+    if (redirectCountdown <= 0) {
+      handleFinishInterview();
+      return;
+    }
+    const timer = setTimeout(() => {
+      setRedirectCountdown((prev) => (prev !== null ? prev - 1 : null));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [redirectCountdown]);
 
   // Format time MM:SS
   const formatTimer = (totalSeconds: number) => {
@@ -267,13 +318,226 @@ export default function MockInterviewSessionPage() {
     rollEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isSubmitting, isStreaming, isInitializing]);
 
+  // 1C. Trigger automatic final question when reaching <= 3 minutes left without waiting for candidate answer
+  const triggerAutoFinalQuestion = () => {
+    if (
+      isInitializing ||
+      isInterviewCompleted ||
+      hasAskedLastQuestion ||
+      hasTriggered3MinAutoRef.current ||
+      isStreaming ||
+      isSubmitting
+    ) {
+      return;
+    }
+
+    hasTriggered3MinAutoRef.current = true;
+
+    const candidateDraft = inputResponseRef.current.trim();
+    setInputResponse("");
+    setErrorMessage("");
+
+    const newBubbles: MessageItem[] = [];
+
+    // If candidate had drafted a response, include it in the transcript
+    if (candidateDraft.length > 5) {
+      const localUserMsg: MessageItem = {
+        id: `user-${Date.now()}`,
+        sender: "candidate",
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        text: candidateDraft,
+      };
+      newBubbles.push(localUserMsg);
+    }
+
+    const streamingMsgId = `persona-stream-${Date.now()}`;
+    const streamingMsg: MessageItem = {
+      id: streamingMsgId,
+      sender: "interviewer",
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      text: "",
+      isStreaming: true,
+    };
+    newBubbles.push(streamingMsg);
+
+    setMessages((prev) => [...prev, ...newBubbles]);
+    setIsSubmitting(true);
+    setIsStreaming(true);
+
+    const historyPayload = messagesRef.current.map((m) => ({
+      sender: m.sender === "candidate" ? "candidate" : "interviewer",
+      content: m.text,
+    }));
+    if (candidateDraft.length > 5) {
+      historyPayload.push({
+        sender: "candidate",
+        content: candidateDraft,
+      });
+    }
+
+    let accumulatedText = "";
+    let hasReceivedTokens = false;
+
+    const persistTurnToBackend = async (finalText: string) => {
+      if (sessionId) {
+        try {
+          await interviewService.submitTurn(sessionId, {
+            candidateAnswer: candidateDraft || "(Tự động kích hoạt câu hỏi chốt ở mốc 3 phút cuối)",
+            personaReply: finalText,
+          });
+        } catch (saveErr) {
+          console.warn("[Session Sync Warning] Failed to persist auto final turn to backend:", saveErr);
+        }
+      }
+    };
+
+    const executeRestFallback = async () => {
+      try {
+        if (sessionId) {
+          const personaReply = await interviewService.submitTurn(sessionId, {
+            candidateAnswer: candidateDraft || "(Tự động kích hoạt câu hỏi chốt ở mốc 3 phút cuối)",
+          });
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === streamingMsgId
+                ? { ...m, text: personaReply.content, isStreaming: false }
+                : m
+            )
+          );
+        } else {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === streamingMsgId
+                ? {
+                    ...m,
+                    text: `Chỉ còn khoảng 3 phút nữa thôi, tôi sẽ đưa ra câu hỏi cuối cùng để kết thúc buổi phỏng vấn hôm nay: Bạn có thể tóm lược điểm mạnh nổi bật nhất và đóng góp giá trị nhất của bạn cho vị trí ${targetRole} không?`,
+                    isStreaming: false,
+                  }
+                : m
+            )
+          );
+        }
+        setHasAskedLastQuestion(true);
+      } catch (err: any) {
+        console.error("Fallback auto final question failed:", err);
+      } finally {
+        setIsStreaming(false);
+        setIsSubmitting(false);
+        abortStreamRef.current = null;
+      }
+    };
+
+    try {
+      const cancelWs = interviewService.streamTurnWebSocket(
+        {
+          persona: personaCode.toLowerCase(),
+          targetRole: targetRole,
+          seniorityLevel: setupData.seniorityLevel || "junior",
+          candidateAnswer: candidateDraft || "(Thời gian chỉ còn khoảng 3 phút, bắt đầu câu hỏi cuối cùng)",
+          history: historyPayload,
+          jobDescription: setupData.startPayload?.jobDescription,
+          phase: "last_question",
+          remainingSeconds: remainingSeconds,
+        },
+        {
+          onToken: (token: string) => {
+            hasReceivedTokens = true;
+            accumulatedText += token;
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === streamingMsgId ? { ...m, text: accumulatedText } : m
+              )
+            );
+          },
+          onDone: async (fullText: string) => {
+            const finalText = fullText || accumulatedText;
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === streamingMsgId
+                  ? { ...m, text: finalText, isStreaming: false }
+                  : m
+              )
+            );
+            setIsStreaming(false);
+            setIsSubmitting(false);
+            abortStreamRef.current = null;
+            setHasAskedLastQuestion(true);
+            await persistTurnToBackend(finalText);
+          },
+          onError: async (err: any) => {
+            console.warn("[WebSocket Stream Error on auto final question]", err);
+            if (!hasReceivedTokens) {
+              await executeRestFallback();
+            } else {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === streamingMsgId ? { ...m, isStreaming: false } : m
+                )
+              );
+              setIsStreaming(false);
+              setIsSubmitting(false);
+              abortStreamRef.current = null;
+              setHasAskedLastQuestion(true);
+              await persistTurnToBackend(accumulatedText);
+            }
+          },
+        }
+      );
+      abortStreamRef.current = cancelWs;
+    } catch (wsErr) {
+      console.warn("[WS Init failed on auto final question, falling back to REST]", wsErr);
+      executeRestFallback();
+    }
+  };
+
+  // Auto trigger final question when reaching 3 minutes remaining without waiting for candidate answer
+  useEffect(() => {
+    if (
+      isInitializing ||
+      isInterviewCompleted ||
+      hasAskedLastQuestion ||
+      hasTriggered3MinAutoRef.current ||
+      isStreaming ||
+      isSubmitting ||
+      secondsElapsed <= 10
+    ) {
+      return;
+    }
+
+    const shouldTrigger =
+      totalDurationSeconds > 180
+        ? remainingSeconds <= 180 && remainingSeconds > 0
+        : secondsElapsed >= Math.floor(totalDurationSeconds * 0.5) && remainingSeconds <= 60;
+
+    if (shouldTrigger) {
+      triggerAutoFinalQuestion();
+    }
+  }, [
+    remainingSeconds,
+    secondsElapsed,
+    totalDurationSeconds,
+    isInitializing,
+    isInterviewCompleted,
+    hasAskedLastQuestion,
+    isStreaming,
+    isSubmitting,
+  ]);
+
   // 2. Submit Turn Candidate Answer with WebSocket AI Streaming
   const handleSubmitResponse = async () => {
-    if (!inputResponse.trim() || isSubmitting || isStreaming || isInitializing) return;
+    if (!inputResponse.trim() || isSubmitting || isStreaming || isInitializing || isInterviewCompleted || isTimeUp) return;
 
     const userText = inputResponse.trim();
     setInputResponse("");
     setErrorMessage("");
+
+    // Determine interview turn phase
+    let turnPhase: "normal" | "last_question" | "wrap_up" = "normal";
+    if (hasAskedLastQuestion) {
+      turnPhase = "wrap_up";
+    } else if (remainingSeconds <= 180) {
+      turnPhase = "last_question";
+    }
 
     const localUserMsgId = `user-${Date.now()}`;
     const localUserMsg: MessageItem = {
@@ -344,12 +608,24 @@ export default function MockInterviewSessionPage() {
               m.id === streamingMsgId
                 ? {
                     ...m,
-                    text: "Cảm ơn câu trả lời của bạn. Bạn có thể giải thích chi tiết hơn về trải nghiệm của bạn không?",
+                    text:
+                      turnPhase === "wrap_up"
+                        ? "Cảm ơn câu trả lời của bạn. Buổi phỏng vấn hôm nay đến đây là kết thúc. Hẹn gặp lại bạn!"
+                        : turnPhase === "last_question"
+                        ? "Chỉ còn khoảng 3 phút nữa thôi, tôi sẽ đưa ra câu hỏi cuối cùng: Bạn có thể tóm lược thế mạnh nổi bật nhất của bạn cho vị trí này không?"
+                        : "Cảm ơn câu trả lời của bạn. Bạn có thể giải thích chi tiết hơn về trải nghiệm của bạn không?",
                     isStreaming: false,
                   }
                 : m
             )
           );
+        }
+
+        if (turnPhase === "last_question") {
+          setHasAskedLastQuestion(true);
+        } else if (turnPhase === "wrap_up") {
+          setIsInterviewCompleted(true);
+          setRedirectCountdown(5);
         }
       } catch (err: any) {
         console.error("Fallback turn submission failed:", err);
@@ -373,6 +649,8 @@ export default function MockInterviewSessionPage() {
           candidateAnswer: userText,
           history: historyPayload,
           jobDescription: setupData.startPayload?.jobDescription,
+          phase: turnPhase,
+          remainingSeconds: remainingSeconds,
         },
         {
           onToken: (token: string) => {
@@ -397,6 +675,13 @@ export default function MockInterviewSessionPage() {
             setIsSubmitting(false);
             abortStreamRef.current = null;
             await persistTurnToBackend(finalText);
+
+            if (turnPhase === "last_question") {
+              setHasAskedLastQuestion(true);
+            } else if (turnPhase === "wrap_up") {
+              setIsInterviewCompleted(true);
+              setRedirectCountdown(5);
+            }
           },
           onError: async (err: any) => {
             console.warn("[WebSocket Stream Error, attempting REST fallback]", err);
@@ -461,6 +746,7 @@ export default function MockInterviewSessionPage() {
         targetRole: targetRole || "Backend Software Engineer",
         personaName: personaName || "Strict Tech Lead",
         duration: formatTimer(secondsElapsed),
+        secondsElapsed,
         totalAnswers: messages.filter((m) => m.sender === "candidate").length,
         isStrictMode,
         integrityScore,
@@ -514,16 +800,68 @@ export default function MockInterviewSessionPage() {
             {/* Header Right: Flat timer + Exit / Finish buttons */}
             <div className="flex flex-col sm:flex-row items-end sm:items-center gap-3 sm:gap-4">
               {/* Flat Timer (No box) */}
-              <div className="live-session__timer-flat">
-                <span className={`live-session__rec-dot ${isRecording && !isInitializing ? "" : "opacity-30"}`} />
-                <span className="live-session__rec-text">{isInitializing ? "READY" : "REC"}</span>
-                <span className={`live-session__timer-text ${isTimeUp ? "text-error font-bold" : ""}`}>
+              <div
+                className={`live-session__timer-flat ${
+                  isCriticalTime
+                    ? "live-session__timer-flat--critical"
+                    : isWarningTime
+                    ? "live-session__timer-flat--warning"
+                    : ""
+                }`}
+              >
+                <span
+                  className={`live-session__rec-dot ${
+                    isCriticalTime
+                      ? "live-session__rec-dot--critical"
+                      : isRecording && !isInitializing
+                      ? ""
+                      : "opacity-30"
+                  }`}
+                />
+                <span
+                  className={`live-session__rec-text ${
+                    isCriticalTime
+                      ? "live-session__rec-text--critical"
+                      : isWarningTime
+                      ? "live-session__rec-text--warning"
+                      : ""
+                  }`}
+                >
+                  {isInitializing
+                    ? "READY"
+                    : isCriticalTime
+                    ? "1 MIN"
+                    : isWarningTime
+                    ? "3 MIN"
+                    : "REC"}
+                </span>
+                <span
+                  className={`live-session__timer-text ${
+                    isCriticalTime
+                      ? "live-session__timer-text--critical"
+                      : isWarningTime
+                      ? "live-session__timer-text--warning"
+                      : isTimeUp
+                      ? "live-session__timer-text--timeup"
+                      : ""
+                  }`}
+                >
                   {isInitializing ? (
                     "Đang kết nối AI Coach..."
                   ) : (
-                    `Đã phỏng vấn: ${formatTimer(secondsElapsed)} / ${durationMinutes}:00`
+                    `Còn lại: ${formatTimer(remainingSeconds)} / ${durationMinutes}:00`
                   )}
                 </span>
+                {isCriticalTime && (
+                  <span className="live-session__timer-tag live-session__timer-tag--critical">
+                    Sắp hết giờ
+                  </span>
+                )}
+                {isWarningTime && !hasAskedLastQuestion && (
+                  <span className="live-session__timer-tag live-session__timer-tag--warning">
+                    Câu hỏi cuối
+                  </span>
+                )}
               </div>
 
               {/* Action Buttons */}
@@ -543,7 +881,7 @@ export default function MockInterviewSessionPage() {
                   onClick={handleFinishInterview}
                   disabled={isInitializing || isFinishing}
                   className={`live-session__header-finish-btn disabled:opacity-50 ${
-                    isTimeUp ? "live-session__header-finish-btn--highlight" : ""
+                    isTimeUp || isInterviewCompleted ? "live-session__header-finish-btn--highlight" : ""
                   }`}
                   title="Hoàn tất và nộp bài chấm điểm"
                 >
@@ -755,6 +1093,31 @@ export default function MockInterviewSessionPage() {
 
           {/* Input Area */}
           <div className="live-session__input-area">
+            {/* Completion / Timeout Notification Banner */}
+            {(redirectCountdown !== null || isInterviewCompleted) && (
+              <div className="live-session__completion-banner">
+                <div className="live-session__completion-info">
+                  <FiAlertCircle className="live-session__completion-icon" size={16} />
+                  <span className="live-session__completion-text">
+                    Buổi phỏng vấn đã kết thúc! Đang chuyển đến trang đánh giá sau{" "}
+                    <strong className="live-session__completion-countdown">
+                      {redirectCountdown !== null ? `${redirectCountdown}s` : "giây lát"}
+                    </strong>
+                    ...
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleFinishInterview}
+                  disabled={isFinishing}
+                  className="live-session__completion-btn"
+                >
+                  <FiCheckCircle size={13} />
+                  <span>Xem kết quả ngay</span>
+                </button>
+              </div>
+            )}
+
             <div className="live-session__input-wrapper">
               <label htmlFor="response-input" className="sr-only">
                 Your Response
@@ -767,10 +1130,14 @@ export default function MockInterviewSessionPage() {
                   placeholder={
                     isInitializing
                       ? "AI Coach đang chuẩn bị câu hỏi mở đầu... Vui lòng đợi trong giây lát."
+                      : isInterviewCompleted || isTimeUp
+                      ? "Buổi phỏng vấn đã hoàn tất. Đang chuyển sang bảng đánh giá kết quả..."
+                      : hasAskedLastQuestion
+                      ? "Nhập câu trả lời cho câu hỏi cuối cùng của bạn (Hỗ trợ Markdown)..."
                       : "Nhập câu trả lời phỏng vấn của bạn (Hỗ trợ Markdown)..."
                   }
                   value={inputResponse}
-                  disabled={isInitializing || isSubmitting || isFinishing}
+                  disabled={isInitializing || isSubmitting || isFinishing || isInterviewCompleted || isTimeUp}
                   onChange={(e) => setInputResponse(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
@@ -784,7 +1151,7 @@ export default function MockInterviewSessionPage() {
                     <button
                       type="button"
                       onClick={() => setIsMicActive(!isMicActive)}
-                      disabled={isInitializing || isSubmitting || isFinishing}
+                      disabled={isInitializing || isSubmitting || isFinishing || isInterviewCompleted || isTimeUp}
                       className={`live-session__mic-btn ${isMicActive ? "live-session__mic-btn--active" : ""}`}
                       title={isMicActive ? "Tắt micro" : "Bật micro (Voice input)"}
                     >
@@ -811,7 +1178,14 @@ export default function MockInterviewSessionPage() {
                       <button
                         type="button"
                         onClick={handleSubmitResponse}
-                        disabled={isInitializing || isSubmitting || isFinishing || !inputResponse.trim()}
+                        disabled={
+                          isInitializing ||
+                          isSubmitting ||
+                          isFinishing ||
+                          isInterviewCompleted ||
+                          isTimeUp ||
+                          !inputResponse.trim()
+                        }
                         className="live-session__submit-btn disabled:opacity-50"
                       >
                         {isInitializing ? (

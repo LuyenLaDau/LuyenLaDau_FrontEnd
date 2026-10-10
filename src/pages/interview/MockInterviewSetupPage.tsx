@@ -395,8 +395,8 @@ export default function MockInterviewSetupPage() {
                         {cvParseStatus === "parsing"
                           ? "Đang gửi lên AI Server phân tích sang Markdown..."
                           : cvParseStatus === "success"
-                          ? `Đã phân tích CV thành công (${cvParsedMarkdown?.length || 0} ký tự)`
-                          : "Sẵn sàng phân tích"}
+                            ? `Đã phân tích CV thành công (${cvParsedMarkdown?.length || 0} ký tự)`
+                            : "Sẵn sàng phân tích"}
                       </span>
                       <button
                         type="button"
@@ -774,9 +774,8 @@ export default function MockInterviewSetupPage() {
                         setIsStrictMode(false);
                       }
                     }}
-                    className={`proctor-choice-card ${
-                      !isStrictMode ? "proctor-choice-card--active-standard" : ""
-                    }`}
+                    className={`proctor-choice-card ${!isStrictMode ? "proctor-choice-card--active-standard" : ""
+                      }`}
                   >
                     <div>
                       <div className="proctor-choice-card__header">
@@ -784,11 +783,10 @@ export default function MockInterviewSetupPage() {
                           TIÊU CHUẨN // CHAT & VOICE
                         </span>
                         <span
-                          className={`proctor-choice-card__badge ${
-                            !isStrictMode
+                          className={`proctor-choice-card__badge ${!isStrictMode
                               ? "proctor-choice-card__badge--active-standard"
                               : "proctor-choice-card__badge--inactive"
-                          }`}
+                            }`}
                         >
                           {!isStrictMode ? "✓ ĐÃ CHỌN" : "CHỌN"}
                         </span>
@@ -811,9 +809,8 @@ export default function MockInterviewSetupPage() {
                         setIsStrictMode(true);
                       }
                     }}
-                    className={`proctor-choice-card ${
-                      isStrictMode ? "proctor-choice-card--active-strict" : ""
-                    }`}
+                    className={`proctor-choice-card ${isStrictMode ? "proctor-choice-card--active-strict" : ""
+                      }`}
                   >
                     <div>
                       <div className="proctor-choice-card__header">
@@ -821,11 +818,10 @@ export default function MockInterviewSetupPage() {
                           QUY CHẾ NGHIÊM NGẶT
                         </span>
                         <span
-                          className={`proctor-choice-card__badge ${
-                            isStrictMode
+                          className={`proctor-choice-card__badge ${isStrictMode
                               ? "proctor-choice-card__badge--active-strict"
                               : "proctor-choice-card__badge--inactive"
-                          }`}
+                            }`}
                         >
                           {isStrictMode ? "✓ ĐÃ CHỌN" : "CHỌN"}
                         </span>
@@ -835,7 +831,7 @@ export default function MockInterviewSetupPage() {
                         <span>Chế Độ Nghiêm Ngặt</span>
                       </h4>
                       <p className="proctor-choice-card__desc">
-                        Bật camera giám sát tác phong, kiểm tra độ tập trung và chấm điểm liêm chính theo chuẩn tuyển dụng.
+                        Bật camera giám sát tác phong, kiểm tra độ tập trung và chấm điểm trung thực theo chuẩn tuyển dụng.
                       </p>
                     </div>
                   </div>
