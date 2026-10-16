@@ -140,17 +140,8 @@ export default function RubricsPage() {
 
       clearInterval(stageTimer);
 
-      setScanResult({
-        id: result.id,
-        totalScore: Math.round(result.totalScore),
-        atsScore: Math.round(result.atsScore),
-        verdict: result.verdict,
-        hardSkillScore: Math.round(result.hardSkillScore),
-        experienceScore: Math.round(result.experienceScore),
-      });
-
-      // Refresh history list
-      loadHistory();
+      // Direct immediately to CV Review page with Cloudinary PDF
+      navigate(`/rubrics/review/${result.id}`);
     } catch (err: any) {
       clearInterval(stageTimer);
       console.error("Scan error:", err);

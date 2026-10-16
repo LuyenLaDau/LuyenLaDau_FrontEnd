@@ -5,13 +5,10 @@ import "./AuthenticCvDocumentViewer.css";
 import rough from "roughjs";
 import type { CvAnnotation } from "../../services/cvEvaluationService";
 import {
-  FiZoomIn,
-  FiZoomOut,
-  FiRotateCcw,
   FiFileText,
-  FiUploadCloud,
   FiDownload,
-  FiLayers,
+  FiRefreshCw,
+  FiAlertCircle,
 } from "react-icons/fi";
 
 // Configure pdfjs worker URL
@@ -19,15 +16,18 @@ if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
 }
 
+// Fixed scale locked at 125% for optimal legibility and tight rough.js drawing
+const FIXED_SCALE = 1.25;
+
 export interface AuthenticCvDocumentViewerProps {
-  /** Hosted URL from Cloudinary (or blob URL) */
+  /** Hosted URL from Cloudinary */
   fileUrl?: string;
   /** File name for display / downloading */
   fileName?: string;
-  /** AI annotations with target phrases and sentiments */
+  /** Annotations with target phrases, sentiments, and comments */
   annotations?: CvAnnotation[];
-  /** Callback if user wants to switch back to structured text view */
-  onSwitchToStructured?: () => void;
+  /** Evaluation ID */
+  evaluationId?: string;
 }
 
 interface BoundingRect {
@@ -55,34 +55,36 @@ function normalizeText(str: string): string {
 }
 
 /**
- * Authentic CV Document Viewer with Two-Layer Presentation:
+ * Authentic CV Document Viewer with Academic Paper Backdrop:
  * Layer 1 (Base): 100% Original PDF Document layout rendered via PDF.js.
- * Layer 2 (Overlay): Rough.js hand-drawn ink annotations (green, red, yellow) mapped on top.
+ * Layer 2 (Overlay): Rough.js hand-drawn ink annotations hugged tightly to words.
  */
 export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps> = ({
   fileUrl,
   fileName = "candidate_cv.pdf",
   annotations = [],
-  onSwitchToStructured,
 }) => {
-  const [activeUrl, setActiveUrl] = useState<string | undefined>(fileUrl);
+  const [activeUrl, setActiveUrl] = useState<string | undefined>(() => {
+    if (!fileUrl) return undefined;
+    // Ensure https protocol for Cloudinary CDN to prevent mixed-content & CORS issues
+    return fileUrl.replace(/^http:\/\/res\.cloudinary\.com/, "https://res.cloudinary.com");
+  });
   const [numPages, setNumPages] = useState<number>(0);
-  const [scale, setScale] = useState<number>(1.25);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string>("");
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Sync prop changes
   useEffect(() => {
     if (fileUrl) {
-      setActiveUrl(fileUrl);
+      const secure = fileUrl.replace(/^http:\/\/res\.cloudinary\.com/, "https://res.cloudinary.com");
+      setActiveUrl(secure);
     }
   }, [fileUrl]);
 
   // Load PDF Document
   const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
 
-  useEffect(() => {
+  const loadPdf = () => {
     if (!activeUrl) {
       setIsLoading(false);
       return;
@@ -96,6 +98,7 @@ export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps>
       url: activeUrl,
       cMapUrl: `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/cmaps/`,
       cMapPacked: true,
+      withCredentials: false,
     });
 
     loadingTask.promise
@@ -106,11 +109,11 @@ export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps>
           setIsLoading(false);
         }
       })
-      .catch((err) => {
+      .catch((err: any) => {
         console.error("PDF load error:", err);
         if (!isCancelled) {
           setLoadError(
-            "Không thể tải trực tiếp file PDF từ Cloudinary. Bạn có thể chọn file trực tiếp từ máy để xem bản có lớp vẽ."
+            "Không thể kết nối trực tiếp đến file CV trên đám mây. Vui lòng kiểm tra kết nối mạng hoặc thử tải lại."
           );
           setIsLoading(false);
         }
@@ -120,116 +123,32 @@ export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps>
       isCancelled = true;
       try {
         loadingTask.destroy();
-      } catch (ignored) {}
+      } catch (ignored) { }
     };
-  }, [activeUrl]);
-
-  // Zoom helpers
-  const handleZoomIn = () => setScale((prev) => Math.min(prev + 0.2, 2.5));
-  const handleZoomOut = () => setScale((prev) => Math.max(prev - 0.2, 0.7));
-  const handleZoomReset = () => setScale(1.25);
-
-  // Allow uploading / selecting a local PDF file if remote url is missing or blocked by CORS
-  const handleLocalFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const localUrl = URL.createObjectURL(file);
-      setActiveUrl(localUrl);
-    }
   };
 
-  // If no fileUrl at all, show friendly fallback
-  if (!activeUrl && !isLoading) {
-    return (
-      <div className="authentic-cv-empty">
-        <FiFileText size={48} className="authentic-cv-empty__icon" />
-        <h3 className="authentic-cv-empty__title">Xem CV Nguyên Bản Với Lớp Vẽ AI</h3>
-        <p className="authentic-cv-empty__desc">
-          Bản đánh giá này chưa lưu kèm URL PDF nguyên bản từ Cloudinary. Bạn có thể chọn
-          file PDF từ máy tính để hiển thị giao diện 2 lớp với chú thích bút vẽ trực tiếp.
-        </p>
-        <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", justifyContent: "center" }}>
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            className="authentic-cv-empty__upload-btn"
-          >
-            <FiUploadCloud size={18} /> Chọn file PDF từ máy
-          </button>
-          {onSwitchToStructured && (
-            <button
-              onClick={onSwitchToStructured}
-              className="authentic-cv-toolbar__btn"
-              style={{ padding: "0.65rem 1.25rem" }}
-            >
-              <FiLayers size={18} /> Xem bản văn bản phân tích
-            </button>
-          )}
-        </div>
-        <input
-          type="file"
-          ref={fileInputRef}
-          onChange={handleLocalFileSelect}
-          accept=".pdf"
-          style={{ display: "none" }}
-        />
-      </div>
-    );
-  }
+  useEffect(() => {
+    const cleanup = loadPdf();
+    return cleanup;
+  }, [activeUrl]);
 
   return (
     <div className="authentic-cv-viewer">
       {/* ══════════════════════════════════════
-         TOOLBAR
+         TOOLBAR (Clean Academic Theme)
          ══════════════════════════════════════ */}
       <div className="authentic-cv-toolbar">
         <div className="authentic-cv-toolbar__left">
-          <span style={{ fontWeight: 600, fontSize: "0.875rem", color: "#f9fafb" }}>
-            {fileName}
-          </span>
+          <FiFileText size={16} className="authentic-cv-toolbar__icon" />
+          <span className="authentic-cv-toolbar__filename">{fileName}</span>
           {numPages > 0 && (
-            <span style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
-              ({numPages} trang)
+            <span className="authentic-cv-toolbar__pages-badge">
+              {numPages} trang
             </span>
           )}
         </div>
 
-        <div className="authentic-cv-toolbar__center">
-          <button
-            onClick={handleZoomOut}
-            className="authentic-cv-toolbar__btn"
-            title="Thu nhỏ"
-          >
-            <FiZoomOut size={15} />
-          </button>
-          <span className="authentic-cv-toolbar__zoom-text">
-            {Math.round(scale * 100)}%
-          </span>
-          <button
-            onClick={handleZoomIn}
-            className="authentic-cv-toolbar__btn"
-            title="Phóng to"
-          >
-            <FiZoomIn size={15} />
-          </button>
-          <button
-            onClick={handleZoomReset}
-            className="authentic-cv-toolbar__btn"
-            title="Mặc định 100%"
-          >
-            <FiRotateCcw size={14} />
-          </button>
-        </div>
-
         <div className="authentic-cv-toolbar__right">
-          {onSwitchToStructured && (
-            <button
-              onClick={onSwitchToStructured}
-              className="authentic-cv-toolbar__btn"
-              title="Chuyển sang bản tóm tắt văn bản"
-            >
-              <FiLayers size={14} /> Bản tóm tắt
-            </button>
-          )}
           {activeUrl && (
             <a
               href={activeUrl}
@@ -237,60 +156,53 @@ export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps>
               target="_blank"
               rel="noreferrer"
               className="authentic-cv-toolbar__btn"
-              title="Tải file CV gốc"
+              title="Tải file CV gốc từ đám mây"
             >
-              <FiDownload size={14} /> Tải file
+              <FiDownload size={14} /> Tải file PDF
             </a>
           )}
         </div>
       </div>
 
       {/* ══════════════════════════════════════
-         LEGEND (Green / Red / Yellow)
+         LEGEND (Natural Teacher Ink Notes)
          ══════════════════════════════════════ */}
       <div className="authentic-cv-legend">
-        <span className="authentic-cv-legend__title">Lớp bút vẽ AI:</span>
+        <span className="authentic-cv-legend__title">Ghi chú chấm điểm:</span>
         <div className="authentic-cv-legend__pill authentic-cv-legend__pill--good">
           <span className="authentic-cv-legend__dot" />
-          <span>🟢 Điểm sáng / Nổi bật</span>
+          <span>Điểm sáng chuyên môn</span>
         </div>
         <div className="authentic-cv-legend__pill authentic-cv-legend__pill--bad">
           <span className="authentic-cv-legend__dot" />
-          <span>🔴 Cần sửa / Lỗi dùng từ</span>
+          <span>Cần điều chỉnh / sửa đổi</span>
         </div>
         <div className="authentic-cv-legend__pill authentic-cv-legend__pill--warning">
           <span className="authentic-cv-legend__dot" />
-          <span>🟡 Thiếu số đo / Cần bổ sung</span>
+          <span>Cần bổ sung số liệu</span>
         </div>
       </div>
 
       {/* ══════════════════════════════════════
-         DOCUMENT VIEWPORT
+         DOCUMENT VIEWPORT (Paper Background)
          ══════════════════════════════════════ */}
       <div className="authentic-cv-viewport">
         {isLoading && (
           <div className="authentic-cv-loading">
-            <div className="animate-spin" style={{ width: 32, height: 32, border: "3px solid #6366f1", borderTopColor: "transparent", borderRadius: "50%" }} />
-            <p>Đang tải tài liệu PDF gốc từ máy chủ...</p>
+            <FiRefreshCw className="animate-spin authentic-cv-loading__spinner" size={28} />
+            <p className="authentic-cv-loading__text">
+              Đang tải tài liệu CV từ đám mây Cloudinary...
+            </p>
           </div>
         )}
 
         {loadError && (
-          <div className="authentic-cv-empty" style={{ background: "transparent" }}>
-            <p style={{ color: "#f87171", marginBottom: "1rem" }}>{loadError}</p>
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              className="authentic-cv-empty__upload-btn"
-            >
-              <FiUploadCloud size={16} /> Chọn lại file PDF từ máy
+          <div className="authentic-cv-error-box">
+            <FiAlertCircle size={22} className="text-secondary" />
+            <p className="authentic-cv-error-text">{loadError}</p>
+            <button onClick={loadPdf} className="authentic-cv-retry-btn">
+              <FiRefreshCw size={14} /> Thử tải lại
             </button>
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleLocalFileSelect}
-              accept=".pdf"
-              style={{ display: "none" }}
-            />
           </div>
         )}
 
@@ -298,10 +210,10 @@ export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps>
           <>
             {Array.from({ length: numPages }, (_, i) => i + 1).map((pageNum) => (
               <AuthenticCvPage
-                key={`page-${pageNum}-${scale}`}
+                key={`page-${pageNum}`}
                 pdfDoc={pdfDoc}
                 pageNum={pageNum}
-                scale={scale}
+                scale={FIXED_SCALE}
                 annotations={annotations}
               />
             ))}
@@ -314,8 +226,8 @@ export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps>
 
 /**
  * Individual Page Renderer:
- * Layer 1: Canvas render of the page + TextLayer.
- * Layer 2: Rough.js SVG pen overlay matching exact word bounding boxes.
+ * Layer 1: Native Canvas Render + TextLayer.
+ * Layer 2: Rough.js SVG annotations hugged tightly to text words.
  */
 interface AuthenticCvPageProps {
   pdfDoc: pdfjsLib.PDFDocumentProxy;
@@ -337,8 +249,8 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
 
   const [matches, setMatches] = useState<PageMatch[]>([]);
   const [pageDimensions, setPageDimensions] = useState<{ width: number; height: number }>({
-    width: 600,
-    height: 850,
+    width: 744,
+    height: 1052,
   });
 
   // Render Page Canvas & TextLayer
@@ -364,7 +276,7 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
 
       if (isCancelled) return;
 
-      // 2. Render TextLayer (for selectable text & exact bounding boxes)
+      // 2. Render TextLayer (for exact bounding boxes)
       const textLayerDiv = textLayerRef.current;
       if (textLayerDiv) {
         textLayerDiv.innerHTML = "";
@@ -381,66 +293,102 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
 
         if (isCancelled) return;
 
-        // 3. Find target phrases and match bounding boxes
+        // 3. Multi-span precision matching algorithm
         const pageMatches: PageMatch[] = [];
         const spans = Array.from(textLayerDiv.querySelectorAll("span"));
-        const fullSpansText = spans.map((s) => s.textContent || "").join(" ");
-        const normFullPageText = normalizeText(fullSpansText);
+        if (!spans.length) return;
 
+        // Construct continuous string map with span ranges
+        let fullPageText = "";
+        const spanRanges: Array<{ span: HTMLSpanElement; start: number; end: number; text: string }> = [];
+
+        spans.forEach((s) => {
+          const t = s.textContent || "";
+          const start = fullPageText.length;
+          fullPageText += t;
+          const end = fullPageText.length;
+          spanRanges.push({ span: s, start, end, text: t });
+        });
+
+        const normFullPageText = normalizeText(fullPageText);
         const containerRect = containerRef.current?.getBoundingClientRect();
+        if (!containerRect) return;
 
         annotations.forEach((ann) => {
           const phrase = (ann.targetPhrase || ann.target_phrase || "").trim();
-          if (!phrase || phrase.length < 3) return;
+          if (!phrase || phrase.length < 2) return;
 
           const normPhrase = normalizeText(phrase);
-          if (!normFullPageText.includes(normPhrase)) {
-            // Check if any significant word of the phrase exists
-            const words = normPhrase.split(/\s+/).filter((w) => w.length >= 4);
-            const foundWord = words.find((w) => normFullPageText.includes(w));
-            if (!foundWord) return;
-          }
+          const matchIdx = normFullPageText.indexOf(normPhrase);
 
-          // Search across spans
-          let matchedSpan: HTMLSpanElement | null = null;
+          // Pass 1: Multi-span continuous range match
+          if (matchIdx !== -1) {
+            const targetStart = matchIdx;
+            const targetEnd = matchIdx + normPhrase.length;
 
-          // Pass 1: exact or normalized match inside single span
-          for (const s of spans) {
-            const spanNorm = normalizeText(s.textContent || "");
-            if (spanNorm.includes(normPhrase)) {
-              matchedSpan = s;
-              break;
-            }
-          }
+            const overlappingSpans: HTMLSpanElement[] = [];
+            spanRanges.forEach((sr) => {
+              if (Math.max(sr.start, targetStart) < Math.min(sr.end, targetEnd)) {
+                overlappingSpans.push(sr.span);
+              }
+            });
 
-          // Pass 2: token match inside single span
-          if (!matchedSpan) {
-            const firstToken = normPhrase.split(/\s+/)[0];
-            if (firstToken && firstToken.length >= 4) {
-              for (const s of spans) {
-                const spanNorm = normalizeText(s.textContent || "");
-                if (spanNorm.includes(firstToken)) {
-                  matchedSpan = s;
-                  break;
+            if (overlappingSpans.length > 0) {
+              let minLeft = Infinity;
+              let minTop = Infinity;
+              let maxRight = -Infinity;
+              let maxBottom = -Infinity;
+
+              overlappingSpans.forEach((s) => {
+                const r = s.getBoundingClientRect();
+                if (r.width > 0 && r.height > 0) {
+                  minLeft = Math.min(minLeft, r.left);
+                  minTop = Math.min(minTop, r.top);
+                  maxRight = Math.max(maxRight, r.right);
+                  maxBottom = Math.max(maxBottom, r.bottom);
                 }
+              });
+
+              if (minLeft < Infinity && maxRight > -Infinity) {
+                const relX = minLeft - containerRect.left;
+                const relY = minTop - containerRect.top;
+                const width = maxRight - minLeft;
+                const height = maxBottom - minTop;
+
+                pageMatches.push({
+                  annotation: ann,
+                  box: {
+                    x: Math.max(0, relX),
+                    y: Math.max(0, relY),
+                    width: Math.max(width, 24),
+                    height: Math.max(height, 16),
+                  },
+                });
+                return;
               }
             }
           }
 
-          if (matchedSpan && containerRect) {
-            const spanRect = matchedSpan.getBoundingClientRect();
-            const relX = spanRect.left - containerRect.left;
-            const relY = spanRect.top - containerRect.top;
-
-            pageMatches.push({
-              annotation: ann,
-              box: {
-                x: Math.max(0, relX),
-                y: Math.max(0, relY),
-                width: Math.max(spanRect.width, 30),
-                height: Math.max(spanRect.height, 16),
-              },
-            });
+          // Pass 2: Single-span exact or token match fallback
+          for (const s of spans) {
+            const sNorm = normalizeText(s.textContent || "");
+            if (sNorm.includes(normPhrase)) {
+              const spanRect = s.getBoundingClientRect();
+              if (spanRect.width > 0 && spanRect.height > 0) {
+                const relX = spanRect.left - containerRect.left;
+                const relY = spanRect.top - containerRect.top;
+                pageMatches.push({
+                  annotation: ann,
+                  box: {
+                    x: Math.max(0, relX),
+                    y: Math.max(0, relY),
+                    width: Math.max(spanRect.width, 24),
+                    height: Math.max(spanRect.height, 16),
+                  },
+                });
+                break;
+              }
+            }
           }
         });
 
@@ -467,84 +415,86 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
 
     matches.forEach(({ annotation, box }) => {
       const sentiment = annotation.sentiment || "bad";
+      // Authentic academic ink colors: Green #2E7D32, Amber #8A6D1F, Red #D32F2F
       const strokeColor =
         sentiment === "good"
-          ? "#16A34A"
+          ? "#2E7D32"
           : sentiment === "warning"
-          ? "#D97706"
-          : "#B23A2E";
+            ? "#8A6D1F"
+            : "#D32F2F";
 
-      let annType = annotation.annotationType || annotation.annotation_type || "random";
+      let annType = annotation.annotationType || annotation.annotation_type || "wavy_underline";
       if (annotation.replacementText || annotation.replacement_text) {
         annType = "strikethrough";
       }
 
       if (annType === "random") {
-        const seedStr = annotation.targetPhrase || String(box.x);
-        const hash = seedStr.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
-        annType = hash % 2 === 0 ? "circle" : "wavy_underline";
+        annType = sentiment === "good" ? "underline" : "wavy_underline";
       }
 
       const { x, y, width, height } = box;
 
       if (annType === "circle") {
+        // Tight ellipse hugging the word with minimal padding
         const oval = rc.ellipse(
           x + width / 2,
           y + height / 2,
-          Math.max(width + 12, 34),
-          Math.max(height + 8, 22),
+          Math.max(width + 6, 26),
+          Math.max(height + 4, 18),
           {
             stroke: strokeColor,
-            strokeWidth: 2.2,
-            roughness: 1.8,
-            bowing: 1.5,
+            strokeWidth: 2.0,
+            roughness: 1.3,
+            bowing: 1.1,
           }
         );
         svg.appendChild(oval);
       } else if (annType === "wavy_underline" || annType === "underline") {
-        const lineY = y + height + 2;
+        // Snug under the text baseline
+        const lineY = y + height + 1;
         if (annType === "wavy_underline") {
-          const step = 8;
+          const step = 6;
           let d = `M ${x} ${lineY}`;
           let up = true;
           for (let curX = x + step; curX <= x + width; curX += step) {
-            const curY = up ? lineY - 3 : lineY + 1;
+            const curY = up ? lineY - 2.5 : lineY + 1;
             d += ` L ${curX} ${curY}`;
             up = !up;
           }
           d += ` L ${x + width} ${lineY}`;
           const path = rc.path(d, {
             stroke: strokeColor,
-            strokeWidth: 2.0,
-            roughness: 1.3,
+            strokeWidth: 1.8,
+            roughness: 1.1,
           });
           svg.appendChild(path);
         } else {
-          const line = rc.line(x - 2, lineY, x + width + 2, lineY, {
+          const line = rc.line(x - 1, lineY, x + width + 1, lineY, {
             stroke: strokeColor,
-            strokeWidth: 2.2,
-            roughness: 1.5,
+            strokeWidth: 2.0,
+            roughness: 1.2,
           });
           svg.appendChild(line);
         }
       } else if (annType === "strikethrough") {
+        // Center strikethrough line
         const midY = y + height / 2;
-        const line = rc.line(x - 3, midY + 1, x + width + 4, midY - 1, {
+        const line = rc.line(x - 2, midY, x + width + 2, midY, {
           stroke: strokeColor,
-          strokeWidth: 2.4,
-          roughness: 1.7,
+          strokeWidth: 2.0,
+          roughness: 1.3,
         });
         svg.appendChild(line);
       } else if (annType === "checkmark") {
-        const markX = x + width + 4;
-        const markY = y + 4;
-        const l1 = rc.line(markX, markY + 8, markX + 5, markY + 13, {
+        const markX = x + width + 3;
+        const markY = y + 2;
+        const l1 = rc.line(markX, markY + 6, markX + 4, markY + 11, {
           stroke: strokeColor,
-          strokeWidth: 2.5,
+          strokeWidth: 2.2,
         });
-        const l2 = rc.line(markX + 5, markY + 13, markX + 15, markY + 2, {
+        const l2 = rc.line(markX + 4, markY + 11, markX + 12, markY + 2, {
           stroke: strokeColor,
-          strokeWidth: 2.5,
+          strokeWidth: 2.2,
         });
         svg.appendChild(l1);
         svg.appendChild(l2);
@@ -578,7 +528,7 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
         }}
       />
 
-      {/* Layer 2: Interactive Comment Callouts */}
+      {/* Layer 2: Natural Teacher Notes (Clean Margin Post-its) */}
       <div className="authentic-cv-comments-layer">
         {matches.map(({ annotation, box }, idx) => {
           const comment = annotation.comment;
@@ -586,9 +536,8 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
           if (!comment && !repl) return null;
 
           const sentiment = annotation.sentiment || "bad";
-          // Position margin note slightly above or to the right of the phrase
           const bubbleX = Math.min(box.x + box.width + 10, pageDimensions.width - 240);
-          const bubbleY = Math.max(box.y - 12, 10);
+          const bubbleY = Math.max(box.y - 10, 8);
 
           return (
             <div
@@ -600,12 +549,7 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
               }}
               title={comment || repl}
             >
-              {comment && (
-                <span>
-                  <span className="authentic-callout-dash">✍️ </span>
-                  {comment}
-                </span>
-              )}
+              {comment && <span className="authentic-callout-text">{comment}</span>}
               {repl && (
                 <span className="authentic-callout-replacement">
                   Gợi ý: "{repl}"
