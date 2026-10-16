@@ -23,7 +23,8 @@ const navItems = [
 
 const adminItems = [
   { label: "Quản lý Users", icon: FiUsers, path: ROUTES.ADMIN_USERS },
-  { label: "Quản lý Problems", icon: FiCode, path: ROUTES.ADMIN_QUESTIONS },
+  { label: "Quản lý Problems", icon: FiCode, path: ROUTES.ADMIN_PROBLEMS },
+  { label: "Ngân hàng Câu hỏi", icon: FiBook, path: ROUTES.ADMIN_QUESTIONS },
 ];
 
 const bottomItems = [

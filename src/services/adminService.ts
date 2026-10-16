@@ -3,11 +3,13 @@ import type { ApiResponse, PaginatedResponse } from "../types";
 import type {
   AdminUserResponse, AdminUserFilters, UpdateRoleRequest,
   AdminProblemResponse, AdminProblemFilters, CreateProblemRequest, UpdateProblemRequest,
+  AdminQuestionBankResponse, AdminQuestionBankFilters, CreateAdminQuestionRequest, UpdateAdminQuestionRequest,
 } from "../types/admin.types";
+import type { QuestionBankFilters } from "../types";
 
 /**
  * Admin Service
- * Calls real backend endpoints: /admin/users/** and /admin/problems/**
+ * Calls real backend endpoints: /admin/users/**, /admin/problems/**, /admin/question-bank/**
  * All endpoints require ADMIN role JWT.
  */
 const adminService = {
@@ -136,6 +138,105 @@ const adminService = {
    */
   async deleteProblem(id: number): Promise<void> {
     await apiClient.delete(`/admin/problems/${id}`);
+  },
+
+  // ══════════════════════════════════════════════════════
+  // QUESTION BANK MANAGEMENT
+  // ══════════════════════════════════════════════════════
+
+  /**
+   * GET /admin/question-bank?keyword=...&category=...&level=...&domain=...&page=0&size=10
+   * Paginated list of questions with optional filters.
+   */
+  async getQuestionBank(filters: AdminQuestionBankFilters): Promise<PaginatedResponse<AdminQuestionBankResponse>> {
+    const params: Record<string, string | number> = {
+      page: filters.page,
+      size: filters.size,
+    };
+    if (filters.keyword?.trim()) {
+      params.keyword = filters.keyword.trim();
+    }
+    if (filters.category?.trim()) {
+      params.category = filters.category.trim();
+    }
+    if (filters.level?.trim()) {
+      params.level = filters.level.trim();
+    }
+    if (filters.domain?.trim()) {
+      params.domain = filters.domain.trim();
+    }
+
+    const { data } = await apiClient.get<ApiResponse<PaginatedResponse<AdminQuestionBankResponse>>>(
+      "/admin/question-bank",
+      { params }
+    );
+    return data.result;
+  },
+
+  /**
+   * GET /admin/question-bank/:id
+   * Get single question detail.
+   */
+  async getQuestionById(id: string): Promise<AdminQuestionBankResponse> {
+    const { data } = await apiClient.get<ApiResponse<AdminQuestionBankResponse>>(
+      `/admin/question-bank/${id}`
+    );
+    return data.result;
+  },
+
+  /**
+   * POST /admin/question-bank
+   * Create a new question.
+   */
+  async createQuestion(request: CreateAdminQuestionRequest): Promise<AdminQuestionBankResponse> {
+    const { data } = await apiClient.post<ApiResponse<AdminQuestionBankResponse>>(
+      "/admin/question-bank",
+      request
+    );
+    return data.result;
+  },
+
+  /**
+   * POST /admin/question-bank/batch
+   * Batch create multiple questions.
+   */
+  async batchCreateQuestions(requests: CreateAdminQuestionRequest[]): Promise<AdminQuestionBankResponse[]> {
+    const { data } = await apiClient.post<ApiResponse<AdminQuestionBankResponse[]>>(
+      "/admin/question-bank/batch",
+      requests
+    );
+    return data.result;
+  },
+
+  /**
+   * PUT /admin/question-bank/:id
+   * Update an existing question.
+   */
+  async updateQuestion(id: string, request: UpdateAdminQuestionRequest): Promise<AdminQuestionBankResponse> {
+    const { data } = await apiClient.put<ApiResponse<AdminQuestionBankResponse>>(
+      `/admin/question-bank/${id}`,
+      request
+    );
+    return data.result;
+  },
+
+  /**
+   * DELETE /admin/question-bank/:id
+   * Delete a question.
+   */
+  async deleteQuestion(id: string): Promise<void> {
+    await apiClient.delete(`/admin/question-bank/${id}`);
+  },
+
+  /**
+   * GET /admin/question-bank/filters
+   * Get available categories, levels, domains for dropdowns.
+   */
+  async getQuestionFilters(): Promise<QuestionBankFilters> {
+    const { data } = await apiClient.get<ApiResponse<QuestionBankFilters>>(
+      "/admin/question-bank/filters"
+    );
+    return data.result;
   },
 };
 
