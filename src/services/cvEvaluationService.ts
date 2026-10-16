@@ -119,7 +119,7 @@ export interface CvEvaluationDetailResponse {
 
 export const cvEvaluationService = {
   /**
-   * Get Cloudinary presigned upload parameters from backend.
+   * Get direct upload parameters from backend.
    */
   async getPresignUpload(): Promise<CvPresignUploadResponse> {
     const res = await apiClient.get<ApiResponse<CvPresignUploadResponse>>(

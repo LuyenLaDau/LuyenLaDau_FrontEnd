@@ -33,7 +33,7 @@ export default function PerformancePage() {
          ══════════════════════════════════════ */}
       <div className="perf__header">
         <div>
-          <span className="perf__label">DOC.REF: PERF-01 // ANALYTICS_OVERVIEW</span>
+          <span className="perf__label">TỔNG QUAN HIỆU SUẤT // CHỈ SỐ RÈN LUYỆN</span>
           <h1 className="perf__title">Phân Tích Hiệu Suất</h1>
           <span className="perf__label" style={{ marginTop: "0.25rem", display: "block" }}>
             Theo dõi tiến trình và hiệu suất luyện tập qua thời gian.

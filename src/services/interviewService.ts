@@ -70,6 +70,14 @@ export const interviewService = {
     payload: StreamTurnPayload,
     callbacks: {
       onToken: (token: string) => void;
+      onAudio?: (audioChunk: {
+        sentence_id: number;
+        text?: string;
+        audio_base64: string;
+        sample_rate: number;
+        duration?: number;
+        voice?: string;
+      }) => void;
       onDone: (fullText: string) => void;
       onError: (err: any) => void;
     }
@@ -111,6 +119,8 @@ export const interviewService = {
           const data = JSON.parse(event.data);
           if (data.type === "token") {
             callbacks.onToken(data.content);
+          } else if (data.type === "audio") {
+            callbacks.onAudio?.(data);
           } else if (data.type === "done") {
             callbacks.onDone(data.full_text || "");
             isClosed = true;
@@ -263,6 +273,77 @@ export const interviewService = {
   async getPersonas(): Promise<PersonaResponse[]> {
     const res = await apiClient.get<ApiResponse<PersonaResponse[]>>("/interviews/personas");
     return res.data.result;
+  },
+
+  /**
+   * Get direct URL to preview the persona's Vietnamese TTS voice
+   */
+  getPersonaVoicePreviewUrl(personaCode: string): string {
+    const aiBase = import.meta.env.VITE_AI_URL || "http://localhost:8000";
+    return `${aiBase}/mock-interview/persona-voice-preview?persona=${encodeURIComponent(personaCode.toLowerCase())}`;
+  },
+
+  /**
+   * Stream TTS audio chunks for arbitrary text (e.g. opening question, replay) via SSE
+   */
+  async streamTts(
+    text: string,
+    persona: string,
+    onAudio: (chunk: { audio_base64: string; text: string; sentence_id: number; duration: number }) => void
+  ): Promise<() => void> {
+    const aiBase = import.meta.env.VITE_AI_URL || "http://localhost:8000";
+    const controller = new AbortController();
+
+    try {
+      const response = await fetch(`${aiBase}/mock-interview/tts-stream`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, persona }),
+        signal: controller.signal,
+      });
+
+      if (!response.body) return () => controller.abort();
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      (async () => {
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split("\n\n");
+            buffer = lines.pop() || "";
+
+            for (const line of lines) {
+              const trimmed = line.trim();
+              if (trimmed.startsWith("data: ")) {
+                const dataStr = trimmed.slice(6).trim();
+                if (dataStr === "[DONE]") break;
+                try {
+                  const chunk = JSON.parse(dataStr);
+                  onAudio(chunk);
+                } catch (e) {
+                  console.warn("[TTS Stream Parse Error]", e);
+                }
+              }
+            }
+          }
+        } catch (readErr: any) {
+          if (readErr.name !== "AbortError") {
+            console.warn("[TTS Stream Read Error]", readErr);
+          }
+        }
+      })();
+    } catch (err: any) {
+      if (err.name !== "AbortError") {
+        console.warn("[TTS Stream Fetch Error]", err);
+      }
+    }
+
+    return () => controller.abort();
   },
 };
 

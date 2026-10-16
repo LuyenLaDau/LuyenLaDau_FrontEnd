@@ -20,7 +20,7 @@ if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
 const FIXED_SCALE = 1.25;
 
 export interface AuthenticCvDocumentViewerProps {
-  /** Hosted URL from Cloudinary */
+  /** Hosted document URL */
   fileUrl?: string;
   /** File name for display / downloading */
   fileName?: string;
@@ -66,8 +66,8 @@ export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps>
 }) => {
   const [activeUrl, setActiveUrl] = useState<string | undefined>(() => {
     if (!fileUrl) return undefined;
-    // Ensure https protocol for Cloudinary CDN to prevent mixed-content & CORS issues
-    return fileUrl.replace(/^http:\/\/res\.cloudinary\.com/, "https://res.cloudinary.com");
+    // Ensure https protocol to prevent mixed-content & CORS issues
+    return fileUrl.replace(/^http:\/\//i, "https://");
   });
   const [numPages, setNumPages] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -76,7 +76,7 @@ export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps>
   // Sync prop changes
   useEffect(() => {
     if (fileUrl) {
-      const secure = fileUrl.replace(/^http:\/\/res\.cloudinary\.com/, "https://res.cloudinary.com");
+      const secure = fileUrl.replace(/^http:\/\//i, "https://");
       setActiveUrl(secure);
     }
   }, [fileUrl]);
@@ -113,7 +113,7 @@ export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps>
         console.error("PDF load error:", err);
         if (!isCancelled) {
           setLoadError(
-            "Không thể kết nối trực tiếp đến file CV trên đám mây. Vui lòng kiểm tra kết nối mạng hoặc thử tải lại."
+            "Không thể tải tài liệu CV. Vui lòng kiểm tra kết nối mạng hoặc thử tải lại."
           );
           setIsLoading(false);
         }
@@ -191,7 +191,7 @@ export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps>
           <div className="authentic-cv-loading">
             <FiRefreshCw className="animate-spin authentic-cv-loading__spinner" size={28} />
             <p className="authentic-cv-loading__text">
-              Đang tải tài liệu CV từ đám mây Cloudinary...
+              Đang tải tài liệu CV...
             </p>
           </div>
         )}
@@ -423,7 +423,7 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
             ? "#8A6D1F"
             : "#D32F2F";
 
-      let annType = annotation.annotationType || annotation.annotation_type || "wavy_underline";
+      let annType: string = annotation.annotationType || annotation.annotation_type || "wavy_underline";
       if (annotation.replacementText || annotation.replacement_text) {
         annType = "strikethrough";
       }

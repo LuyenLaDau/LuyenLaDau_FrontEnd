@@ -10,6 +10,7 @@ import {
   FiMessageSquare,
   FiTarget,
   FiZap,
+  FiVolume2,
 } from "react-icons/fi";
 
 /**
@@ -20,7 +21,60 @@ import {
 export default function PersonaSelectionPage() {
   const [personaList, setPersonaList] = useState<PersonaResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [playingPersonaCode, setPlayingPersonaCode] = useState<string | null>(null);
+  const audioPreviewRef = useRef<HTMLAudioElement | null>(null);
   const hasLoadedRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (audioPreviewRef.current) {
+        audioPreviewRef.current.pause();
+        audioPreviewRef.current = null;
+      }
+    };
+  }, []);
+
+  const handleToggleVoicePreview = (e: React.MouseEvent, personaCode: string) => {
+    e.stopPropagation();
+
+    if (playingPersonaCode === personaCode) {
+      if (audioPreviewRef.current) {
+        audioPreviewRef.current.pause();
+        audioPreviewRef.current.currentTime = 0;
+        audioPreviewRef.current = null;
+      }
+      setPlayingPersonaCode(null);
+      return;
+    }
+
+    if (audioPreviewRef.current) {
+      audioPreviewRef.current.pause();
+      audioPreviewRef.current.currentTime = 0;
+      audioPreviewRef.current = null;
+    }
+
+    const previewUrl = interviewService.getPersonaVoicePreviewUrl(personaCode);
+    const audio = new Audio(previewUrl);
+    audioPreviewRef.current = audio;
+    setPlayingPersonaCode(personaCode);
+
+    audio.onended = () => {
+      setPlayingPersonaCode(null);
+      audioPreviewRef.current = null;
+    };
+
+    audio.onerror = () => {
+      console.warn("Could not play voice preview for", personaCode);
+      setPlayingPersonaCode(null);
+      audioPreviewRef.current = null;
+    };
+
+    audio.play().catch((err) => {
+      console.warn("Voice preview audio play error:", err);
+      setPlayingPersonaCode(null);
+      audioPreviewRef.current = null;
+    });
+  };
 
   useEffect(() => {
     if (hasLoadedRef.current) return;
@@ -48,7 +102,7 @@ export default function PersonaSelectionPage() {
          ══════════════════════════════════════ */}
       <div className="iv__header">
         <div>
-          <span className="iv__label">DOC.REF: IV-SEL-01 // PERSONA_SELECTION</span>
+          <span className="iv__label">DANH MỤC PHỎNG VẤN VIÊN // TIÊU CHUẨN ĐÁNH GIÁ</span>
           <h1 className="iv__title">Chọn Người Phỏng Vấn</h1>
           <span className="iv__label" style={{ marginTop: "0.25rem", display: "block" }}>
             Chọn một AI persona để bắt đầu phiên mock interview.
@@ -137,9 +191,27 @@ export default function PersonaSelectionPage() {
               </div>
             </div>
 
-            {/* CTA */}
+            {/* CTA & Voice Preview */}
             <div className="iv__card-footer">
-              <div className="iv__card-stats" />
+              <button
+                type="button"
+                onClick={(e) => handleToggleVoicePreview(e, persona.code)}
+                className={`iv__card-voice-btn ${
+                  playingPersonaCode === persona.code ? "iv__card-voice-btn--active" : ""
+                }`}
+                title={
+                  playingPersonaCode === persona.code
+                    ? "Dừng nghe thử giọng"
+                    : "Nghe thử giọng đọc Interviewer"
+                }
+              >
+                <FiVolume2
+                  size={13}
+                  className={playingPersonaCode === persona.code ? "animate-bounce" : ""}
+                />
+                <span>{playingPersonaCode === persona.code ? "ĐANG PHÁT" : "THỬ GIỌNG"}</span>
+              </button>
+
               <Link
                 to={`/interviews/session?persona=${persona.code}`}
                 className="iv__card-cta"

@@ -34,7 +34,7 @@ export default function IntegrityAuditCard({
         <div className="proctor-audit-card__tag-left">
           <FiShield className="proctor-audit-card__icon" size={18} />
           <span className="proctor-audit-card__ref-text">
-            [ DOC.REF: AUDIT-INTEGRITY // BIÊN BẢN TÁC PHONG & TRUNG THỰC ]
+            [ BIÊN BẢN TÁC PHONG & TRUNG THỰC ]
           </span>
         </div>
         <span className={`proctor-audit-card__badge ${conductBadgeClass}`}>

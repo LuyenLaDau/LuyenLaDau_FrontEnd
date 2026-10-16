@@ -18,6 +18,7 @@ import {
   FiLoader,
   FiAlertCircle,
   FiShield,
+  FiVolume2,
 } from "react-icons/fi";
 
 
@@ -51,11 +52,63 @@ export default function MockInterviewSetupPage() {
   const [personasLoading, setPersonasLoading] = useState(true);
   const hasLoadedPersonasRef = useRef(false);
 
-  //  ALL HARDED CODE
   const [selectedPersonaId, setSelectedPersonaId] = useState<string>("STRICT_TECH_LEAD");
   const [detailPersona, setDetailPersona] = useState<PersonaResponse | null>(null);
+  const [playingPersonaCode, setPlayingPersonaCode] = useState<string | null>(null);
+  const audioPreviewRef = useRef<HTMLAudioElement | null>(null);
   const [targetRole, setTargetRole] = useState("Software Engineer");
   const [experienceLevel, setExperienceLevel] = useState("Fresher");
+
+  useEffect(() => {
+    return () => {
+      if (audioPreviewRef.current) {
+        audioPreviewRef.current.pause();
+        audioPreviewRef.current = null;
+      }
+    };
+  }, []);
+
+  const handleToggleVoicePreview = (e: React.MouseEvent, personaCode: string) => {
+    e.stopPropagation();
+
+    if (playingPersonaCode === personaCode) {
+      if (audioPreviewRef.current) {
+        audioPreviewRef.current.pause();
+        audioPreviewRef.current.currentTime = 0;
+        audioPreviewRef.current = null;
+      }
+      setPlayingPersonaCode(null);
+      return;
+    }
+
+    if (audioPreviewRef.current) {
+      audioPreviewRef.current.pause();
+      audioPreviewRef.current.currentTime = 0;
+      audioPreviewRef.current = null;
+    }
+
+    const previewUrl = interviewService.getPersonaVoicePreviewUrl(personaCode);
+    const audio = new Audio(previewUrl);
+    audioPreviewRef.current = audio;
+    setPlayingPersonaCode(personaCode);
+
+    audio.onended = () => {
+      setPlayingPersonaCode(null);
+      audioPreviewRef.current = null;
+    };
+
+    audio.onerror = () => {
+      console.warn("Could not play voice preview for", personaCode);
+      setPlayingPersonaCode(null);
+      audioPreviewRef.current = null;
+    };
+
+    audio.play().catch((err) => {
+      console.warn("Voice preview audio play error:", err);
+      setPlayingPersonaCode(null);
+      audioPreviewRef.current = null;
+    });
+  };
 
   useEffect(() => {
     if (hasLoadedPersonasRef.current) return;
@@ -146,7 +199,7 @@ export default function MockInterviewSetupPage() {
         setCvParseStatus("success");
       } else {
         setCvParseStatus("error");
-        setFileError(res.message || "Không thể phân tích nội dung file CV qua AI service");
+        setFileError(res.message || "Không thể phân tích nội dung file CV. Vui lòng thử lại.");
       }
     } catch (err: any) {
       console.warn("CV parsing error:", err);
@@ -276,7 +329,7 @@ export default function MockInterviewSetupPage() {
       {/* Header */}
       <div className="mis-setup__header">
         <div>
-          <span className="mis-setup__ref">DOC.REF: MOCK-SETUP-01 // 3-STEP_FLOW</span>
+          <span className="mis-setup__ref">THIẾT LẬP PHỎNG VẤN // QUY TRÌNH 3 BƯỚC</span>
           <h1 className="mis-setup__title">Phòng Thiết Lập Mock Interview</h1>
         </div>
       </div>
@@ -517,19 +570,41 @@ export default function MockInterviewSetupPage() {
                         className={`mis-persona-card--minimal ${isSelected ? "mis-persona-card--minimal-selected" : ""
                           }`}
                       >
-                        {/* Top bar with Info icon and optional Recommended label */}
+                        {/* Top bar with Info icon, Voice preview icon, and optional Recommended label */}
                         <div className="mis-persona-card__minimal-top">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setDetailPersona(persona);
-                            }}
-                            className="mis-persona-card__minimal-info-btn"
-                            title="Xem chi tiết system prompt & mô tả"
-                          >
-                            <FiInfo size={14} />
-                          </button>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDetailPersona(persona);
+                              }}
+                              className="mis-persona-card__minimal-info-btn"
+                              title="Xem thông tin chi tiết interviewer"
+                            >
+                              <FiInfo size={14} />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => handleToggleVoicePreview(e, persona.code)}
+                              className={`mis-persona-card__minimal-voice-btn ${
+                                playingPersonaCode === persona.code
+                                  ? "mis-persona-card__minimal-voice-btn--active"
+                                  : ""
+                              }`}
+                              title={
+                                playingPersonaCode === persona.code
+                                  ? "Dừng nghe thử giọng"
+                                  : "Nghe thử giọng đọc của Interviewer"
+                              }
+                            >
+                              <FiVolume2
+                                size={14}
+                                className={playingPersonaCode === persona.code ? "animate-bounce" : ""}
+                              />
+                            </button>
+                          </div>
 
                           {isRecommended && (
                             <span className="mis-persona-card__minimal-recommended">
@@ -924,6 +999,23 @@ export default function MockInterviewSetupPage() {
             </div>
 
             <div className="mis-persona-modal__footer">
+              <button
+                type="button"
+                onClick={(e) => handleToggleVoicePreview(e, detailPersona.code)}
+                className={`mis-persona-modal__voice-btn ${
+                  playingPersonaCode === detailPersona.code
+                    ? "mis-persona-modal__voice-btn--active"
+                    : ""
+                }`}
+                title="Nghe thử giọng đọc phỏng vấn viên"
+              >
+                <FiVolume2
+                  size={14}
+                  className={playingPersonaCode === detailPersona.code ? "animate-bounce" : ""}
+                />
+                <span>{playingPersonaCode === detailPersona.code ? "Đang phát..." : "Nghe Thử Giọng"}</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setDetailPersona(null)}

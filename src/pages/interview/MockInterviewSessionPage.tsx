@@ -11,7 +11,10 @@ import {
   FiLoader,
   FiAlertCircle,
   FiStopCircle,
+  FiVolume2,
+  FiVolumeX,
 } from "react-icons/fi";
+import { WebAudioQueueManager } from "../../utils/audioQueue";
 
 interface MessageItem {
   id: string | number;
@@ -68,6 +71,99 @@ export default function MockInterviewSessionPage() {
   const [isFinishing, setIsFinishing] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const abortStreamRef = useRef<(() => void) | null>(null);
+  const audioQueueRef = useRef<WebAudioQueueManager | null>(null);
+  const activeTtsAbortRef = useRef<(() => void) | null>(null);
+  const hasSpokenOpeningRef = useRef(false);
+  const [isTtsMuted, setIsTtsMuted] = useState(false);
+  const [isTtsSpeaking, setIsTtsSpeaking] = useState(false);
+
+  // Initialize WebAudioQueueManager on mount & listen for first user interaction to resume audio
+  useEffect(() => {
+    const queue = new WebAudioQueueManager({
+      onPlaybackStateChange: (playing) => setIsTtsSpeaking(playing),
+    });
+    audioQueueRef.current = queue;
+
+    const handleFirstUserInteraction = () => {
+      queue.resume();
+    };
+    window.addEventListener("pointerdown", handleFirstUserInteraction, { once: true });
+    window.addEventListener("keydown", handleFirstUserInteraction, { once: true });
+
+    return () => {
+      window.removeEventListener("pointerdown", handleFirstUserInteraction);
+      window.removeEventListener("keydown", handleFirstUserInteraction);
+      if (activeTtsAbortRef.current) {
+        activeTtsAbortRef.current();
+        activeTtsAbortRef.current = null;
+      }
+      queue.close();
+    };
+  }, []);
+
+  const toggleTtsMute = () => {
+    setIsTtsMuted((prev) => {
+      const nextVal = !prev;
+      audioQueueRef.current?.setMuted(nextVal);
+      if (nextVal) {
+        if (activeTtsAbortRef.current) {
+          activeTtsAbortRef.current();
+          activeTtsAbortRef.current = null;
+        }
+        audioQueueRef.current?.stopAll();
+      }
+      return nextVal;
+    });
+  };
+
+  /**
+   * Synthesizes and plays speech for a given text snippet via streamed TTS
+   */
+  const speakText = async (text: string, personaKey?: string) => {
+    if (isTtsMuted) return;
+    const cleanText = text.trim();
+    if (!cleanText) return;
+
+    if (activeTtsAbortRef.current) {
+      activeTtsAbortRef.current();
+      activeTtsAbortRef.current = null;
+    }
+    audioQueueRef.current?.stopAll();
+
+    const pCode = (personaKey || personaCode || "strict_tech_lead").toLowerCase();
+    await audioQueueRef.current?.resume();
+
+    const cancel = await interviewService.streamTts(
+      cleanText,
+      pCode,
+      (chunk) => {
+        if (!isTtsMuted) {
+          audioQueueRef.current?.enqueueBase64Audio(chunk.audio_base64, chunk.text);
+        }
+      }
+    );
+    activeTtsAbortRef.current = cancel;
+  };
+
+  /**
+   * Automatically speaks the initial greeting & question once upon session load
+   */
+  const speakOpeningQuestion = (openingText: string, personaKey?: string) => {
+    if (hasSpokenOpeningRef.current) return;
+    hasSpokenOpeningRef.current = true;
+    speakText(openingText, personaKey);
+  };
+
+  /**
+   * Replays any past interviewer question when candidate clicks "Nghe lại"
+   */
+  const handleReplayMessage = (text: string) => {
+    if (isTtsMuted) {
+      setIsTtsMuted(false);
+      audioQueueRef.current?.setMuted(false);
+    }
+    speakText(text, personaCode);
+  };
 
   // End of Interview state
   const [hasAskedLastQuestion, setHasAskedLastQuestion] = useState(false);
@@ -167,6 +263,12 @@ export default function MockInterviewSessionPage() {
             text: m.content,
           }));
           setMessages(mapped);
+
+          // Synthesize speech for opening interviewer question
+          const firstInterviewerMsg = mapped.find((m) => m.sender === "interviewer");
+          if (firstInterviewerMsg && mapped.length === 1) {
+            speakOpeningQuestion(firstInterviewerMsg.text, sessionDetail.personaCode || payload.personaCode);
+          }
         }
 
         setIsInitializing(false);
@@ -205,19 +307,30 @@ export default function MockInterviewSessionPage() {
           text: m.content,
         }));
         setMessages(mapped);
+
+        // Synthesize speech for opening question if this is a fresh start
+        const firstInterviewerMsg = mapped.find((m) => m.sender === "interviewer");
+        if (firstInterviewerMsg && mapped.length === 1) {
+          speakOpeningQuestion(
+            firstInterviewerMsg.text,
+            setupData.personaCode || setupData.sessionDetail?.personaCode || personaCode
+          );
+        }
         return;
       }
 
       if (!sessionId) {
         // Fallback sample messages if accessed directly without session ID
-        setMessages([
+        const initialFallback: MessageItem[] = [
           {
             id: "m1",
             sender: "interviewer",
             time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
             text: "Chào bạn! Chào mừng bạn đến với buổi phỏng vấn giả định. Bạn hãy giới thiệu bản thân?",
           },
-        ]);
+        ];
+        setMessages(initialFallback);
+        speakOpeningQuestion(initialFallback[0].text, personaCode);
         return;
       }
 
@@ -248,6 +361,12 @@ export default function MockInterviewSessionPage() {
             text: m.content,
           }));
           setMessages(mapped);
+
+          // If interview is just starting (only 1 opening question)
+          const firstInterviewerMsg = mapped.find((m) => m.sender === "interviewer");
+          if (firstInterviewerMsg && mapped.length === 1) {
+            speakOpeningQuestion(firstInterviewerMsg.text, detail.personaCode || personaCode);
+          }
         }
       } catch (err: any) {
         console.error("Failed to load session detail:", err);
@@ -332,6 +451,12 @@ export default function MockInterviewSessionPage() {
     }
 
     hasTriggered3MinAutoRef.current = true;
+
+    if (activeTtsAbortRef.current) {
+      activeTtsAbortRef.current();
+      activeTtsAbortRef.current = null;
+    }
+    audioQueueRef.current?.stopAll();
 
     const candidateDraft = inputResponseRef.current.trim();
     setInputResponse("");
@@ -449,6 +574,11 @@ export default function MockInterviewSessionPage() {
               )
             );
           },
+          onAudio: (chunk) => {
+            if (!isTtsMuted) {
+              audioQueueRef.current?.enqueueBase64Audio(chunk.audio_base64, chunk.text);
+            }
+          },
           onDone: async (fullText: string) => {
             const finalText = fullText || accumulatedText;
             setMessages((prev) =>
@@ -483,7 +613,10 @@ export default function MockInterviewSessionPage() {
           },
         }
       );
-      abortStreamRef.current = cancelWs;
+      abortStreamRef.current = () => {
+        cancelWs();
+        audioQueueRef.current?.stopAll();
+      };
     } catch (wsErr) {
       console.warn("[WS Init failed on auto final question, falling back to REST]", wsErr);
       executeRestFallback();
@@ -530,6 +663,13 @@ export default function MockInterviewSessionPage() {
     const userText = inputResponse.trim();
     setInputResponse("");
     setErrorMessage("");
+
+    // Barge-in: stop any playing AI audio immediately upon candidate response
+    if (activeTtsAbortRef.current) {
+      activeTtsAbortRef.current();
+      activeTtsAbortRef.current = null;
+    }
+    audioQueueRef.current?.stopAll();
 
     // Determine interview turn phase
     let turnPhase: "normal" | "last_question" | "wrap_up" = "normal";
@@ -662,6 +802,11 @@ export default function MockInterviewSessionPage() {
               )
             );
           },
+          onAudio: (chunk) => {
+            if (!isTtsMuted) {
+              audioQueueRef.current?.enqueueBase64Audio(chunk.audio_base64, chunk.text);
+            }
+          },
           onDone: async (fullText: string) => {
             const finalText = fullText || accumulatedText;
             setMessages((prev) =>
@@ -704,7 +849,10 @@ export default function MockInterviewSessionPage() {
         }
       );
 
-      abortStreamRef.current = cancelWs;
+      abortStreamRef.current = () => {
+        cancelWs();
+        audioQueueRef.current?.stopAll();
+      };
     } catch (wsInitErr) {
       console.warn("[WS Init failed, falling back to REST]", wsInitErr);
       await executeRestFallback();
@@ -718,6 +866,11 @@ export default function MockInterviewSessionPage() {
       abortStreamRef.current();
       abortStreamRef.current = null;
     }
+    if (activeTtsAbortRef.current) {
+      activeTtsAbortRef.current();
+      activeTtsAbortRef.current = null;
+    }
+    audioQueueRef.current?.stopAll();
     setIsStreaming(false);
     setIsSubmitting(false);
     setMessages((prev) =>
@@ -727,6 +880,12 @@ export default function MockInterviewSessionPage() {
 
   // 3. Finish Session & Finalize Feedback - Direct fast routing to evaluation page with skeleton loading
   const handleFinishInterview = async () => {
+    setIsFinishing(true);
+    if (activeTtsAbortRef.current) {
+      activeTtsAbortRef.current();
+      activeTtsAbortRef.current = null;
+    }
+    audioQueueRef.current?.stopAll();
     const activeId = currentSessionId || sessionId;
 
     let auditReport = null;
@@ -757,6 +916,7 @@ export default function MockInterviewSessionPage() {
   };
 
   const handleExitToNewSession = () => {
+    audioQueueRef.current?.stopAll();
     clearSessionStorage();
     navigate("/interviews");
   };
@@ -866,6 +1026,31 @@ export default function MockInterviewSessionPage() {
 
               {/* Action Buttons */}
               <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={toggleTtsMute}
+                  title={isTtsMuted ? "Bật giọng đọc AI" : "Tắt giọng đọc AI"}
+                  className={`live-session__tts-toggle ${
+                    isTtsMuted
+                      ? "live-session__tts-toggle--muted"
+                      : isTtsSpeaking
+                      ? "live-session__tts-toggle--speaking"
+                      : ""
+                  }`}
+                >
+                  {isTtsMuted ? (
+                    <>
+                      <FiVolumeX size={13} />
+                      <span className="hidden sm:inline">VOICE: OFF</span>
+                    </>
+                  ) : (
+                    <>
+                      <FiVolume2 size={13} className={isTtsSpeaking ? "animate-bounce" : ""} />
+                      <span className="hidden sm:inline">{isTtsSpeaking ? "AI ĐANG NÓI..." : "VOICE: ON"}</span>
+                    </>
+                  )}
+                </button>
+
                 <button
                   type="button"
                   onClick={() => setShowExitModal(true)}
@@ -1040,6 +1225,18 @@ export default function MockInterviewSessionPage() {
                           <span>Dừng nói</span>
                         </button>
                       )}
+
+                      {msg.sender === "interviewer" && !msg.isStreaming && msg.text && (
+                        <button
+                          type="button"
+                          onClick={() => handleReplayMessage(msg.text)}
+                          className="live-session__replay-btn"
+                          title="Nghe lại lời thoại của AI"
+                        >
+                          <FiVolume2 size={13} />
+                          <span>Nghe lại</span>
+                        </button>
+                      )}
                     </div>
 
                     {msg.isStreaming && !msg.text ? (
@@ -1138,7 +1335,16 @@ export default function MockInterviewSessionPage() {
                   }
                   value={inputResponse}
                   disabled={isInitializing || isSubmitting || isFinishing || isInterviewCompleted || isTimeUp}
-                  onChange={(e) => setInputResponse(e.target.value)}
+                  onChange={(e) => {
+                    setInputResponse(e.target.value);
+                    if (e.target.value.length > 5 && isTtsSpeaking) {
+                      if (activeTtsAbortRef.current) {
+                        activeTtsAbortRef.current();
+                        activeTtsAbortRef.current = null;
+                      }
+                      audioQueueRef.current?.stopAll();
+                    }
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
@@ -1150,7 +1356,17 @@ export default function MockInterviewSessionPage() {
                   <div className="live-session__toolbar-left">
                     <button
                       type="button"
-                      onClick={() => setIsMicActive(!isMicActive)}
+                      onClick={() => {
+                        const nextMic = !isMicActive;
+                        setIsMicActive(nextMic);
+                        if (nextMic) {
+                          if (activeTtsAbortRef.current) {
+                            activeTtsAbortRef.current();
+                            activeTtsAbortRef.current = null;
+                          }
+                          audioQueueRef.current?.stopAll();
+                        }
+                      }}
                       disabled={isInitializing || isSubmitting || isFinishing || isInterviewCompleted || isTimeUp}
                       className={`live-session__mic-btn ${isMicActive ? "live-session__mic-btn--active" : ""}`}
                       title={isMicActive ? "Tắt micro" : "Bật micro (Voice input)"}

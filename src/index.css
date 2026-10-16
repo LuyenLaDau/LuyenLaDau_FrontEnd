@@ -1339,6 +1339,35 @@ body {
   gap: 0.2rem;
 }
 
+.iv__card-voice-btn {
+  font-family: var(--font-label);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.4rem 0.75rem;
+  background-color: transparent;
+  color: #1C1C1C;
+  border: 1px solid #1C1C1C;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  transition: all 0.15s ease;
+}
+
+.iv__card-voice-btn:hover {
+  background-color: #EAD59E;
+  color: #1C1C1C;
+}
+
+.iv__card-voice-btn--active {
+  background-color: #8A6D1F !important;
+  color: #F7F4EC !important;
+  border-color: #1C1C1C !important;
+  animation: pulse 1.2s infinite;
+}
+
 .iv__card-cta {
   display: inline-flex;
   align-items: center;
@@ -5360,24 +5389,6 @@ body {
   align-items: center;
 }
 
-.rubrics-section__sub {
-  font-family: var(--font-body);
-  font-size: 0.8125rem;
-  color: var(--color-neutral-400);
-  margin-top: 0.125rem;
-}
-
-.rubrics-section__tag {
-  font-family: var(--font-label);
-  font-size: 0.6875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  background-color: #F7F4EC;
-  color: #8A6D1F;
-  padding: 0.35rem 0.75rem;
-  font-weight: 700;
-  border: 1px solid #1C1C1C;
-}
 
 .rubrics-scanner-actions {
   display: flex;
@@ -9242,6 +9253,61 @@ body {
   color: #1C1C1C;
 }
 
+.mis-persona-card__minimal-voice-btn {
+  background: none;
+  border: 1px solid transparent;
+  color: #787776;
+  padding: 0.15rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+  transition: all 0.15s ease;
+}
+
+.mis-persona-card__minimal-voice-btn:hover {
+  color: #8A6D1F;
+  border-color: rgba(138, 109, 31, 0.4);
+  background-color: rgba(138, 109, 31, 0.08);
+}
+
+.mis-persona-card__minimal-voice-btn--active {
+  color: #F7F4EC !important;
+  background-color: #8A6D1F !important;
+  border-color: #1C1C1C !important;
+  animation: pulse 1.2s infinite;
+}
+
+/* Modal Voice Preview Button */
+.mis-persona-modal__voice-btn {
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 0.5rem 1rem;
+  background-color: transparent;
+  color: #1C1C1C;
+  border: 1.5px solid #1C1C1C;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: all 0.15s ease;
+}
+
+.mis-persona-modal__voice-btn:hover {
+  background-color: #EAD59E;
+  color: #1C1C1C;
+}
+
+.mis-persona-modal__voice-btn--active {
+  background-color: #8A6D1F !important;
+  color: #F7F4EC !important;
+  border-color: #1C1C1C !important;
+  animation: pulse 1.2s infinite;
+}
+
 .mis-persona-card__minimal-recommended {
   font-family: var(--font-label);
   font-size: 0.6875rem;
@@ -10849,6 +10915,48 @@ body {
   animation: pulse 1.2s infinite;
 }
 
+/* TTS Voice Toggle in Header */
+.live-session__tts-toggle {
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 0.45rem 0.85rem;
+  background-color: transparent;
+  color: #1C1C1C;
+  border: 1.5px solid #1C1C1C;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: all 0.15s ease;
+}
+
+.live-session__tts-toggle:hover {
+  background-color: #EAD59E;
+  color: #1C1C1C;
+}
+
+.live-session__tts-toggle--speaking {
+  background-color: #8A6D1F !important;
+  color: #F7F4EC !important;
+  border-color: #1C1C1C !important;
+  animation: pulse 1.2s infinite;
+  box-shadow: 2px 2px 0px #1C1C1C;
+}
+
+.live-session__tts-toggle--muted {
+  opacity: 0.6;
+  color: #787776;
+  border-color: #BFBEBE;
+}
+
+.live-session__tts-toggle--muted:hover {
+  opacity: 1;
+  background-color: #E0DFDF;
+  color: #1C1C1C;
+}
+
 /* Countdown Badge */
 .live-session__countdown-badge {
   display: inline-flex;
@@ -11212,6 +11320,37 @@ body {
 .live-session__stop-btn:active {
   transform: translate(1px, 1px);
   box-shadow: 1px 1px 0px #BA1A1A;
+}
+
+.live-session__replay-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  background-color: #FFFFFF;
+  border: 1px solid #1C1C1C;
+  box-shadow: 2px 2px 0px #1C1C1C;
+  font-family: var(--font-label);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #1C1C1C;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.live-session__replay-btn:hover {
+  background-color: #EAD59E;
+  border-color: #8A6D1F;
+  color: #1C1C1C;
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0px #8A6D1F;
+}
+
+.live-session__replay-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px #8A6D1F;
 }
 
 .live-session__input-area {

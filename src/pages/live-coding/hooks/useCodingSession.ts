@@ -181,8 +181,10 @@ export default function useCodingSession() {
 
       setConsoleOutput(formatRunOutput(result));
     } catch (err: any) {
-      const msg = err.response?.data?.message || err.message || "Execution failed";
-      setConsoleOutput(`[ERROR] ${msg}`);
+      const rawMsg = err.response?.data?.message || err.message;
+      const isClean = typeof rawMsg === "string" && !rawMsg.includes("http") && !rawMsg.includes("Exception") && !rawMsg.includes("{");
+      const msg = isClean ? rawMsg : "Không thể thực thi mã nguồn. Vui lòng kiểm tra lại.";
+      setConsoleOutput(`[THÔNG BÁO] ${msg}`);
     } finally {
       setIsRunning(false);
     }
@@ -222,8 +224,10 @@ export default function useCodingSession() {
       // Trigger submission history refresh
       setSubmissionRefreshKey((k) => k + 1);
     } catch (err: any) {
-      const msg = err.response?.data?.message || err.message || "Submission failed";
-      setConsoleOutput(`[ERROR] ${msg}`);
+      const rawMsg = err.response?.data?.message || err.message;
+      const isClean = typeof rawMsg === "string" && !rawMsg.includes("http") && !rawMsg.includes("Exception") && !rawMsg.includes("{");
+      const msg = isClean ? rawMsg : "Nộp bài thất bại. Vui lòng thử lại.";
+      setConsoleOutput(`[THÔNG BÁO] ${msg}`);
     } finally {
       setIsSubmitting(false);
     }
