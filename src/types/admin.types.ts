@@ -109,3 +109,48 @@ export interface AdminProblemFilters {
   page: number;
   size: number;
 }
+
+// ── Question Bank Management ─────────────────────────────
+
+export interface AdminQuestionBankResponse {
+  id: string;
+  category: string;
+  domain?: string;
+  targetRoles: string[];
+  level: string;
+  skills: string[];
+  question: string;
+  answer: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminQuestionBankFilters {
+  keyword?: string;
+  category?: string;
+  level?: string;
+  domain?: string;
+  page: number;
+  size: number;
+}
+
+export interface CreateAdminQuestionRequest {
+  category: string;
+  domain?: string;
+  level: string;
+  question: string;
+  answer: string;
+  targetRoles?: string[];
+  skills?: string[];
+}
+
+export interface UpdateAdminQuestionRequest {
+  category?: string;
+  domain?: string;
+  level?: string;
+  question?: string;
+  answer?: string;
+  targetRoles?: string[];
+  skills?: string[];
+}
+

@@ -23,6 +23,7 @@ import {
   LiveCodingResultPage,
   AdminUserManagementPage,
   AdminProblemManagementPage,
+  AdminQuestionBankManagementPage,
 } from "../pages";
 
 const router = createBrowserRouter([
@@ -95,7 +96,8 @@ const router = createBrowserRouter([
             element: <MainLayout />,
             children: [
               { path: ROUTES.ADMIN_USERS, element: <AdminUserManagementPage /> },
-              { path: ROUTES.ADMIN_QUESTIONS, element: <AdminProblemManagementPage /> },
+              { path: ROUTES.ADMIN_PROBLEMS, element: <AdminProblemManagementPage /> },
+              { path: ROUTES.ADMIN_QUESTIONS, element: <AdminQuestionBankManagementPage /> },
             ],
           },
         ],

@@ -13,3 +13,7 @@ export type {
   AdminProblemFilters, AdminProblemExampleItem, AdminProblemLanguageItem,
   AdminProblemTestCaseItem,
 } from "./admin.types";
+export type {
+  QuestionBankItem, QuestionBankFilters, QuestionBankPageResponse,
+  CreateQuestionBankRequest, UpdateQuestionBankRequest,
+} from "./questionBank.types";

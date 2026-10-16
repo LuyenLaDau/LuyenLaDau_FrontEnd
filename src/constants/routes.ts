@@ -29,5 +29,6 @@ export const ROUTES = {
   ADMIN: "/admin",
   ADMIN_EXAMS: "/admin/exams",
   ADMIN_USERS: "/admin/users",
+  ADMIN_PROBLEMS: "/admin/problems",
   ADMIN_QUESTIONS: "/admin/questions",
 } as const;
