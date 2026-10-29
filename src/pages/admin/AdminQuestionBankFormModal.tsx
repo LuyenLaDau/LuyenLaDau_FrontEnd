@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { getApiErrorMessage } from "../../utils/apiError";
 import { FiX, FiSave, FiAlertCircle } from "react-icons/fi";
 import type {
   AdminQuestionBankResponse,
@@ -30,38 +31,18 @@ export default function AdminQuestionBankFormModal({
   const isEdit = !!question;
 
   // Form state
-  const [questionText, setQuestionText] = useState("");
-  const [answerText, setAnswerText] = useState("");
-  const [category, setCategory] = useState("");
-  const [level, setLevel] = useState("Junior");
-  const [domain, setDomain] = useState("");
-  const [targetRolesInput, setTargetRolesInput] = useState("");
-  const [skillsInput, setSkillsInput] = useState("");
+  const [questionText, setQuestionText] = useState(() => question?.question || "");
+  const [answerText, setAnswerText] = useState(() => question?.answer || "");
+  const [category, setCategory] = useState(() => question?.category || categories[0] || "General Tech");
+  const [level, setLevel] = useState(() => question?.level || "Junior");
+  const [domain, setDomain] = useState(() => question ? question.domain || "" : domains[0] || "");
+  const [targetRolesInput, setTargetRolesInput] = useState(() => question?.targetRoles?.join("\n") || "");
+  const [skillsInput, setSkillsInput] = useState(() => question?.skills?.join("\n") || "");
   const [validationError, setValidationError] = useState<string | null>(null);
-
-  // Pre-fill on edit
-  useEffect(() => {
-    if (question) {
-      setQuestionText(question.question || "");
-      setAnswerText(question.answer || "");
-      setCategory(question.category || "");
-      setLevel(question.level || "Junior");
-      setDomain(question.domain || "");
-      setTargetRolesInput(question.targetRoles ? question.targetRoles.join(", ") : "");
-      setSkillsInput(question.skills ? question.skills.join(", ") : "");
-    } else {
-      setQuestionText("");
-      setAnswerText("");
-      setCategory(categories[0] || "General Tech");
-      setLevel("Junior");
-      setDomain(domains[0] || "");
-      setTargetRolesInput("");
-      setSkillsInput("");
-    }
-  }, [question, categories, domains]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving) return;
     setValidationError(null);
 
     if (!questionText.trim()) {
@@ -82,12 +63,12 @@ export default function AdminQuestionBankFormModal({
     }
 
     const targetRoles = targetRolesInput
-      .split(",")
+      .split(/\r?\n/)
       .map((s) => s.trim())
       .filter(Boolean);
 
     const skills = skillsInput
-      .split(",")
+      .split(/\r?\n/)
       .map((s) => s.trim())
       .filter(Boolean);
 
@@ -96,15 +77,19 @@ export default function AdminQuestionBankFormModal({
       answer: answerText.trim(),
       category: category.trim(),
       level: level.trim(),
-      domain: domain.trim() || undefined,
+      domain: domain.trim(),
       targetRoles,
       skills,
     };
 
-    await onSave(payload);
+    try {
+      await onSave(payload);
+    } catch (error) {
+      setValidationError(getApiErrorMessage(error, "Lỗi khi lưu câu hỏi"));
+    }
   };
 
-  const levelOptions = Array.from(new Set([...DEFAULT_LEVELS, ...levels])).filter(Boolean);
+  const levelOptions = Array.from(new Set([...DEFAULT_LEVELS, ...levels, level])).filter(Boolean);
 
   return (
     <div className="admin-problem-modal__overlay" onClick={() => !isSaving && onClose()}>
@@ -136,6 +121,7 @@ export default function AdminQuestionBankFormModal({
         >
           {validationError && (
             <div
+              role="alert"
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -198,6 +184,7 @@ export default function AdminQuestionBankFormModal({
                   list="category-suggestions"
                   placeholder="VD: DevOps, Cloud & Security"
                   value={category}
+                  maxLength={100}
                   onChange={(e) => setCategory(e.target.value)}
                   required
                 />
@@ -230,6 +217,7 @@ export default function AdminQuestionBankFormModal({
                 list="domain-suggestions"
                 placeholder="VD: General Tech, Backend, Web Security..."
                 value={domain}
+                maxLength={100}
                 onChange={(e) => setDomain(e.target.value)}
               />
               <datalist id="domain-suggestions">
@@ -242,28 +230,28 @@ export default function AdminQuestionBankFormModal({
             {/* Target Roles */}
             <div className="admin-problem-modal__field" style={{ marginBottom: 16 }}>
               <label>Vị Trí Phù Hợp (Target Roles)</label>
-              <input
-                type="text"
-                placeholder="VD: Backend Engineer, DevOps Engineer, Security Analyst (ngăn cách bởi dấu phẩy)"
+              <textarea
+                rows={3}
+                placeholder={"Backend Engineer\nDevOps Engineer\nSecurity Analyst"}
                 value={targetRolesInput}
                 onChange={(e) => setTargetRolesInput(e.target.value)}
               />
               <span className="admin-problem-modal__hint">
-                Nhập danh sách các role phù hợp, cách nhau bằng dấu phẩy (,).
+                Mỗi vị trí một dòng; có thể dùng dấu phẩy trong tên vị trí.
               </span>
             </div>
 
             {/* Skills */}
             <div className="admin-problem-modal__field" style={{ marginBottom: 16 }}>
               <label>Kỹ Năng Liên Quan (Skills)</label>
-              <input
-                type="text"
-                placeholder="VD: SQL, Docker, Kubernetes, AWS, Network Security (ngăn cách bởi dấu phẩy)"
+              <textarea
+                rows={3}
+                placeholder={"SQL\nDocker\nKubernetes"}
                 value={skillsInput}
                 onChange={(e) => setSkillsInput(e.target.value)}
               />
               <span className="admin-problem-modal__hint">
-                Nhập danh sách skills liên quan, cách nhau bằng dấu phẩy (,).
+                Mỗi kỹ năng một dòng; có thể dùng dấu phẩy trong tên kỹ năng.
               </span>
             </div>
           </div>

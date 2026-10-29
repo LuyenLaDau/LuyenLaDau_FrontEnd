@@ -9,9 +9,6 @@ export { default as Skeleton } from "./ui/Skeleton";
 export { default as Sidebar } from "./layout/Sidebar";
 export { default as Header } from "./layout/Header";
 export { default as Footer } from "./layout/Footer";
-<<<<<<< HEAD
 
-=======
->>>>>>> 67821259ed06c94ea788c945b4ccd622b5b887e0
 export { ProtectedRoute, GuestRoute, AdminRoute } from "./guards";
 export * from "./proctor";

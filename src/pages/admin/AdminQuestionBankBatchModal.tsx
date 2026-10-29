@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { FiX, FiUploadCloud, FiAlertCircle, FiCheckCircle } from "react-icons/fi";
 import type { CreateAdminQuestionRequest } from "../../types/admin.types";
+import { parseQuestionImport } from "../../utils/questionBankValidation";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 interface Props {
   onImport: (items: CreateAdminQuestionRequest[]) => Promise<void>;
@@ -46,11 +48,10 @@ export default function AdminQuestionBankBatchModal({
       return;
     }
     try {
-      const parsed = JSON.parse(val);
-      const items = Array.isArray(parsed) ? parsed : [parsed];
-      setParsedCount(items.length);
-    } catch {
+      setParsedCount(parseQuestionImport(val).length);
+    } catch (error) {
       setParsedCount(null);
+      setParseError(getApiErrorMessage(error, "Dữ liệu import không hợp lệ"));
     }
   };
 
@@ -60,6 +61,7 @@ export default function AdminQuestionBankBatchModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isImporting) return;
     setParseError(null);
 
     if (!jsonText.trim()) {
@@ -68,33 +70,9 @@ export default function AdminQuestionBankBatchModal({
     }
 
     try {
-      const parsed = JSON.parse(jsonText);
-      const rawList = Array.isArray(parsed) ? parsed : [parsed];
-
-      if (rawList.length === 0) {
-        setParseError("Danh sách câu hỏi rỗng");
-        return;
-      }
-
-      // Normalize snake_case and camelCase
-      const formattedItems: CreateAdminQuestionRequest[] = rawList.map((item: any, idx: number) => {
-        if (!item.question || !item.answer) {
-          throw new Error(`Mục thứ ${idx + 1} thiếu trường "question" hoặc "answer"`);
-        }
-        return {
-          category: item.category || "General Tech",
-          domain: item.domain || undefined,
-          level: item.level || "Junior",
-          question: item.question,
-          answer: item.answer,
-          targetRoles: item.targetRoles || item.target_roles || [],
-          skills: item.skills || [],
-        };
-      });
-
-      await onImport(formattedItems);
-    } catch (err: any) {
-      setParseError(err.message || "Định dạng JSON không hợp lệ");
+      await onImport(parseQuestionImport(jsonText));
+    } catch (error) {
+      setParseError(getApiErrorMessage(error, "Lỗi khi import câu hỏi"));
     }
   };
 
@@ -154,6 +132,7 @@ export default function AdminQuestionBankBatchModal({
 
           {parseError && (
             <div
+              role="alert"
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -230,7 +209,7 @@ export default function AdminQuestionBankBatchModal({
             <button
               type="submit"
               className="admin-problem-modal__btn admin-problem-modal__btn--save"
-              disabled={isImporting || !jsonText.trim() || parsedCount === 0}
+              disabled={isImporting || parsedCount === null}
             >
               <FiUploadCloud size={15} />
               {isImporting ? "Đang import..." : `Import ${parsedCount ? `(${parsedCount} câu)` : ""}`}

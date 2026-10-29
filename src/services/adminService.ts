@@ -77,7 +77,7 @@ const adminService = {
    * GET /admin/problems?keyword=...&difficulty=...&category=...&page=0&size=10
    * Paginated list of problems with optional filters.
    */
-  async getProblems(filters: AdminProblemFilters): Promise<PaginatedResponse<AdminProblemResponse>> {
+  async getProblems(filters: AdminProblemFilters, signal?: AbortSignal): Promise<PaginatedResponse<AdminProblemResponse>> {
     const params: Record<string, string | number> = {
       page: filters.page,
       size: filters.size,
@@ -94,7 +94,7 @@ const adminService = {
 
     const { data } = await apiClient.get<ApiResponse<PaginatedResponse<AdminProblemResponse>>>(
       "/admin/problems",
-      { params }
+      { params, signal }
     );
     return data.result;
   },
@@ -103,8 +103,13 @@ const adminService = {
    * GET /admin/problems/:id
    * Get full problem detail (including hidden test cases).
    */
-  async getProblemById(id: number): Promise<AdminProblemResponse> {
-    const { data } = await apiClient.get<ApiResponse<AdminProblemResponse>>(`/admin/problems/${id}`);
+  async getProblemById(id: number, signal?: AbortSignal): Promise<AdminProblemResponse> {
+    const { data } = await apiClient.get<ApiResponse<AdminProblemResponse>>(`/admin/problems/${id}`, { signal });
+    return data.result;
+  },
+
+  async getProblemLimits(signal?: AbortSignal): Promise<{ maxTimeLimitSeconds: number }> {
+    const { data } = await apiClient.get<ApiResponse<{ maxTimeLimitSeconds: number }>>("/admin/problems/limits", { signal });
     return data.result;
   },
 
@@ -148,7 +153,7 @@ const adminService = {
    * GET /admin/question-bank?keyword=...&category=...&level=...&domain=...&page=0&size=10
    * Paginated list of questions with optional filters.
    */
-  async getQuestionBank(filters: AdminQuestionBankFilters): Promise<PaginatedResponse<AdminQuestionBankResponse>> {
+  async getQuestionBank(filters: AdminQuestionBankFilters, signal?: AbortSignal): Promise<PaginatedResponse<AdminQuestionBankResponse>> {
     const params: Record<string, string | number> = {
       page: filters.page,
       size: filters.size,
@@ -168,7 +173,7 @@ const adminService = {
 
     const { data } = await apiClient.get<ApiResponse<PaginatedResponse<AdminQuestionBankResponse>>>(
       "/admin/question-bank",
-      { params }
+      { params, signal }
     );
     return data.result;
   },
@@ -232,9 +237,9 @@ const adminService = {
    * GET /admin/question-bank/filters
    * Get available categories, levels, domains for dropdowns.
    */
-  async getQuestionFilters(): Promise<QuestionBankFilters> {
+  async getQuestionFilters(signal?: AbortSignal): Promise<QuestionBankFilters> {
     const { data } = await apiClient.get<ApiResponse<QuestionBankFilters>>(
-      "/admin/question-bank/filters"
+      "/admin/question-bank/filters", { signal }
     );
     return data.result;
   },

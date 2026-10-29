@@ -1771,6 +1771,32 @@ body {
   color: var(--color-neutral-400);
 }
 
+.qb__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--color-error);
+  color: var(--color-error);
+}
+
+.qb__error p {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+}
+
+.qb__error button {
+  padding: 0.5rem 0.75rem;
+  background: transparent;
+  border: 1px solid currentColor;
+  color: inherit;
+  font-family: var(--font-label);
+  cursor: pointer;
+}
+
 /* ── Skill Tags ── */
 .qb__card-skills {
   display: flex;

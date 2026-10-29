@@ -5,8 +5,14 @@ import CodeEditor from "./components/CodeEditor";
 import TestCasesPanel from "./components/TestCasesPanel";
 import SubmissionHistoryPanel from "./components/SubmissionHistoryPanel";
 import { FiFileText, FiClock } from "react-icons/fi";
+import { useParams } from "react-router-dom";
 
 export default function LiveCodingSessionPage() {
+  const { id } = useParams();
+  return <CodingSession key={id} />;
+}
+
+function CodingSession() {
   const {
     problem,
     isLoadingProblem,

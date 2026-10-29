@@ -1,4 +1,4 @@
-import apiClient from "../api/apiClient";
+import { apiClient } from "../api";
 import type {
   ApiResponse,
   QuestionBankItem,
@@ -22,10 +22,10 @@ export const questionBankService = {
     keyword?: string;
     page?: number;
     size?: number;
-  }): Promise<QuestionBankPageResponse> {
+  }, signal?: AbortSignal): Promise<QuestionBankPageResponse> {
     const res = await apiClient.get<ApiResponse<QuestionBankPageResponse>>(
       "/question-bank",
-      { params }
+      { params, signal }
     );
     return res.data.result;
   },
@@ -33,15 +33,15 @@ export const questionBankService = {
   /**
    * Fetch a single question by ID.
    */
-  async getQuestionById(id: string): Promise<QuestionBankItem> {
+  async getQuestionById(id: string, signal?: AbortSignal): Promise<QuestionBankItem> {
     const res = await apiClient.get<ApiResponse<QuestionBankItem>>(
-      `/question-bank/${id}`
+      `/question-bank/${id}`, { signal }
     );
     return res.data.result;
   },
 
   /**
-   * Create a new question.
+   * Create a new question (ADMIN only).
    */
   async createQuestion(data: CreateQuestionBankRequest): Promise<QuestionBankItem> {
     const res = await apiClient.post<ApiResponse<QuestionBankItem>>(
@@ -52,7 +52,7 @@ export const questionBankService = {
   },
 
   /**
-   * Update an existing question.
+   * Update an existing question (ADMIN only).
    */
   async updateQuestion(id: string, data: UpdateQuestionBankRequest): Promise<QuestionBankItem> {
     const res = await apiClient.put<ApiResponse<QuestionBankItem>>(
@@ -63,7 +63,7 @@ export const questionBankService = {
   },
 
   /**
-   * Delete a question by ID.
+   * Delete a question by ID (ADMIN only).
    */
   async deleteQuestion(id: string): Promise<void> {
     await apiClient.delete(`/question-bank/${id}`);
@@ -72,9 +72,9 @@ export const questionBankService = {
   /**
    * Fetch distinct filter options (categories, levels, domains) for dropdowns.
    */
-  async getFilters(): Promise<QuestionBankFilters> {
+  async getFilters(signal?: AbortSignal): Promise<QuestionBankFilters> {
     const res = await apiClient.get<ApiResponse<QuestionBankFilters>>(
-      "/question-bank/filters"
+      "/question-bank/filters", { signal }
     );
     return res.data.result;
   },

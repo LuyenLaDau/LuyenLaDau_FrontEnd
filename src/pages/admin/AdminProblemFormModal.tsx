@@ -1,4 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { parseProblemLanguages } from "../../utils/problemValidation";
+import { getApiErrorMessage } from "../../utils/apiError";
 import {
   FiX, FiPlus, FiTrash2, FiEye, FiEyeOff, FiSave,
 } from "react-icons/fi";
@@ -12,6 +14,7 @@ interface Props {
   onSave: (data: CreateProblemRequest) => Promise<void>;
   onClose: () => void;
   isSaving: boolean;
+  maxTimeLimitSeconds?: number;
 }
 
 const DIFFICULTY_OPTIONS = ["EASY", "MEDIUM", "HARD"] as const;
@@ -21,54 +24,46 @@ const EMPTY_TEST_CASE: AdminProblemTestCaseItem = {
   input: "", expectedOutput: "", isHidden: false, orderIndex: 0,
 };
 
-export default function AdminProblemFormModal({ problem, onSave, onClose, isSaving }: Props) {
+export default function AdminProblemFormModal(props: Props) {
+  return <ProblemForm key={props.problem?.id ?? "new"} {...props} />;
+}
+
+function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds = 60 }: Props) {
   const isEdit = !!problem;
 
   // ── Form state ──
-  const [code, setCode] = useState("");
-  const [title, setTitle] = useState("");
-  const [difficulty, setDifficulty] = useState<"EASY" | "MEDIUM" | "HARD">("EASY");
-  const [category, setCategory] = useState("");
-  const [description, setDescription] = useState("");
-  const [timeLimitSeconds, setTimeLimitSeconds] = useState(10);
-  const [acceptedRate, setAcceptedRate] = useState("");
-  const [timeLimitDisplay, setTimeLimitDisplay] = useState("");
-  const [examples, setExamples] = useState<AdminProblemExampleItem[]>([{ ...EMPTY_EXAMPLE }]);
-  const [constraints, setConstraints] = useState<string[]>([""]);
-  const [testCases, setTestCases] = useState<AdminProblemTestCaseItem[]>([{ ...EMPTY_TEST_CASE }]);
-  const [languagesJson, setLanguagesJson] = useState("{}");
+  const [code, setCode] = useState(problem?.code ?? "");
+  const [title, setTitle] = useState(problem?.title ?? "");
+  const [difficulty, setDifficulty] = useState<"EASY" | "MEDIUM" | "HARD">(problem?.difficulty ?? "EASY");
+  const [category, setCategory] = useState(problem?.category ?? "");
+  const [description, setDescription] = useState(problem?.description ?? "");
+  const [timeLimitSeconds, setTimeLimitSeconds] = useState(problem?.timeLimitSeconds ?? Math.min(10, maxTimeLimitSeconds));
+  const [acceptedRate, setAcceptedRate] = useState(problem?.acceptedRate ?? "");
+  const [timeLimitDisplay, setTimeLimitDisplay] = useState(problem?.timeLimitDisplay ?? "");
+  const [examples, setExamples] = useState<AdminProblemExampleItem[]>(problem?.examples?.length ? problem.examples : [{ ...EMPTY_EXAMPLE }]);
+  const [constraints, setConstraints] = useState<string[]>(problem?.constraints?.length ? problem.constraints : [""]);
+  const [testCases, setTestCases] = useState<AdminProblemTestCaseItem[]>(problem?.testCases?.length ? problem.testCases : [{ ...EMPTY_TEST_CASE }]);
+  const [languagesJson, setLanguagesJson] = useState(() => JSON.stringify(problem?.languages ?? {}, null, 2));
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<"basic" | "content" | "tests" | "code">("basic");
 
-  // ── Pre-fill for edit mode ──
-  useEffect(() => {
-    if (problem) {
-      setCode(problem.code || "");
-      setTitle(problem.title || "");
-      setDifficulty(problem.difficulty || "EASY");
-      setCategory(problem.category || "");
-      setDescription(problem.description || "");
-      setTimeLimitSeconds(problem.timeLimitSeconds || 10);
-      setAcceptedRate(problem.acceptedRate || "");
-      setTimeLimitDisplay(problem.timeLimitDisplay || "");
-      setExamples(problem.examples?.length ? problem.examples : [{ ...EMPTY_EXAMPLE }]);
-      setConstraints(problem.constraints?.length ? problem.constraints : [""]);
-      setTestCases(problem.testCases?.length ? problem.testCases : [{ ...EMPTY_TEST_CASE }]);
-      try {
-        setLanguagesJson(problem.languages ? JSON.stringify(problem.languages, null, 2) : "{}");
-      } catch {
-        setLanguagesJson("{}");
-      }
-    }
-  }, [problem]);
-
   // ── Handlers ──
   const handleSubmit = async () => {
-    let parsedLanguages = {};
+    if (isSaving) return;
+    setSaveError(null);
+    if (!Number.isInteger(timeLimitSeconds) || timeLimitSeconds < 1 || timeLimitSeconds > maxTimeLimitSeconds) {
+      setActiveTab("basic");
+      setSaveError(`Time limit phải là số nguyên từ 1 đến ${maxTimeLimitSeconds} giây.`);
+      return;
+    }
+    let parsedLanguages;
     try {
-      parsedLanguages = JSON.parse(languagesJson);
-    } catch {
-      // keep empty
+      parsedLanguages = parseProblemLanguages(languagesJson);
+    } catch (error: unknown) {
+      setActiveTab("code");
+      setSaveError(getApiErrorMessage(error, "Boilerplate không hợp lệ."));
+      return;
     }
 
     const payload: CreateProblemRequest = {
@@ -81,12 +76,18 @@ export default function AdminProblemFormModal({ problem, onSave, onClose, isSavi
       constraints: constraints.filter(c => c.trim()),
       timeLimitSeconds,
       languages: parsedLanguages,
-      testCases: testCases.filter(tc => tc.input.trim() || tc.expectedOutput.trim()),
-      acceptedRate: acceptedRate.trim() || undefined,
-      timeLimitDisplay: timeLimitDisplay.trim() || undefined,
+      testCases: testCases.map((tc, index) => ({
+        input: tc.input, expectedOutput: tc.expectedOutput, isHidden: !!tc.isHidden, orderIndex: index + 1,
+      })),
+      acceptedRate: acceptedRate.trim(),
+      timeLimitDisplay: timeLimitDisplay.trim(),
     };
 
-    await onSave(payload);
+    try {
+      await onSave(payload);
+    } catch (error: unknown) {
+      setSaveError(getApiErrorMessage(error, "Không thể lưu bài. Vui lòng thử lại."));
+    }
   };
 
   // ── Example helpers ──
@@ -108,7 +109,7 @@ export default function AdminProblemFormModal({ problem, onSave, onClose, isSavi
   };
 
   // ── Test case helpers ──
-  const addTestCase = () => setTestCases([...testCases, { ...EMPTY_TEST_CASE, orderIndex: testCases.length }]);
+  const addTestCase = () => setTestCases([...testCases, { ...EMPTY_TEST_CASE, orderIndex: testCases.length + 1 }]);
   const removeTestCase = (i: number) => setTestCases(testCases.filter((_, idx) => idx !== i));
   const updateTestCase = (i: number, field: keyof AdminProblemTestCaseItem, value: string | boolean | number) => {
     const updated = [...testCases];
@@ -155,6 +156,7 @@ export default function AdminProblemFormModal({ problem, onSave, onClose, isSavi
 
         {/* Tab content */}
         <div className="admin-problem-modal__body">
+          {saveError && <div className="admin-problems__error" role="alert">{saveError}</div>}
           {/* ── TAB: Basic Info ── */}
           {activeTab === "basic" && (
             <div className="admin-problem-modal__section">
@@ -208,7 +210,7 @@ export default function AdminProblemFormModal({ problem, onSave, onClose, isSavi
                     value={timeLimitSeconds}
                     onChange={(e) => setTimeLimitSeconds(Number(e.target.value))}
                     min={1}
-                    max={60}
+                    max={maxTimeLimitSeconds}
                   />
                 </div>
               </div>
@@ -221,6 +223,7 @@ export default function AdminProblemFormModal({ problem, onSave, onClose, isSavi
                     value={acceptedRate}
                     onChange={(e) => setAcceptedRate(e.target.value)}
                     placeholder="49.8%"
+                    maxLength={20}
                   />
                 </div>
                 <div className="admin-problem-modal__field">
@@ -230,6 +233,7 @@ export default function AdminProblemFormModal({ problem, onSave, onClose, isSavi
                     value={timeLimitDisplay}
                     onChange={(e) => setTimeLimitDisplay(e.target.value)}
                     placeholder="30 mins"
+                    maxLength={20}
                   />
                 </div>
               </div>
@@ -354,6 +358,7 @@ export default function AdminProblemFormModal({ problem, onSave, onClose, isSavi
                           type="button"
                           className="admin-problem-modal__remove-btn"
                           onClick={() => removeTestCase(i)}
+                          aria-label={`Xóa test ${i + 1}`}
                         >
                           <FiTrash2 size={14} />
                         </button>
@@ -398,6 +403,7 @@ export default function AdminProblemFormModal({ problem, onSave, onClose, isSavi
                   onChange={(e) => setLanguagesJson(e.target.value)}
                   rows={16}
                   className="admin-problem-modal__code-editor"
+                  aria-label="Boilerplate Code JSON"
                   spellCheck={false}
                 />
               </div>

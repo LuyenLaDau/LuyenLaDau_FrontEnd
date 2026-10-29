@@ -53,16 +53,6 @@ export default function CVReviewPage() {
     }
   };
 
-  // 4-Tier Annotation Matching Engine
-  const normalizeStr = (str: string): string => {
-    return str
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/\s+/g, " ")
-      .trim();
-  };
-
   const formatRubricFeedback = (feedback: any): string => {
     if (!feedback) return "";
     let clean = "";

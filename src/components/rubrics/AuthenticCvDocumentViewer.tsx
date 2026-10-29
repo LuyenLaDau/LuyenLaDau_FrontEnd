@@ -428,10 +428,6 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
         annType = "strikethrough";
       }
 
-      if (annType === "random") {
-        annType = sentiment === "good" ? "underline" : "wavy_underline";
-      }
-
       const { x, y, width, height } = box;
 
       if (annType === "circle") {
