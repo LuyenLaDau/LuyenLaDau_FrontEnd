@@ -30,6 +30,8 @@ export interface StreamTurnPayload {
   history: StreamTurnMessageItem[];
   jobDescription?: string;
   contextDocuments?: string[];
+  phase?: "normal" | "last_question" | "wrap_up" | "timeout";
+  remainingSeconds?: number;
 }
 
 export interface SessionMessageResponse {

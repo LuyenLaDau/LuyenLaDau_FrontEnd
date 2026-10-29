@@ -239,7 +239,7 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate }: Proct
           <div>
             <span className="proctor-camera-pip__toast-tag">
               {activeAlert.stage === "penalty"
-                ? "[ ĐÃ TRỪ 10% ĐIỂM LIÊM CHÍNH ]"
+                ? "[ ĐÃ TRỪ 10% ĐIỂM TRUNG THỰC ]"
                 : "[ CẢNH BÁO // TÁC PHONG ]"}
             </span>
             <p className="proctor-camera-pip__toast-msg">

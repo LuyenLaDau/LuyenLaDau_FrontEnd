@@ -24,8 +24,8 @@ export default function IntegrityAuditCard({
     conductRating === "XUẤT SẮC"
       ? "proctor-audit-card__badge--excellent"
       : conductRating === "ĐẠT CHUẨN"
-      ? "proctor-audit-card__badge--standard"
-      : "proctor-audit-card__badge--attention";
+        ? "proctor-audit-card__badge--standard"
+        : "proctor-audit-card__badge--attention";
 
   return (
     <div className="proctor-audit-card">
@@ -34,7 +34,7 @@ export default function IntegrityAuditCard({
         <div className="proctor-audit-card__tag-left">
           <FiShield className="proctor-audit-card__icon" size={18} />
           <span className="proctor-audit-card__ref-text">
-            [ DOC.REF: AUDIT-INTEGRITY // BIÊN BẢN TÁC PHONG & LIÊM CHÍNH ]
+            [ BIÊN BẢN TÁC PHONG & TRUNG THỰC ]
           </span>
         </div>
         <span className={`proctor-audit-card__badge ${conductBadgeClass}`}>
@@ -47,7 +47,7 @@ export default function IntegrityAuditCard({
         {/* Score Column */}
         <div className="proctor-audit-card__score-col">
           <span className="proctor-audit-card__score-label">
-            ĐIỂM LIÊM CHÍNH CHUNG CUỘC
+            ĐIỂM TRUNG THỰC CHUNG CUỘC
           </span>
           <div className="proctor-audit-card__score-num">
             {score}
@@ -57,8 +57,8 @@ export default function IntegrityAuditCard({
             {score >= 90
               ? "Tác phong chuyên nghiệp, tập trung"
               : score >= 70
-              ? "Đáp ứng chuẩn mực phỏng vấn"
-              : "Cần cải thiện độ tập trung trước camera"}
+                ? "Đáp ứng chuẩn mực phỏng vấn"
+                : "Cần cải thiện độ tập trung trước camera"}
           </span>
         </div>
 
@@ -82,11 +82,10 @@ export default function IntegrityAuditCard({
                 LẦN VI PHẠM BỊ TRỪ ĐIỂM
               </span>
               <span
-                className={`proctor-audit-card__metric-value ${
-                  penalties > 0
-                    ? "proctor-audit-card__metric-value--red"
-                    : "proctor-audit-card__metric-value--green"
-                }`}
+                className={`proctor-audit-card__metric-value ${penalties > 0
+                  ? "proctor-audit-card__metric-value--red"
+                  : "proctor-audit-card__metric-value--green"
+                  }`}
               >
                 {penalties}
               </span>

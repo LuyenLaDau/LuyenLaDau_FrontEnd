@@ -9,22 +9,18 @@ import { cloudinaryService } from "../../services/cloudinaryService";
 import {
   FiUpload,
   FiFileText,
-  FiTrendingUp,
-  FiCheckCircle,
   FiAlertCircle,
   FiRefreshCw,
   FiArrowRight,
-  FiClipboard,
-  FiClock,
   FiBriefcase,
   FiAlignLeft,
 } from "react-icons/fi";
 
 const SCAN_STAGES = [
-  "Đang lưu trữ CV nguyên bản lên Cloudinary qua Presigned URL...",
-  "Đang trích xuất văn bản & đối sánh kỹ năng MiniLM BERT Embedding...",
-  "AI đang phân tích chiều sâu dự án và phát hiện từ khóa điểm tốt/thiếu sót...",
-  "Đang khởi tạo bộ Rubrics và lớp vẽ chú thích Rough.js đè lên CV...",
+  "Đang tiếp nhận và đồng bộ tệp hồ sơ...",
+  "Đang phân tích cấu trúc văn bản và nội dung chuyên môn...",
+  "Đang đối chiếu năng lực ứng viên với yêu cầu vị trí...",
+  "Đang tổng hợp nhận xét chi tiết và hoàn thiện báo cáo đánh giá...",
 ];
 
 export default function RubricsPage() {
@@ -119,15 +115,15 @@ export default function RubricsPage() {
     }, 2400);
 
     try {
-      // 1. Direct Presigned Upload to Cloudinary (bypassing server bandwidth)
+      // 1. Direct secure upload
       let uploadedFileUrl: string | undefined = undefined;
       try {
         const cldUrl = await cloudinaryService.uploadCv(file);
         if (cldUrl) {
           uploadedFileUrl = cldUrl;
         }
-      } catch (cldErr) {
-        console.warn("Cloudinary upload skipped or failed, proceeding with direct evaluate:", cldErr);
+      } catch {
+        // Fallback silently to direct server evaluation if upload fails
       }
 
       // 2. Call backend rateCv passing file and uploadedFileUrl
@@ -140,15 +136,23 @@ export default function RubricsPage() {
 
       clearInterval(stageTimer);
 
-      // Direct immediately to CV Review page with Cloudinary PDF
+      // Direct immediately to CV Review page
       navigate(`/rubrics/review/${result.id}`);
     } catch (err: any) {
       clearInterval(stageTimer);
       console.error("Scan error:", err);
+      const rawMsg = err?.response?.data?.message;
+      const isCleanUserMsg =
+        typeof rawMsg === "string" &&
+        rawMsg.trim().length > 0 &&
+        !rawMsg.includes("http") &&
+        !rawMsg.includes("Exception") &&
+        !rawMsg.includes("Error:") &&
+        !rawMsg.includes("{");
       setError(
-        err?.response?.data?.message ||
-        err?.message ||
-        "Quá trình phân tích CV gặp sự cố. Vui lòng thử lại hoặc tải lên file khác."
+        isCleanUserMsg
+          ? rawMsg
+          : "Quá trình phân tích CV gặp sự cố. Vui lòng thử lại hoặc tải lên file khác."
       );
     } finally {
       setIsScanning(false);
@@ -183,16 +187,14 @@ export default function RubricsPage() {
       <div className="rubrics-header">
         <div className="rubrics-header__info">
           <span className="rubrics-header__ref">
-            DOC.REF: RUBRIC-SYSTEM // EVALUATION_LOGS
+            HỆ THỐNG ĐÁNH GIÁ CHUẨN HOÁ // PHÂN TÍCH HỒ SƠ
           </span>
           <h1 className="rubrics-header__title">
-            <FiClipboard className="mr-3 text-secondary" size={28} />
-            Đánh Giá & Quét CV Tự Động
+            ĐÁNH GIÁ & QUÉT CV TỰ ĐỘNG
           </h1>
         </div>
         <div className="rubrics-header__stats">
           <div className="rubrics-header__stat-badge">
-            <FiTrendingUp size={16} className="text-secondary" />
             <span className="rubrics-header__stat-val">{history.length}</span>
             <span className="rubrics-header__stat-label">Bản đánh giá</span>
           </div>
@@ -206,16 +208,9 @@ export default function RubricsPage() {
         <div className="rubrics-section__header">
           <div>
             <h2 className="rubrics-section__title">
-              <FiUpload className="mr-2 text-secondary" size={20} />
               Quét CV Theo Vị Trí Tuyển Dụng
             </h2>
-            <p className="rubrics-section__sub">
-              Trích xuất 5 nhóm năng lực cốt lõi theo mô hình BERT & Llama 3.2 3B, chấm điểm và tạo chú thích trực tiếp.
-            </p>
           </div>
-          <span className="rubrics-section__tag">
-            AI Engine v2.0 (BERT + Llama 3.2 3B)
-          </span>
         </div>
 
         {!scanResult ? (
@@ -327,12 +322,10 @@ export default function RubricsPage() {
               >
                 {isScanning ? (
                   <>
-                    <FiRefreshCw className="animate-spin mr-2" size={16} />
                     Đang chấm điểm CV...
                   </>
                 ) : (
                   <>
-                    <FiCheckCircle className="mr-2" size={16} />
                     Bắt đầu Quét & Chấm Điểm CV
                   </>
                 )}
@@ -395,7 +388,6 @@ export default function RubricsPage() {
         <div className="rubrics-section__header">
           <div>
             <h2 className="rubrics-section__title">
-              <FiClock className="mr-2 text-secondary" size={20} />
               Lịch Sử Đánh Giá CV
             </h2>
             <p className="rubrics-section__sub">

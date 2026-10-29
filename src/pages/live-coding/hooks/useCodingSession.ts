@@ -194,7 +194,10 @@ export default function useCodingSession() {
       if (!controller.signal.aborted) setConsoleOutput(formatRunOutput(result));
     } catch (err: unknown) {
       if (!controller.signal.aborted) {
-        setConsoleOutput(`[ERROR] ${getApiErrorMessage(err, "Execution failed")}`);
+        const fallback = "Không thể thực thi mã nguồn. Vui lòng kiểm tra lại.";
+        const rawMsg = getApiErrorMessage(err, fallback);
+        const isClean = rawMsg.trim().length > 0 && !rawMsg.includes("http") && !rawMsg.includes("Exception") && !rawMsg.includes("{");
+        setConsoleOutput(`[THÔNG BÁO] ${isClean ? rawMsg : fallback}`);
       }
     } finally {
       executionRequest.current = null;
@@ -240,7 +243,10 @@ export default function useCodingSession() {
       setSubmissionRefreshKey((k) => k + 1);
     } catch (err: unknown) {
       if (!controller.signal.aborted) {
-        setConsoleOutput(`[ERROR] ${getApiErrorMessage(err, "Submission failed")}`);
+        const fallback = "Nộp bài thất bại. Vui lòng thử lại.";
+        const rawMsg = getApiErrorMessage(err, fallback);
+        const isClean = rawMsg.trim().length > 0 && !rawMsg.includes("http") && !rawMsg.includes("Exception") && !rawMsg.includes("{");
+        setConsoleOutput(`[THÔNG BÁO] ${isClean ? rawMsg : fallback}`);
       }
     } finally {
       executionRequest.current = null;

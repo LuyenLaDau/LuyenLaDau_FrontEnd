@@ -131,7 +131,7 @@ export default function CVScannerPage() {
          ══════════════════════════════════════ */}
       <div className="cvs__header">
         <div>
-          <span className="cvs__label">DOC.REF: CV-SCAN-01 // RESUME_ANALYSIS</span>
+          <span className="cvs__label">HỆ THỐNG PHÂN TÍCH HỒ SƠ</span>
           <h1 className="cvs__title">CV Scanner</h1>
           <span className="cvs__label cvs__label--block">
             Upload CV để nhận đánh giá AI chi tiết. Không giới hạn lượt quét.

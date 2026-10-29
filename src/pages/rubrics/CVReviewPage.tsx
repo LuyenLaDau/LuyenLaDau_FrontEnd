@@ -43,10 +43,18 @@ export default function CVReviewPage() {
       setData(res);
     } catch (err: any) {
       console.error("Failed to load CV evaluation detail:", err);
+      const rawMsg = err?.response?.data?.message;
+      const isCleanUserMsg =
+        typeof rawMsg === "string" &&
+        rawMsg.trim().length > 0 &&
+        !rawMsg.includes("http") &&
+        !rawMsg.includes("Exception") &&
+        !rawMsg.includes("Error:") &&
+        !rawMsg.includes("{");
       setError(
-        err?.response?.data?.message ||
-        err?.message ||
-        "Không thể tải chi tiết bản đánh giá CV. Vui lòng kiểm tra lại đường dẫn."
+        isCleanUserMsg
+          ? rawMsg
+          : "Không thể tải chi tiết bản đánh giá CV. Vui lòng kiểm tra lại đường dẫn."
       );
     } finally {
       setIsLoading(false);
@@ -144,7 +152,7 @@ export default function CVReviewPage() {
               <span className="cvr-header__meta-divider"></span>
               <span>{data.createdAt}</span>
               <span className="cvr-header__meta-divider"></span>
-              <span className="cvr-header__meta-code">{data.id}</span>
+              <span className="cvr-header__meta-code">Mã: #{data.id ? data.id.substring(0, 8) : "---"}</span>
             </div>
           </div>
         </div>

@@ -18,9 +18,20 @@ export default function MockInterviewEvaluationPage() {
   const sessionData = location.state || {
     targetRole: "Fresher Backend Engineer",
     personaName: "Senior Engineer",
-    duration: "00:02",
+    duration: "15:00",
   };
   const sessionId = location.state?.sessionId || null;
+
+  const parseDurationSeconds = (durStr: string | undefined): number => {
+    if (!durStr) return 0;
+    const parts = durStr.split(":");
+    if (parts.length === 2) {
+      return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+    }
+    return 0;
+  };
+  const durationSeconds = location.state?.secondsElapsed ?? parseDurationSeconds(sessionData.duration);
+  const isActualShortDuration = durationSeconds > 0 && durationSeconds < 180;
 
   const isStrictMode = Boolean(location.state?.isStrictMode);
   const integrityScore = location.state?.integrityScore ?? 100;
@@ -60,10 +71,18 @@ export default function MockInterviewEvaluationPage() {
       } catch (err: any) {
         requestDispatchedRef.current = false; // allow retry if failed
         console.error("Failed to fetch interview feedback:", err);
+        const rawMsg = err.response?.data?.message;
+        const isCleanUserMsg =
+          typeof rawMsg === "string" &&
+          rawMsg.trim().length > 0 &&
+          !rawMsg.includes("http") &&
+          !rawMsg.includes("Exception") &&
+          !rawMsg.includes("Error:") &&
+          !rawMsg.includes("{");
         setErrorMessage(
-          err.response?.data?.message ||
-          err.message ||
-          "Không thể hoàn tất hoặc tải dữ liệu đánh giá phỏng vấn. Vui lòng thử lại!"
+          isCleanUserMsg
+            ? rawMsg
+            : "Không thể hoàn tất hoặc tải dữ liệu đánh giá phỏng vấn. Vui lòng thử lại!"
         );
       } finally {
         setIsLoading(false);
@@ -125,7 +144,7 @@ export default function MockInterviewEvaluationPage() {
           </button>
           <div className="mie-header__content">
             <span className="mie-header__ref">
-              [ DOC.REF: {sessionId ? sessionId.substring(0, 8) : "992"} // ACADEMIC_TRANSCRIPT ]
+              [ BÁO CÁO PHỎNG VẤN #{sessionId ? sessionId.substring(0, 8) : "---"} // KẾT QUẢ ĐÁNH GIÁ ]
             </span>
             <h1 className="mie-header__title">Báo Cáo Đánh Giá Mock Interview</h1>
             <div className="mie-header__meta">
@@ -154,10 +173,14 @@ export default function MockInterviewEvaluationPage() {
                 </span>
               )}
             </div>
-            {totalScore === null && (
+            {!isLoading && totalScore === null && (
               <div className="mie-header__warning-pill">
                 <FiAlertCircle size={13} />
-                <span>Thời lượng quá ngắn (dưới 3 phút) — Chưa đủ dữ liệu để chấm điểm chi tiết.</span>
+                <span>
+                  {isActualShortDuration
+                    ? "Thời lượng phỏng vấn ngắn (dưới 3 phút) — Chưa đủ dữ liệu để chấm điểm chi tiết."
+                    : "Chưa có dữ liệu đánh giá chi tiết cho phiên phỏng vấn này."}
+                </span>
               </div>
             )}
           </div>
@@ -491,7 +514,7 @@ export default function MockInterviewEvaluationPage() {
             Thử Phiên Phỏng Vấn Mới
           </button>
           <button
-            onClick={() => alert("Đang tải tệp Báo cáo Đánh giá PDF có chú thích Red-pen...")}
+            onClick={() => alert("Đang chuẩn bị tệp Báo cáo Đánh giá PDF...")}
             disabled={isLoading}
             className="mie-btn mie-btn--gold disabled:opacity-50"
           >
