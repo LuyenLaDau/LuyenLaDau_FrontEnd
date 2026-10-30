@@ -1,7 +1,8 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { problemService } from "../../../services";
 import { LANGUAGE_MAP } from "../constants/monacoTheme";
+import { getApiErrorMessage } from "../../../utils/apiError";
 import type {
   ProblemResponse,
   SubmissionResponse,
@@ -65,6 +66,8 @@ export default function useCodingSession() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const problemId = Number(id);
+  const validProblemId = Number.isSafeInteger(problemId) && problemId > 0;
+  const executionRequest = useRef<AbortController | null>(null);
 
   // ── Problem data (fetched from API) ─────────────────────
   const [problem, setProblem] = useState<ProblemResponse | null>(null);
@@ -74,7 +77,7 @@ export default function useCodingSession() {
   // ── Editor state ────────────────────────────────────────
   const [selectedLangKey, setSelectedLangKey] = useState("python");
   const [activeTab, setActiveTab] = useState<"solution" | "tests">("solution");
-  const [code, setCode] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
 
   // ── Left panel tab state (Description / Submissions) ───
   const [leftPanelTab, setLeftPanelTab] = useState<"description" | "submissions">("description");
@@ -96,39 +99,45 @@ export default function useCodingSession() {
 
   // ── Fetch problem from API ──────────────────────────────
   useEffect(() => {
-    if (!problemId || isNaN(problemId)) {
-      setProblemError("Invalid problem ID");
-      setIsLoadingProblem(false);
-      return;
-    }
+    if (!validProblemId) return;
+    const controller = new AbortController();
 
     const fetchProblem = async () => {
-      setIsLoadingProblem(true);
       try {
-        const data = await problemService.getProblem(problemId);
+        const data = await problemService.getProblem(problemId, controller.signal);
+        if (controller.signal.aborted) return;
         setProblem(data);
+        setProblemError(null);
         // Set initial code from first available language
         const langKeys = data.languages ? Object.keys(data.languages) : [];
         const defaultLang = langKeys.includes("python") ? "python" : langKeys[0] || "python";
         setSelectedLangKey(defaultLang);
-        setCode(data.languages?.[defaultLang]?.code || "");
+        setDrafts({});
 
         // Set custom input from first test case
         if (data.testCases && data.testCases.length > 0) {
           setCustomInput(data.testCases[0].input);
         }
-      } catch (err: any) {
-        setProblemError(err.response?.data?.message || "Failed to load problem");
+      } catch (err: unknown) {
+        if (!controller.signal.aborted) {
+          setProblemError(getApiErrorMessage(err, "Failed to load problem"));
+        }
       } finally {
-        setIsLoadingProblem(false);
+        if (!controller.signal.aborted) setIsLoadingProblem(false);
       }
     };
 
     fetchProblem();
-  }, [problemId]);
+    return () => controller.abort();
+  }, [problemId, validProblemId]);
+
+  useEffect(() => () => {
+    executionRequest.current?.abort();
+  }, []);
 
   // ── Derived values ──────────────────────────────────────
   const currentLang = problem?.languages?.[selectedLangKey];
+  const code = drafts[selectedLangKey] ?? currentLang?.code ?? "";
   const testCases = problem?.testCases || [];
   const selectedTestCase = testCases[selectedTestIndex];
 
@@ -137,10 +146,10 @@ export default function useCodingSession() {
   /** Switch programming language */
   const handleLanguageChange = useCallback(
     (langKey: string) => {
-      setSelectedLangKey(langKey);
-      const targetLang = problem?.languages?.[langKey];
-      if (targetLang) {
-        setCode(targetLang.code);
+      if (problem?.languages?.[langKey]) {
+        setSelectedLangKey(langKey);
+        setSubmitResult(null);
+        setConsoleOutput(null);
       }
     },
     [problem]
@@ -149,23 +158,26 @@ export default function useCodingSession() {
   /** Reset code to boilerplate */
   const handleReset = useCallback(() => {
     if (currentLang) {
-      setCode(currentLang.code);
+      setDrafts((previous) => ({ ...previous, [selectedLangKey]: currentLang.code }));
       setConsoleOutput(null);
       setSubmitResult(null);
     }
-  }, [currentLang]);
+  }, [currentLang, selectedLangKey]);
 
   /**
    * RUN — sandbox execution with custom/test-case input.
    * Does NOT judge against expected output.
    */
   const handleRunCode = useCallback(async () => {
-    if (!problem) return;
+    if (!problem || executionRequest.current) return;
+    const controller = new AbortController();
+    executionRequest.current = controller;
 
     setIsRunning(true);
     setShowConsole(true);
     setActiveTab("tests");
     setConsoleOutput("Đang chạy code...");
+    setSubmitResult(null);
 
     try {
       const backendLang = LANGUAGE_MAP[selectedLangKey] || selectedLangKey;
@@ -177,16 +189,19 @@ export default function useCodingSession() {
         language: backendLang,
         code,
         stdin,
-      });
+      }, controller.signal);
 
-      setConsoleOutput(formatRunOutput(result));
-    } catch (err: any) {
-      const rawMsg = err.response?.data?.message || err.message;
-      const isClean = typeof rawMsg === "string" && !rawMsg.includes("http") && !rawMsg.includes("Exception") && !rawMsg.includes("{");
-      const msg = isClean ? rawMsg : "Không thể thực thi mã nguồn. Vui lòng kiểm tra lại.";
-      setConsoleOutput(`[THÔNG BÁO] ${msg}`);
+      if (!controller.signal.aborted) setConsoleOutput(formatRunOutput(result));
+    } catch (err: unknown) {
+      if (!controller.signal.aborted) {
+        const fallback = "Không thể thực thi mã nguồn. Vui lòng kiểm tra lại.";
+        const rawMsg = getApiErrorMessage(err, fallback);
+        const isClean = rawMsg.trim().length > 0 && !rawMsg.includes("http") && !rawMsg.includes("Exception") && !rawMsg.includes("{");
+        setConsoleOutput(`[THÔNG BÁO] ${isClean ? rawMsg : fallback}`);
+      }
     } finally {
-      setIsRunning(false);
+      executionRequest.current = null;
+      if (!controller.signal.aborted) setIsRunning(false);
     }
   }, [problem, selectedLangKey, code, useCustomInput, customInput, selectedTestCase]);
 
@@ -195,7 +210,9 @@ export default function useCodingSession() {
    * Returns per-test pass/fail results + overall verdict.
    */
   const handleSubmit = useCallback(async () => {
-    if (!problem) return;
+    if (!problem || executionRequest.current) return;
+    const controller = new AbortController();
+    executionRequest.current = controller;
 
     setIsSubmitting(true);
     setShowConsole(true);
@@ -209,7 +226,8 @@ export default function useCodingSession() {
       const result = await problemService.submitCode(problem.id, {
         language: backendLang,
         code,
-      });
+      }, controller.signal);
+      if (controller.signal.aborted) return;
 
       setSubmitResult(result);
 
@@ -223,13 +241,16 @@ export default function useCodingSession() {
 
       // Trigger submission history refresh
       setSubmissionRefreshKey((k) => k + 1);
-    } catch (err: any) {
-      const rawMsg = err.response?.data?.message || err.message;
-      const isClean = typeof rawMsg === "string" && !rawMsg.includes("http") && !rawMsg.includes("Exception") && !rawMsg.includes("{");
-      const msg = isClean ? rawMsg : "Nộp bài thất bại. Vui lòng thử lại.";
-      setConsoleOutput(`[THÔNG BÁO] ${msg}`);
+    } catch (err: unknown) {
+      if (!controller.signal.aborted) {
+        const fallback = "Nộp bài thất bại. Vui lòng thử lại.";
+        const rawMsg = getApiErrorMessage(err, fallback);
+        const isClean = rawMsg.trim().length > 0 && !rawMsg.includes("http") && !rawMsg.includes("Exception") && !rawMsg.includes("{");
+        setConsoleOutput(`[THÔNG BÁO] ${isClean ? rawMsg : fallback}`);
+      }
     } finally {
-      setIsSubmitting(false);
+      executionRequest.current = null;
+      if (!controller.signal.aborted) setIsSubmitting(false);
     }
   }, [problem, selectedLangKey, code]);
 
@@ -243,9 +264,10 @@ export default function useCodingSession() {
 
   const handleEditorChange = useCallback(
     (val: string | undefined) => {
-      setCode(val || "");
+      setDrafts((previous) => ({ ...previous, [selectedLangKey]: val ?? "" }));
+      setSubmitResult(null);
     },
-    []
+    [selectedLangKey]
   );
 
   /**
@@ -263,8 +285,10 @@ export default function useCodingSession() {
 
       if (matchKey) {
         setSelectedLangKey(matchKey);
+        setDrafts((previous) => ({ ...previous, [matchKey]: submittedCode }));
+        setSubmitResult(null);
+        setConsoleOutput(null);
       }
-      setCode(submittedCode);
     },
     [problem]
   );
@@ -272,8 +296,8 @@ export default function useCodingSession() {
   return {
     // Problem data
     problem,
-    isLoadingProblem,
-    problemError,
+    isLoadingProblem: validProblemId && isLoadingProblem,
+    problemError: validProblemId ? problemError : "Invalid problem ID",
     problemId,
     // Editor
     selectedLangKey,

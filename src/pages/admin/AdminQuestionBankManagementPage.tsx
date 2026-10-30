@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
+import { getApiErrorMessage } from "../../utils/apiError";
 import {
   FiSearch,
   FiPlus,
@@ -25,16 +26,18 @@ import type {
   CreateAdminQuestionRequest,
   UpdateAdminQuestionRequest,
 } from "../../types/admin.types";
-import type { QuestionBankFilters } from "../../types";
+import type { QuestionBankFilters, PaginatedResponse } from "../../types";
 
 export default function AdminQuestionBankManagementPage() {
   // ── State ──
-  const [questions, setQuestions] = useState<AdminQuestionBankResponse[]>([]);
-  const [totalElements, setTotalElements] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
+  const [metadataRevision, setMetadataRevision] = useState(0);
+  const [metadataError, setMetadataError] = useState<string | null>(null);
+  const [result, setResult] = useState<{
+    key: string; data?: PaginatedResponse<AdminQuestionBankResponse>; error?: string;
+  } | null>(null);
 
   const [filterOptions, setFilterOptions] = useState<QuestionBankFilters>({
     categories: [],
@@ -50,6 +53,15 @@ export default function AdminQuestionBankManagementPage() {
     page: 0,
     size: 10,
   });
+  const queryKey = JSON.stringify([filters, revision]);
+  const currentResult = result?.key === queryKey ? result : null;
+  const questions = currentResult?.data?.content || [];
+  const totalElements = currentResult?.data?.totalElements || 0;
+  const totalPages = currentResult?.data?.totalPages || 0;
+  const isLoading = !currentResult;
+  const listError = currentResult?.error;
+  const refreshQuestions = () => setRevision(value => value + 1);
+  const refreshMetadata = () => setMetadataRevision(value => value + 1);
 
   // ── Modals state ──
   const [showFormModal, setShowFormModal] = useState(false);
@@ -67,32 +79,36 @@ export default function AdminQuestionBankManagementPage() {
 
   // ── Fetch filters metadata on mount ──
   useEffect(() => {
+    const controller = new AbortController();
     adminService
-      .getQuestionFilters()
-      .then(setFilterOptions)
-      .catch((err) => console.error("Could not load filters:", err));
-  }, []);
+      .getQuestionFilters(controller.signal)
+      .then(data => {
+        if (controller.signal.aborted) return;
+        setFilterOptions(data);
+        setMetadataError(null);
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setMetadataError(getApiErrorMessage(error, "Không thể tải bộ lọc câu hỏi"));
+      });
+    return () => controller.abort();
+  }, [metadataRevision]);
 
   // ── Fetch questions ──
-  const fetchQuestions = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const data = await adminService.getQuestionBank(filters);
-      setQuestions(data.content);
-      setTotalElements(data.totalElements);
-      setTotalPages(data.totalPages);
-    } catch (err: any) {
-      const msg = err.response?.data?.message || "Không thể tải danh sách câu hỏi";
-      setError(msg);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [filters]);
-
   useEffect(() => {
-    fetchQuestions();
-  }, [fetchQuestions]);
+    const controller = new AbortController();
+    adminService.getQuestionBank(filters, controller.signal).then(data => {
+      if (controller.signal.aborted) return;
+      const lastPage = Math.max(0, data.totalPages - 1);
+      if (filters.page > lastPage) {
+        setFilters(previous => ({ ...previous, page: lastPage }));
+        return;
+      }
+      setResult({ key: queryKey, data });
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted) setResult({ key: queryKey, error: getApiErrorMessage(error, "Không thể tải danh sách câu hỏi") });
+    });
+    return () => controller.abort();
+  }, [filters, queryKey]);
 
   // Auto-dismiss success notification
   useEffect(() => {
@@ -144,11 +160,8 @@ export default function AdminQuestionBankManagementPage() {
       }
       setShowFormModal(false);
       setEditTarget(null);
-      adminService.getQuestionFilters().then(setFilterOptions).catch(console.error);
-      fetchQuestions();
-    } catch (err: any) {
-      const msg = err.response?.data?.message || "Lỗi khi lưu câu hỏi";
-      setError(msg);
+      refreshMetadata();
+      refreshQuestions();
     } finally {
       setIsSaving(false);
     }
@@ -160,11 +173,8 @@ export default function AdminQuestionBankManagementPage() {
       const result = await adminService.batchCreateQuestions(items);
       setSuccessMessage(`Đã import thành công ${result.length} câu hỏi vào hệ thống!`);
       setShowBatchModal(false);
-      adminService.getQuestionFilters().then(setFilterOptions).catch(console.error);
-      fetchQuestions();
-    } catch (err: any) {
-      const msg = err.response?.data?.message || "Lỗi khi import hàng loạt";
-      setError(msg);
+      refreshMetadata();
+      refreshQuestions();
     } finally {
       setIsImporting(false);
     }
@@ -177,10 +187,10 @@ export default function AdminQuestionBankManagementPage() {
       await adminService.deleteQuestion(deleteTarget.id);
       setSuccessMessage("Đã xóa câu hỏi thành công!");
       setDeleteTarget(null);
-      fetchQuestions();
-    } catch (err: any) {
-      const msg = err.response?.data?.message || "Không thể xóa câu hỏi";
-      setError(msg);
+      refreshMetadata();
+      refreshQuestions();
+    } catch (error: unknown) {
+      setError(getApiErrorMessage(error, "Không thể xóa câu hỏi"));
     } finally {
       setIsDeleting(false);
     }
@@ -320,11 +330,17 @@ export default function AdminQuestionBankManagementPage() {
       )}
 
       {/* ── Error Banner ── */}
-      {error && (
-        <div className="admin-problems__error">
+      {(error || listError) && (
+        <div className="admin-problems__error" role="alert">
           <FiAlertTriangle size={16} />
-          <span>{error}</span>
-          <button onClick={() => setError(null)}>✕</button>
+          <span>{error || listError}</span>
+          <button onClick={() => { setError(null); refreshQuestions(); }}>Thử lại</button>
+        </div>
+      )}
+      {metadataError && (
+        <div className="admin-problems__error" role="alert">
+          <span>{metadataError}</span>
+          <button onClick={refreshMetadata}>Tải lại bộ lọc</button>
         </div>
       )}
 
@@ -371,7 +387,7 @@ export default function AdminQuestionBankManagementPage() {
 
         {/* Level filter */}
         <div className="admin-problems__filters">
-          {(["", "Junior", "Mid-Level", "Senior"] as const).map((lvl) => (
+          {Array.from(new Set(["", ...filterOptions.levels, filters.level || ""])).map((lvl) => (
             <button
               key={lvl}
               className={`admin-problems__filter-btn ${filters.level === lvl ? "admin-problems__filter-btn--active" : ""}`}
@@ -390,6 +406,8 @@ export default function AdminQuestionBankManagementPage() {
             <div className="route-guard-loading__spinner" />
             <p>Đang tải danh sách câu hỏi...</p>
           </div>
+        ) : listError ? (
+          <div className="admin-problems__empty"><p>Không thể tải danh sách câu hỏi</p></div>
         ) : questions.length === 0 ? (
           <div className="admin-problems__empty">
             <FiHelpCircle size={40} />
@@ -639,6 +657,7 @@ export default function AdminQuestionBankManagementPage() {
       {/* ── Create / Edit Modal ── */}
       {showFormModal && (
         <AdminQuestionBankFormModal
+          key={editTarget?.id || "create"}
           question={editTarget}
           categories={filterOptions.categories}
           levels={filterOptions.levels}

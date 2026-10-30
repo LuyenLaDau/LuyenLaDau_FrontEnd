@@ -1,9 +1,9 @@
 /**
  * WebAudioQueueManager
- * 
+ *
  * Provides seamless, zero-gap audio playback for streaming TTS chunks
  * using browser Web Audio API with precise time scheduling.
- * 
+ *
  * Features:
  * - Decodes base64 WAV/PCM audio in real-time.
  * - Schedules continuous playback with Math.max(currentTime, nextPlayTime).

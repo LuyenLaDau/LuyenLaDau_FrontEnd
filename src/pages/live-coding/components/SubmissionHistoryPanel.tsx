@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { FiClock, FiCheck, FiX, FiEye, FiCopy, FiRefreshCw, FiAward } from "react-icons/fi";
 import { problemService, codeExecutionService } from "../../../services";
 import type { SubmissionResponse } from "../../../types";
+import { getApiErrorMessage } from "../../../utils/apiError";
 
 interface SubmissionHistoryPanelProps {
   problemId: number;
@@ -25,48 +26,66 @@ export default function SubmissionHistoryPanel({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [expandedDetail, setExpandedDetail] = useState<SubmissionResponse | null>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+  const [refreshSequence, setRefreshSequence] = useState(0);
+  const [error, setError] = useState<string | null>(null);
 
   // Fetch submission history
-  const fetchSubmissions = useCallback(async () => {
+  const fetchSubmissions = () => {
     setIsLoading(true);
-    try {
-      const data = await problemService.getSubmissions(problemId);
-      setSubmissions(data);
-    } catch (err) {
-      console.error("Failed to fetch submissions:", err);
-      setSubmissions([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [problemId]);
+    setRefreshSequence((previous) => previous + 1);
+  };
 
   useEffect(() => {
-    fetchSubmissions();
-  }, [fetchSubmissions, refreshKey]);
+    const controller = new AbortController();
+    problemService.getSubmissions(problemId, controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setSubmissions(data);
+          setError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) setError(getApiErrorMessage(err, "Không thể tải lịch sử bài nộp."));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false);
+      });
+    return () => controller.abort();
+  }, [problemId, refreshKey, refreshSequence]);
 
   // Fetch detail (with code) for a specific submission
-  const handleToggleExpand = async (submissionId: string) => {
+  const handleToggleExpand = (submissionId: string) => {
+    setExpandedDetail(null);
     if (expandedId === submissionId) {
       setExpandedId(null);
-      setExpandedDetail(null);
       return;
     }
 
     setExpandedId(submissionId);
     setIsLoadingDetail(true);
-    try {
-      const detail = await codeExecutionService.getSubmission(submissionId);
-      setExpandedDetail(detail);
-    } catch (err) {
-      console.error("Failed to fetch submission detail:", err);
-      setExpandedDetail(null);
-    } finally {
-      setIsLoadingDetail(false);
-    }
   };
 
+  useEffect(() => {
+    if (!expandedId) return;
+    const controller = new AbortController();
+    codeExecutionService.getSubmission(expandedId, controller.signal)
+      .then((detail) => {
+        if (!controller.signal.aborted) setExpandedDetail(detail);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setExpandedDetail(null);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoadingDetail(false);
+      });
+    return () => controller.abort();
+  }, [expandedId]);
+
   // Find the best submission (ACCEPTED with fastest time)
-  const bestSubmission = submissions.find((s) => s.verdict === "ACCEPTED");
+  const bestSubmission = submissions.filter((s) => s.verdict === "ACCEPTED")
+    .reduce<SubmissionResponse | undefined>((best, current) =>
+      !best || (current.executionTimeMs ?? Infinity) < (best.executionTimeMs ?? Infinity) ? current : best,
+    undefined);
 
   if (isLoading) {
     return (
@@ -77,6 +96,13 @@ export default function SubmissionHistoryPanel({
         </div>
       </div>
     );
+  }
+
+  if (error) {
+    return <div className="sh-panel__empty" role="alert">
+      <p>{error}</p>
+      <button onClick={fetchSubmissions}>Thử lại</button>
+    </div>;
   }
 
   if (submissions.length === 0) {

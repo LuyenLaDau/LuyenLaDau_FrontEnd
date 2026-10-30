@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
+import { getApiErrorMessage } from "../../utils/apiError";
 import {
   FiSearch, FiPlus, FiEdit2, FiTrash2, FiCode,
   FiChevronLeft, FiChevronRight, FiAlertTriangle,
@@ -22,6 +23,13 @@ export default function AdminProblemManagementPage() {
   const [totalPages, setTotalPages] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [maxTimeLimitSeconds, setMaxTimeLimitSeconds] = useState<number | null>(null);
+  const [limitsError, setLimitsError] = useState<string | null>(null);
+  const [limitsRefreshKey, setLimitsRefreshKey] = useState(0);
+  const editRequest = useRef<AbortController | null>(null);
+  const saving = useRef(false);
+  const deleting = useRef(false);
 
   const [filters, setFilters] = useState<AdminProblemFilters>({
     keyword: "",
@@ -41,59 +49,101 @@ export default function AdminProblemManagementPage() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   // ── Fetch problems ──
-  const fetchProblems = useCallback(async () => {
+  const refreshProblems = () => {
     setIsLoading(true);
     setError(null);
-    try {
-      const data = await adminService.getProblems(filters);
-      setProblems(data.content);
-      setTotalElements(data.totalElements);
-      setTotalPages(data.totalPages);
-    } catch (err: any) {
-      const msg = err.response?.data?.message || "Không thể tải danh sách bài";
-      setError(msg);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [filters]);
+    setRefreshKey((previous) => previous + 1);
+  };
 
   useEffect(() => {
-    fetchProblems();
-  }, [fetchProblems]);
+    const controller = new AbortController();
+    let movingToValidPage = false;
+    adminService.getProblems(filters, controller.signal)
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        const lastPage = Math.max(0, data.totalPages - 1);
+        if (filters.page > lastPage) {
+          movingToValidPage = true;
+          setFilters((previous) => ({ ...previous, page: lastPage }));
+          return;
+        }
+        setProblems(data.content);
+        setTotalElements(data.totalElements);
+        setTotalPages(data.totalPages);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) setError(getApiErrorMessage(err, "Không thể tải danh sách bài"));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted && !movingToValidPage) setIsLoading(false);
+      });
+    return () => controller.abort();
+  }, [filters, refreshKey]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    adminService.getProblemLimits(controller.signal)
+      .then((limits) => {
+        if (!controller.signal.aborted) {
+          setMaxTimeLimitSeconds(limits.maxTimeLimitSeconds);
+          setLimitsError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) setLimitsError(getApiErrorMessage(err, "Không thể tải giới hạn thực thi"));
+      });
+    return () => {
+      controller.abort();
+    };
+  }, [limitsRefreshKey]);
+
+  useEffect(() => () => { editRequest.current?.abort(); }, []);
 
   // ── Handlers ──
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setIsLoading(true);
     setFilters((prev) => ({ ...prev, keyword: e.target.value, page: 0 }));
   };
 
   const handleDifficultyFilter = (diff: "" | "EASY" | "MEDIUM" | "HARD") => {
+    if (filters.difficulty === diff) return;
+    setIsLoading(true);
     setFilters((prev) => ({ ...prev, difficulty: diff, page: 0 }));
   };
 
   const handlePageChange = (newPage: number) => {
+    if (filters.page === newPage) return;
+    setIsLoading(true);
     setFilters((prev) => ({ ...prev, page: newPage }));
   };
 
   // Open create form
   const handleCreate = () => {
+    editRequest.current?.abort();
     setEditTarget(null);
     setShowForm(true);
   };
 
   // Open edit form — fetch full detail first
   const handleEdit = async (problem: AdminProblemResponse) => {
+    editRequest.current?.abort();
+    const controller = new AbortController();
+    editRequest.current = controller;
     try {
-      const detail = await adminService.getProblemById(problem.id);
+      const detail = await adminService.getProblemById(problem.id, controller.signal);
+      if (controller.signal.aborted) return;
       setEditTarget(detail);
       setShowForm(true);
-    } catch (err: any) {
-      const msg = err.response?.data?.message || "Không thể tải chi tiết bài";
-      setError(msg);
+    } catch (err: unknown) {
+      if (!controller.signal.aborted) setError(getApiErrorMessage(err, "Không thể tải chi tiết bài"));
     }
   };
 
   // Save (create or update)
   const handleSave = async (data: CreateProblemRequest) => {
+    if (saving.current) return;
+    saving.current = true;
     setIsSaving(true);
     try {
       if (editTarget) {
@@ -103,27 +153,26 @@ export default function AdminProblemManagementPage() {
       }
       setShowForm(false);
       setEditTarget(null);
-      await fetchProblems();
-    } catch (err: any) {
-      const msg = err.response?.data?.message || "Không thể lưu bài";
-      setError(msg);
+      refreshProblems();
     } finally {
+      saving.current = false;
       setIsSaving(false);
     }
   };
 
   // Delete
   const handleDeleteConfirm = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || deleting.current) return;
+    deleting.current = true;
     setIsDeleting(true);
     try {
       await adminService.deleteProblem(deleteTarget.id);
       setDeleteTarget(null);
-      await fetchProblems();
-    } catch (err: any) {
-      const msg = err.response?.data?.message || "Không thể xóa bài";
-      setError(msg);
+      refreshProblems();
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, "Không thể xóa bài"));
     } finally {
+      deleting.current = false;
       setIsDeleting(false);
     }
   };
@@ -157,7 +206,7 @@ export default function AdminProblemManagementPage() {
             Tổng cộng {totalElements} bài trong hệ thống
           </span>
         </div>
-        <button className="admin-problems__create-btn" onClick={handleCreate}>
+        <button className="admin-problems__create-btn" onClick={handleCreate} disabled={maxTimeLimitSeconds === null}>
           <FiPlus size={16} />
           Tạo Bài Mới
         </button>
@@ -228,6 +277,12 @@ export default function AdminProblemManagementPage() {
       </div>
 
       {/* ── Error Banner ── */}
+      {limitsError && (
+        <div className="admin-problems__error" role="alert">
+          <span>{limitsError}</span>
+          <button onClick={() => setLimitsRefreshKey((previous) => previous + 1)}>Thử lại</button>
+        </div>
+      )}
       {error && (
         <div className="admin-problems__error">
           <FiAlertTriangle size={16} />
@@ -294,6 +349,7 @@ export default function AdminProblemManagementPage() {
                         className="admin-problems__action-btn admin-problems__action-btn--edit"
                         onClick={() => handleEdit(p)}
                         title="Sửa bài"
+                        disabled={maxTimeLimitSeconds === null}
                       >
                         <FiEdit2 size={14} />
                       </button>
@@ -351,6 +407,7 @@ export default function AdminProblemManagementPage() {
           onSave={handleSave}
           onClose={() => { setShowForm(false); setEditTarget(null); }}
           isSaving={isSaving}
+          maxTimeLimitSeconds={maxTimeLimitSeconds ?? 60}
         />
       )}
 

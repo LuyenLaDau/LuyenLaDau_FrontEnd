@@ -61,7 +61,6 @@ export default function CVReviewPage() {
     }
   };
 
-
   const formatRubricFeedback = (feedback: any): string => {
     if (!feedback) return "";
     let clean = "";

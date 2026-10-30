@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { Badge } from "../../components";
 import { questionBankService } from "../../services";
-import type { QuestionBankItem, QuestionBankFilters } from "../../types";
+import type { QuestionBankPageResponse, QuestionBankFilters } from "../../types";
+import { getApiErrorMessage } from "../../utils/apiError";
 import {
   FiSearch,
   FiCheckCircle,
@@ -32,23 +33,30 @@ const categoryColors: Record<string, string> = {
  */
 export default function QuestionBankPage() {
   // ── Filter state ──
-  const [activeCategory, setActiveCategory] = useState<string>("All");
-  const [activeLevel, setActiveLevel] = useState<string>("All");
+  const [query, setQuery] = useState({ category: "All", level: "All", keyword: "", page: 0 });
+  const { category: activeCategory, level: activeLevel, keyword: debouncedSearch, page: currentPage } = query;
   const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
 
   // ── Data state ──
-  const [questions, setQuestions] = useState<QuestionBankItem[]>([]);
+  const [resultState, setResultState] = useState<{
+    key: string; data: QuestionBankPageResponse | null; error: string | null;
+  }>({ key: "", data: null, error: null });
   const [filters, setFilters] = useState<QuestionBankFilters>({
     categories: [],
     levels: [],
     domains: [],
   });
-  const [totalElements, setTotalElements] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
-  const [currentPage, setCurrentPage] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [filtersError, setFiltersError] = useState<string | null>(null);
+  const [filtersRetryKey, setFiltersRetryKey] = useState(0);
+  const [retryKey, setRetryKey] = useState(0);
   const pageSize = 12;
+  const requestKey = JSON.stringify([activeCategory, activeLevel, debouncedSearch, currentPage, retryKey]);
+  const currentResult = resultState.key === requestKey;
+  const questions = currentResult ? resultState.data?.content ?? [] : [];
+  const totalElements = currentResult ? resultState.data?.totalElements ?? 0 : 0;
+  const totalPages = currentResult ? resultState.data?.totalPages ?? 0 : 0;
+  const loading = !currentResult || debouncedSearch !== searchQuery.trim();
+  const error = currentResult ? resultState.error : null;
 
   // ── Expanded answer state ──
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -56,50 +64,69 @@ export default function QuestionBankPage() {
   // ── Debounce search ──
   useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearch(searchQuery);
-      setCurrentPage(0);
+      const keyword = searchQuery.trim();
+      setQuery((previous) => previous.keyword === keyword ? previous : { ...previous, keyword, page: 0 });
     }, 400);
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
   // ── Fetch filter options on mount ──
   useEffect(() => {
-    questionBankService.getFilters().then(setFilters).catch(console.error);
-  }, []);
+    const controller = new AbortController();
+    questionBankService.getFilters(controller.signal)
+      .then((options) => {
+        if (!controller.signal.aborted) {
+          setFilters(options);
+          setFiltersError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) setFiltersError(getApiErrorMessage(err, "Không thể tải bộ lọc câu hỏi."));
+      });
+    return () => controller.abort();
+  }, [filtersRetryKey]);
 
   // ── Fetch questions ──
-  const fetchQuestions = useCallback(async () => {
-    setLoading(true);
-    try {
-      const result = await questionBankService.getQuestions({
+  useEffect(() => {
+    const controller = new AbortController();
+    questionBankService.getQuestions({
         category: activeCategory === "All" ? undefined : activeCategory,
         level: activeLevel === "All" ? undefined : activeLevel,
         keyword: debouncedSearch || undefined,
         page: currentPage,
         size: pageSize,
+      }, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        const lastPage = Math.max(0, result.totalPages - 1);
+        if (currentPage > lastPage) {
+          setQuery((previous) => ({ ...previous, page: lastPage }));
+          return;
+        }
+        setResultState({ key: requestKey, data: result, error: null });
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) {
+          setResultState({ key: requestKey, data: null,
+            error: getApiErrorMessage(err, "Không thể tải câu hỏi. Vui lòng thử lại.") });
+        }
       });
-      setQuestions(result.content);
-      setTotalElements(result.totalElements);
-      setTotalPages(result.totalPages);
-    } catch (err) {
-      console.error("Failed to fetch questions:", err);
-    } finally {
-      setLoading(false);
-    }
-  }, [activeCategory, activeLevel, debouncedSearch, currentPage]);
-
-  useEffect(() => {
-    fetchQuestions();
-  }, [fetchQuestions]);
+    return () => controller.abort();
+  }, [activeCategory, activeLevel, debouncedSearch, currentPage, requestKey]);
 
   const handleCategoryChange = (cat: string) => {
-    setActiveCategory(cat);
-    setCurrentPage(0);
+    setExpandedId(null);
+    setQuery((previous) => ({ ...previous, category: cat, page: 0 }));
   };
 
   const handleLevelChange = (lvl: string) => {
-    setActiveLevel(lvl);
-    setCurrentPage(0);
+    setExpandedId(null);
+    setQuery((previous) => ({ ...previous, level: lvl, page: 0 }));
+  };
+
+  const handlePageChange = (page: number) => {
+    setExpandedId(null);
+    setQuery((previous) => ({ ...previous, page }));
   };
 
   const getCategoryColor = (cat: string) =>
@@ -169,7 +196,7 @@ export default function QuestionBankPage() {
               type="text"
               placeholder="Tìm kiếm câu hỏi..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => { setSearchQuery(e.target.value); setExpandedId(null); }}
               className="qb__search-input"
             />
           </div>
@@ -195,6 +222,13 @@ export default function QuestionBankPage() {
         </div>
       </div>
 
+      {filtersError && (
+        <div className="qb__error" role="alert">
+          <p>Không thể tải bộ lọc câu hỏi: {filtersError}</p>
+          <button onClick={() => setFiltersRetryKey((previous) => previous + 1)}>Tải lại bộ lọc</button>
+        </div>
+      )}
+
       {/* ══════════════════════════════════════
          RESULTS COUNT
          ══════════════════════════════════════ */}
@@ -212,6 +246,11 @@ export default function QuestionBankPage() {
         <div className="qb__empty">
           <FiLoader size={32} className="qb__spinner" />
           <p>Đang tải câu hỏi...</p>
+        </div>
+      ) : error ? (
+        <div className="qb__error" role="alert">
+          <p>Không thể tải câu hỏi: {error}</p>
+          <button onClick={() => setRetryKey((previous) => previous + 1)}>Thử lại</button>
         </div>
       ) : questions.length > 0 ? (
         <>
@@ -311,7 +350,7 @@ export default function QuestionBankPage() {
               <button
                 className="qb__pagination-btn"
                 disabled={currentPage === 0}
-                onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
+                onClick={() => handlePageChange(Math.max(0, currentPage - 1))}
               >
                 <FiChevronLeft size={16} />
                 Trước
@@ -342,7 +381,7 @@ export default function QuestionBankPage() {
                         className={`qb__pagination-page ${
                           currentPage === item ? "qb__pagination-page--active" : ""
                         }`}
-                        onClick={() => setCurrentPage(item as number)}
+                        onClick={() => handlePageChange(item)}
                       >
                         {(item as number) + 1}
                       </button>
@@ -353,7 +392,7 @@ export default function QuestionBankPage() {
                 className="qb__pagination-btn"
                 disabled={currentPage >= totalPages - 1}
                 onClick={() =>
-                  setCurrentPage((p) => Math.min(totalPages - 1, p + 1))
+                  handlePageChange(Math.min(totalPages - 1, currentPage + 1))
                 }
               >
                 Sau

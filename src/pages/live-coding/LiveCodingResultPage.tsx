@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { problemService } from "../../services";
+import { problemService, codeExecutionService } from "../../services";
+import { getApiErrorMessage } from "../../utils/apiError";
 import type { ProblemResponse, SubmissionResponse } from "../../types";
 import {
   FiCheckCircle,
@@ -18,46 +19,64 @@ import {
  * Displays the latest submission's verdict, per-test results, and submitted code.
  */
 export default function LiveCodingResultPage() {
+  const { id } = useParams();
+  return <CodingResult key={id} />;
+}
+
+function CodingResult() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const problemId = Number(id);
+  const validProblemId = Number.isSafeInteger(problemId) && problemId > 0;
 
   const [problem, setProblem] = useState<ProblemResponse | null>(null);
   const [submissions, setSubmissions] = useState<SubmissionResponse[]>([]);
   const [selectedSubmission, setSelectedSubmission] = useState<SubmissionResponse | null>(null);
+  const [selectedSubmissionId, setSelectedSubmissionId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!problemId || isNaN(problemId)) {
-      setError("Invalid problem ID");
-      setIsLoading(false);
-      return;
-    }
+    if (!validProblemId) return;
+    const controller = new AbortController();
 
     const fetchData = async () => {
-      setIsLoading(true);
       try {
         const [problemData, submissionData] = await Promise.all([
-          problemService.getProblem(problemId),
-          problemService.getSubmissions(problemId),
+          problemService.getProblem(problemId, controller.signal),
+          problemService.getSubmissions(problemId, controller.signal),
         ]);
+        if (controller.signal.aborted) return;
         setProblem(problemData);
         setSubmissions(submissionData);
         if (submissionData.length > 0) {
-          setSelectedSubmission(submissionData[0]); // latest submission
+          setSelectedSubmissionId(submissionData[0].id);
         }
-      } catch (err: any) {
-        setError(err.response?.data?.message || "Failed to load data");
+      } catch (err: unknown) {
+        if (!controller.signal.aborted) setError(getApiErrorMessage(err, "Failed to load data"));
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     };
 
     fetchData();
-  }, [problemId]);
+    return () => controller.abort();
+  }, [problemId, validProblemId]);
 
-  if (isLoading) {
+  useEffect(() => {
+    if (!selectedSubmissionId) return;
+    const controller = new AbortController();
+    codeExecutionService.getSubmission(selectedSubmissionId, controller.signal)
+      .then((detail) => {
+        if (!controller.signal.aborted) setSelectedSubmission(detail);
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) setError(getApiErrorMessage(err, "Failed to load submission"));
+      });
+    return () => controller.abort();
+  }, [selectedSubmissionId]);
+
+  if (validProblemId && !error && (isLoading || (selectedSubmissionId && selectedSubmission?.id !== selectedSubmissionId))) {
     return (
       <div className="route-guard-loading">
         <div className="route-guard-loading__spinner" />
@@ -66,11 +85,11 @@ export default function LiveCodingResultPage() {
     );
   }
 
-  if (error || !problem) {
+  if (!validProblemId || error || !problem) {
     return (
       <div className="live-coding-session__error">
         <h2>⚠️ Lỗi</h2>
-        <p>{error || "Không tìm thấy bài tập."}</p>
+        <p>{!validProblemId ? "Invalid problem ID" : error || "Không tìm thấy bài tập."}</p>
         <button onClick={() => navigate("/live-coding")} className="live-coding-card__btn-start">
           ← Quay lại danh sách
         </button>
@@ -237,7 +256,7 @@ export default function LiveCodingResultPage() {
                         cursor: "pointer",
                         background: s.id === sub.id ? "rgba(138, 109, 31, 0.06)" : undefined,
                       }}
-                      onClick={() => setSelectedSubmission(s)}
+                      onClick={() => setSelectedSubmissionId(s.id)}
                     >
                       <span className="live-coding-result__metric-lbl">
                         #{idx + 1} — {s.language} — {formatDate(s.createdAt)}

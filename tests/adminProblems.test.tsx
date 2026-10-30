@@ -1,0 +1,170 @@
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
+import AdminProblemFormModal from "../src/pages/admin/AdminProblemFormModal";
+import AdminProblemManagementPage from "../src/pages/admin/AdminProblemManagementPage";
+import type { AdminProblemResponse } from "../src/types/admin.types";
+
+const { getProblems, getProblemById, getProblemLimits, createProblem, updateProblem, deleteProblem } = vi.hoisted(() => ({
+  getProblems: vi.fn(), getProblemById: vi.fn(), getProblemLimits: vi.fn(),
+  createProblem: vi.fn(), updateProblem: vi.fn(), deleteProblem: vi.fn(),
+}));
+vi.mock("../src/services/adminService", () => ({ default: {
+  getProblems, getProblemById, getProblemLimits, createProblem, updateProblem, deleteProblem,
+} }));
+
+const problem: AdminProblemResponse = {
+  id: 1, code: "#001", title: "Two Sum", difficulty: "EASY", category: "Array", description: "Description",
+  acceptedRate: "50%", timeLimitDisplay: "15 mins", timeLimitSeconds: 10,
+  testCaseCount: 2, createdAt: "", updatedAt: "",
+  languages: { python: { label: "Python", filename: "solution.py", monacoLanguage: "python", code: "pass" } },
+  testCases: [{ input: "a", expectedOutput: "a", orderIndex: 1 }, { input: "b", expectedOutput: "b", orderIndex: 2 }],
+};
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  getProblemLimits.mockResolvedValue({ maxTimeLimitSeconds: 60 });
+  getProblems.mockResolvedValue({ content: [problem], totalElements: 1, totalPages: 1 });
+  getProblemById.mockResolvedValue(problem);
+});
+
+function editForm(save = vi.fn().mockResolvedValue(undefined), value = problem) {
+  render(<AdminProblemFormModal problem={value} onSave={save} onClose={() => {}} isSaving={false} />);
+  return save;
+}
+
+it.each(["{invalid json", "{}", "[]", "null", '{"rust":{"code":"pass"}}', '{"python":{"code":""}}'])(
+  "blocks invalid boilerplate without calling Save: %s", async (json) => {
+    const save = editForm();
+    fireEvent.click(screen.getByRole("button", { name: "Boilerplate Code" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Boilerplate Code JSON" }), { target: { value: json } });
+    fireEvent.click(screen.getByRole("button", { name: "Cập nhật" }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(save).not.toHaveBeenCalled();
+  },
+);
+
+it("sends empty strings to explicitly clear optional metadata", async () => {
+  const save = editForm();
+  fireEvent.change(screen.getByPlaceholderText("49.8%"), { target: { value: "" } });
+  fireEvent.change(screen.getByPlaceholderText("30 mins"), { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: "Cập nhật" }));
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  expect(save.mock.calls[0][0].acceptedRate).toBe("");
+  expect(save.mock.calls[0][0].timeLimitDisplay).toBe("");
+});
+
+it("reindexes tests after removal/addition and preserves a test with empty input and output", async () => {
+  const save = editForm();
+  fireEvent.click(screen.getByRole("button", { name: "Test Cases (2)" }));
+  fireEvent.click(screen.getByRole("button", { name: "Xóa test 1" }));
+  fireEvent.click(screen.getByRole("button", { name: "Thêm Test Case" }));
+  fireEvent.click(screen.getByRole("button", { name: "Cập nhật" }));
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  expect(save.mock.calls[0][0].testCases).toEqual([
+    { input: "b", expectedOutput: "b", orderIndex: 1, isHidden: false },
+    { input: "", expectedOutput: "", orderIndex: 2, isHidden: false },
+  ]);
+});
+
+it("shows server Save errors inside the form", async () => {
+  const save = vi.fn().mockRejectedValue(new Error("Mã bài đã tồn tại"));
+  editForm(save);
+  fireEvent.click(screen.getByRole("button", { name: "Cập nhật" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("Mã bài đã tồn tại");
+  expect(screen.getByRole("button", { name: "Cập nhật" })).toBeTruthy();
+});
+
+it("uses the server execution limit and blocks values above it", async () => {
+  getProblemLimits.mockResolvedValue({ maxTimeLimitSeconds: 15 });
+  render(<AdminProblemManagementPage />);
+  const edit = await screen.findByTitle("Sửa bài");
+  await waitFor(() => expect((edit as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(edit);
+  const input = await screen.findByRole("spinbutton");
+  expect(input.getAttribute("max")).toBe("15");
+  fireEvent.change(input, { target: { value: "16" } });
+  fireEvent.click(screen.getByRole("button", { name: "Cập nhật" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("1 đến 15");
+  expect(updateProblem).not.toHaveBeenCalled();
+});
+
+it("ignores stale search responses and aborts the previous request", async () => {
+  let oldResponse!: (data: object) => void;
+  let newResponse!: (data: object) => void;
+  getProblems.mockResolvedValueOnce({ content: [problem], totalElements: 1, totalPages: 1 })
+    .mockReturnValueOnce(new Promise((resolve) => { oldResponse = resolve; }))
+    .mockReturnValueOnce(new Promise((resolve) => { newResponse = resolve; }));
+  render(<AdminProblemManagementPage />);
+  await screen.findByText("Two Sum");
+  const search = screen.getByPlaceholderText("Tìm kiếm theo tiêu đề...");
+  fireEvent.change(search, { target: { value: "old query" } });
+  await waitFor(() => expect(getProblems).toHaveBeenCalledTimes(2));
+  fireEvent.change(search, { target: { value: "new query" } });
+  await waitFor(() => expect(getProblems).toHaveBeenCalledTimes(3));
+  expect(getProblems.mock.calls[1][1].aborted).toBe(true);
+  await act(async () => { newResponse({ content: [{ ...problem, title: "NEW result" }], totalElements: 1, totalPages: 1 }); });
+  await act(async () => { oldResponse({ content: [{ ...problem, title: "OLD result" }], totalElements: 1, totalPages: 1 }); });
+  expect(screen.getByText("NEW result")).toBeTruthy();
+  expect(screen.queryByText("OLD result")).toBeNull();
+});
+
+it("returns to the previous valid page after deleting the last row on the last page", async () => {
+  let deleted = false;
+  getProblems.mockImplementation(async ({ page }: { page: number }) => ({
+    content: deleted && page === 1 ? [] : [problem], totalElements: deleted ? 10 : 11, totalPages: deleted ? 1 : 2,
+  }));
+  deleteProblem.mockImplementation(async () => { deleted = true; });
+  render(<AdminProblemManagementPage />);
+  await screen.findByText("Two Sum");
+  fireEvent.click(screen.getByRole("button", { name: "2" }));
+  await waitFor(() => expect(getProblems).toHaveBeenCalledTimes(2));
+  await screen.findByText("Two Sum");
+  fireEvent.click(screen.getByTitle("Xóa bài"));
+  fireEvent.click(screen.getByRole("button", { name: "Xóa" }));
+  await waitFor(() => expect(getProblems.mock.calls.at(-1)?.[0].page).toBe(0));
+  await screen.findByText("Two Sum");
+  expect(screen.queryByText("Không tìm thấy bài nào")).toBeNull();
+});
+
+it("can retry loading execution limits before enabling create", async () => {
+  getProblemLimits.mockRejectedValueOnce(new Error("Không thể tải giới hạn"))
+    .mockResolvedValueOnce({ maxTimeLimitSeconds: 60 });
+  render(<AdminProblemManagementPage />);
+  const alert = await screen.findByRole("alert");
+  expect((screen.getByRole("button", { name: "Tạo Bài Mới" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(within(alert).getByRole("button", { name: "Thử lại" }));
+  await waitFor(() => expect((screen.getByRole("button", { name: "Tạo Bài Mới" }) as HTMLButtonElement).disabled).toBe(false));
+});
+
+it("updates a problem and closes the form only after a successful save", async () => {
+  updateProblem.mockResolvedValue(problem);
+  render(<AdminProblemManagementPage />);
+  const edit = await screen.findByTitle("Sửa bài");
+  await waitFor(() => expect((edit as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(edit);
+  fireEvent.click(await screen.findByRole("button", { name: "Cập nhật" }));
+  await waitFor(() => expect(updateProblem).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Cập nhật" })).toBeNull());
+  expect(getProblems).toHaveBeenCalledTimes(2);
+});
+
+it("creates a new problem through the form with explicit languages and an empty-output test", async () => {
+  createProblem.mockResolvedValue(problem);
+  render(<AdminProblemManagementPage />);
+  const create = screen.getByRole("button", { name: "Tạo Bài Mới" });
+  await waitFor(() => expect((create as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(create);
+  fireEvent.change(screen.getByPlaceholderText("#001"), { target: { value: "#999" } });
+  fireEvent.change(screen.getByPlaceholderText("Two Sum"), { target: { value: "No output" } });
+  fireEvent.change(screen.getByPlaceholderText("Arrays"), { target: { value: "Array" } });
+  fireEvent.click(screen.getByRole("button", { name: "Nội dung" }));
+  fireEvent.change(screen.getByPlaceholderText("Mô tả bài toán... (hỗ trợ Markdown)"), { target: { value: "Print nothing" } });
+  fireEvent.click(screen.getByRole("button", { name: "Boilerplate Code" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Boilerplate Code JSON" }), { target: { value: JSON.stringify(problem.languages) } });
+  fireEvent.click(screen.getByRole("button", { name: "Tạo mới" }));
+  await waitFor(() => expect(createProblem).toHaveBeenCalledTimes(1));
+  expect(createProblem.mock.calls[0][0].testCases).toEqual([
+    { input: "", expectedOutput: "", isHidden: false, orderIndex: 1 },
+  ]);
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Tạo mới" })).toBeNull());
+});

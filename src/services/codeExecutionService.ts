@@ -24,9 +24,9 @@ const codeExecutionService = {
    * Get submission by ID → GET /api/submissions/{id}
    * Used to poll for results if needed.
    */
-  async getSubmission(submissionId: string): Promise<SubmissionResponse> {
+  async getSubmission(submissionId: string, signal?: AbortSignal): Promise<SubmissionResponse> {
     const { data } = await apiClient.get<ApiResponse<SubmissionResponse>>(
-      `/api/submissions/${submissionId}`
+      `/api/submissions/${submissionId}`, { signal }
     );
     return data.result;
   },

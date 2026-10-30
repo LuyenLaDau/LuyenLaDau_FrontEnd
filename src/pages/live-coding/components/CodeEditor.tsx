@@ -1,4 +1,4 @@
-import Editor, { type OnMount } from "@monaco-editor/react";
+import Editor, { type BeforeMount, type OnMount } from "@monaco-editor/react";
 import { FiGlobe } from "react-icons/fi";
 import type { LanguageBoilerplate } from "../../../types";
 import {
@@ -30,7 +30,7 @@ export default function CodeEditor({
   onLanguageChange,
   onEditorChange,
 }: CodeEditorProps) {
-  const handleEditorWillMount = (monaco: any) => {
+  const handleEditorWillMount: BeforeMount = (monaco) => {
     monaco.editor.defineTheme(THEME_NAME, ACADEMIC_CREAM_THEME);
   };
 

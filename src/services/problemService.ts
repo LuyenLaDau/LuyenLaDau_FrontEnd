@@ -28,7 +28,11 @@ const problemService = {
     page?: number;
     size?: number;
   }): Promise<{ content: ProblemResponse[]; totalElements: number; totalPages: number }> {
-    const { data } = await apiClient.get<ApiResponse<any>>("/api/problems", { params });
+    const { data } = await apiClient.get<ApiResponse<{
+      content: ProblemResponse[];
+      totalElements: number;
+      totalPages: number;
+    }>>("/api/problems", { params });
     const result = data.result;
     return {
       content: result.content || [],
@@ -40,9 +44,9 @@ const problemService = {
   /**
    * Get problem detail with visible test cases + boilerplate code.
    */
-  async getProblem(problemId: number): Promise<ProblemResponse> {
+  async getProblem(problemId: number, signal?: AbortSignal): Promise<ProblemResponse> {
     const { data } = await apiClient.get<ApiResponse<ProblemResponse>>(
-      `/api/problems/${problemId}`
+      `/api/problems/${problemId}`, { signal }
     );
     return data.result;
   },
@@ -50,10 +54,11 @@ const problemService = {
   /**
    * Run code in sandbox mode — custom stdin, no test case judging.
    */
-  async runCode(problemId: number, request: Omit<RunCodeRequest, "problemId">): Promise<SubmissionResponse> {
+  async runCode(problemId: number, request: Omit<RunCodeRequest, "problemId">, signal?: AbortSignal): Promise<SubmissionResponse> {
     const { data } = await apiClient.post<ApiResponse<SubmissionResponse>>(
       `/api/problems/${problemId}/run`,
-      request
+      request,
+      { timeout: 0, signal }
     );
     return data.result;
   },
@@ -62,10 +67,13 @@ const problemService = {
    * Submit code for judging — runs against ALL test cases.
    * Returns verdict + per-test results.
    */
-  async submitCode(problemId: number, request: Omit<SubmitCodeRequest, "problemId">): Promise<SubmissionResponse> {
+  async submitCode(problemId: number, request: Omit<SubmitCodeRequest, "problemId">, signal?: AbortSignal): Promise<SubmissionResponse> {
     const { data } = await apiClient.post<ApiResponse<SubmissionResponse>>(
       `/api/problems/${problemId}/submit`,
-      request
+      request,
+      // Judging runs all tests sequentially. Each execution is bounded by the backend;
+      // a fixed browser timeout can expire while the submission is still being judged.
+      { timeout: 0, signal }
     );
     return data.result;
   },
@@ -73,9 +81,9 @@ const problemService = {
   /**
    * Get user's submission history for a problem.
    */
-  async getSubmissions(problemId: number): Promise<SubmissionResponse[]> {
+  async getSubmissions(problemId: number, signal?: AbortSignal): Promise<SubmissionResponse[]> {
     const { data } = await apiClient.get<ApiResponse<SubmissionResponse[]>>(
-      `/api/problems/${problemId}/submissions`
+      `/api/problems/${problemId}/submissions`, { signal }
     );
     return data.result;
   },

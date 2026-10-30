@@ -1811,6 +1811,231 @@ body {
   color: var(--color-neutral-400);
 }
 
+.qb__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--color-error);
+  color: var(--color-error);
+}
+
+.qb__error p {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+}
+
+.qb__error button {
+  padding: 0.5rem 0.75rem;
+  background: transparent;
+  border: 1px solid currentColor;
+  color: inherit;
+  font-family: var(--font-label);
+  cursor: pointer;
+}
+
+/* ── Skill Tags ── */
+.qb__card-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+.qb__skill-tag {
+  display: inline-block;
+  font-family: var(--font-label);
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.2rem 0.5rem;
+  border-radius: 3px;
+  background: rgba(41, 128, 185, 0.1);
+  color: #2980B9;
+  border: 1px solid rgba(41, 128, 185, 0.2);
+}
+
+/* ── Target Roles ── */
+.qb__card-roles {
+  margin-top: 0.6rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-neutral-100);
+}
+
+.qb__card-roles-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+}
+
+.qb__role-tag {
+  display: inline-block;
+  font-family: var(--font-label);
+  font-size: 0.6rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  padding: 0.15rem 0.4rem;
+  border-radius: 3px;
+  background: rgba(30, 36, 34, 0.06);
+  color: var(--color-neutral-500);
+  border: 1px solid var(--color-neutral-100);
+}
+
+/* ── Collapsible Answer ── */
+.qb__card-answer-section {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--color-neutral-100);
+  padding-top: 0.5rem;
+}
+
+.qb__card-answer-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-label);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-neutral-400);
+  padding: 0.25rem 0;
+  transition: color 0.2s ease;
+}
+
+.qb__card-answer-toggle:hover {
+  color: var(--color-neutral-600);
+}
+
+.qb__card-answer {
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  background: var(--color-neutral-50, #f9f9f8);
+  border-radius: 6px;
+  border-left: 3px solid #2980B9;
+  animation: qb-answer-slide 0.25s ease-out;
+}
+
+.qb__card-answer p {
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--color-neutral-600);
+  margin: 0;
+}
+
+@keyframes qb-answer-slide {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Pagination ── */
+.qb__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  padding: 1rem 0;
+}
+
+.qb__pagination-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: none;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: 6px;
+  padding: 0.45rem 0.85rem;
+  cursor: pointer;
+  font-family: var(--font-label);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-neutral-500);
+  transition: all 0.2s ease;
+}
+
+.qb__pagination-btn:hover:not(:disabled) {
+  border-color: var(--color-neutral-400);
+  color: var(--color-neutral-700);
+  background: var(--color-neutral-50, #f9f9f8);
+}
+
+.qb__pagination-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.qb__pagination-pages {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.qb__pagination-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-neutral-400);
+  transition: all 0.2s ease;
+}
+
+.qb__pagination-page:hover {
+  border-color: var(--color-neutral-200);
+  color: var(--color-neutral-600);
+}
+
+.qb__pagination-page--active {
+  background: var(--color-neutral-800, #1E2422);
+  color: #fff;
+  border-color: var(--color-neutral-800, #1E2422);
+}
+
+.qb__pagination-ellipsis {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  color: var(--color-neutral-300);
+}
+
+/* ── Loading Spinner ── */
+.qb__spinner {
+  animation: qb-spin 1s linear infinite;
+  color: var(--color-neutral-400);
+}
+
+@keyframes qb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 
 /* ═══════════════════════════════════════════
    RADAR CHART
