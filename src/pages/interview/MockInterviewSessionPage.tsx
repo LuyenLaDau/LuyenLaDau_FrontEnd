@@ -76,6 +76,7 @@ export default function MockInterviewSessionPage() {
   const hasSpokenOpeningRef = useRef(false);
   const [isTtsMuted, setIsTtsMuted] = useState(false);
   const [isTtsSpeaking, setIsTtsSpeaking] = useState(false);
+  const [hybridMemoryInfo, setHybridMemoryInfo] = useState<any>(null);
 
   // Initialize WebAudioQueueManager on mount & listen for first user interaction to resume audio
   useEffect(() => {
@@ -555,6 +556,7 @@ export default function MockInterviewSessionPage() {
     try {
       const cancelWs = interviewService.streamTurnWebSocket(
         {
+          sessionId: sessionId || "session_default",
           persona: personaCode.toLowerCase(),
           targetRole: targetRole,
           seniorityLevel: setupData.seniorityLevel || "junior",
@@ -579,7 +581,8 @@ export default function MockInterviewSessionPage() {
               audioQueueRef.current?.enqueueBase64Audio(chunk.audio_base64, chunk.text);
             }
           },
-          onDone: async (fullText: string) => {
+          onDone: async (fullText: string, hybridStatus?: any) => {
+            if (hybridStatus) setHybridMemoryInfo(hybridStatus);
             const finalText = fullText || accumulatedText;
             setMessages((prev) =>
               prev.map((m) =>
@@ -783,6 +786,7 @@ export default function MockInterviewSessionPage() {
     try {
       const cancelWs = interviewService.streamTurnWebSocket(
         {
+          sessionId: sessionId || "session_default",
           persona: personaCode.toLowerCase(),
           targetRole: targetRole,
           seniorityLevel: setupData.seniorityLevel || "junior",
@@ -807,7 +811,8 @@ export default function MockInterviewSessionPage() {
               audioQueueRef.current?.enqueueBase64Audio(chunk.audio_base64, chunk.text);
             }
           },
-          onDone: async (fullText: string) => {
+          onDone: async (fullText: string, hybridStatus?: any) => {
+            if (hybridStatus) setHybridMemoryInfo(hybridStatus);
             const finalText = fullText || accumulatedText;
             setMessages((prev) =>
               prev.map((m) =>
@@ -951,6 +956,32 @@ export default function MockInterviewSessionPage() {
                     <span>•</span>
                     <span className="font-label text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 bg-secondary/15 text-secondary border border-secondary/40">
                       CHẾ ĐỘ NGHIÊM NGẶT
+                    </span>
+                  </>
+                )}
+                {hybridMemoryInfo && (
+                  <>
+                    <span>•</span>
+                    <span
+                      className={`font-label text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 border ${
+                        hybridMemoryInfo.provider === "cloud"
+                          ? "bg-purple-50 text-purple-700 border-purple-300 dark:bg-purple-950/40 dark:text-purple-400 dark:border-purple-700"
+                          : hybridMemoryInfo.compression_active || hybridMemoryInfo.status === "hybrid_active"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-700"
+                          : "bg-blue-50 text-blue-700 border-blue-300 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-700"
+                      }`}
+                      title={
+                        hybridMemoryInfo.status_description ||
+                        (hybridMemoryInfo.provider === "cloud"
+                          ? `Full Cloud AI: ${hybridMemoryInfo.model || "Groq Qwen 27B"} (128k context)`
+                          : `Edge Memory: Lượt ${hybridMemoryInfo.recent_turns_retained || hybridMemoryInfo.turn_count || 1}/4`)
+                      }
+                    >
+                      {hybridMemoryInfo.provider === "cloud"
+                        ? `☁️ CLOUD AI (${hybridMemoryInfo.model ? hybridMemoryInfo.model.split("/").pop() : "GROQ"})`
+                        : hybridMemoryInfo.compression_active || hybridMemoryInfo.status === "hybrid_active"
+                        ? "⚡ HYBRID MEMORY"
+                        : `🧠 EDGE MEMORY (${hybridMemoryInfo.recent_turns_retained || hybridMemoryInfo.turn_count || 1}/4)`}
                     </span>
                   </>
                 )}

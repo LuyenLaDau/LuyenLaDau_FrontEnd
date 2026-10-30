@@ -78,7 +78,7 @@ export const interviewService = {
         duration?: number;
         voice?: string;
       }) => void;
-      onDone: (fullText: string) => void;
+      onDone: (fullText: string, hybridStatus?: any) => void;
       onError: (err: any) => void;
     }
   ): () => void {
@@ -100,6 +100,7 @@ export const interviewService = {
       socket.onopen = () => {
         if (isClosed) return;
         const msg = {
+          session_id: payload.sessionId,
           persona: payload.persona,
           target_role: payload.targetRole,
           seniority_level: payload.seniorityLevel,
@@ -122,7 +123,10 @@ export const interviewService = {
           } else if (data.type === "audio") {
             callbacks.onAudio?.(data);
           } else if (data.type === "done") {
-            callbacks.onDone(data.full_text || "");
+            if (data.hybrid_memory_status) {
+              console.log("[Hybrid Memory Status WS]", data.hybrid_memory_status);
+            }
+            callbacks.onDone(data.full_text || "", data.hybrid_memory_status);
             isClosed = true;
             socket?.close();
           } else if (data.type === "error") {
@@ -167,7 +171,7 @@ export const interviewService = {
     payload: StreamTurnPayload,
     callbacks: {
       onToken: (token: string) => void;
-      onDone: (fullText: string) => void;
+      onDone: (fullText: string, hybridStatus?: any) => void;
       onError: (err: any) => void;
     },
     signal?: AbortSignal
@@ -178,6 +182,7 @@ export const interviewService = {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          session_id: payload.sessionId,
           persona: payload.persona,
           target_role: payload.targetRole,
           seniority_level: payload.seniorityLevel,
@@ -215,7 +220,10 @@ export const interviewService = {
               if (data.type === "token") {
                 callbacks.onToken(data.content);
               } else if (data.type === "done") {
-                callbacks.onDone(data.full_text || "");
+                if (data.hybrid_memory_status) {
+                  console.log("[Hybrid Memory Status SSE]", data.hybrid_memory_status);
+                }
+                callbacks.onDone(data.full_text || "", data.hybrid_memory_status);
               } else if (data.type === "error") {
                 callbacks.onError(new Error(data.message));
               }

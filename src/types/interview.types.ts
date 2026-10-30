@@ -23,6 +23,7 @@ export interface StreamTurnMessageItem {
 }
 
 export interface StreamTurnPayload {
+  sessionId?: string;
   persona: string;
   targetRole: string;
   seniorityLevel: string;
