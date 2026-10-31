@@ -1,9 +1,11 @@
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { GoogleLogin, type CredentialResponse } from "@react-oauth/google";
-import { Button, Input, Divider } from "../../components";
+import { Button, Input } from "../../components";
+import GoogleAuthButton from "../../components/auth/GoogleAuthButton";
 import { ROUTES } from "../../constants";
 import { useAuth } from "../../hooks/useAuth";
+import { getAuthReturnPath } from "../../utils/authRedirect";
+import Logo from "../../assets/LuyenLaDau-Logo.svg";
 
 /**
  * LoginPage - REF: AUTH-01
@@ -11,19 +13,19 @@ import { useAuth } from "../../hooks/useAuth";
  * Supports email/password login AND Google OAuth.
  */
 export default function LoginPage() {
-  const [email, setEmail] = useState("");
+  const location = useLocation();
+  const [email, setEmail] = useState((location.state as { email?: string } | null)?.email || "");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string; general?: string }>(
     {}
   );
 
-  const { login, googleLogin } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
 
   // Redirect destination: original page the user tried to access, or dashboard
-  const redirectTo = (location.state as { from?: string })?.from || ROUTES.DASHBOARD;
+  const redirectTo = getAuthReturnPath(location.state);
 
   const validate = (): boolean => {
     const newErrors: { email?: string; password?: string } = {};
@@ -67,6 +69,9 @@ export default function LoginPage() {
       const result = await login(email.trim(), password);
       if (result.success) {
         navigate(redirectTo);
+      } else if (result.code === 1024) {
+        setPassword("");
+        navigate("/verify-email", { state: { verificationEmail: email.trim().toLowerCase(), from: redirectTo } });
       } else {
         setErrors({ general: mapBackendError(result.error || "Đăng nhập thất bại") });
       }
@@ -78,51 +83,20 @@ export default function LoginPage() {
     }
   };
 
-  /**
-   * Google OAuth — GoogleLogin component returns credential (= Google ID Token JWT).
-   * This is exactly what backend POST /auth/google expects as { idToken }.
-   */
-  const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
-    const idToken = credentialResponse.credential;
-    if (!idToken) {
-      setErrors({ general: "Không nhận được token từ Google." });
-      return;
-    }
-
-    setIsLoading(true);
-    setErrors({});
-    try {
-      const result = await googleLogin(idToken);
-      if (result.success) {
-        navigate(redirectTo);
-      } else {
-        setErrors({ general: result.error });
-      }
-    } catch {
-      setErrors({ general: "Đăng nhập Google thất bại. Vui lòng thử lại." });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleGoogleError = () => {
-    setErrors({ general: "Đăng nhập Google thất bại." });
-  };
-
   return (
     <div className="login-page">
       <div className="auth-card">
         {/* ── Header ── */}
         <header className="auth-card__header">
-          <h1 className="auth-card__title">Luyện Là Đậu</h1>
-          <p className="auth-card__subtitle">Practice to Pass</p>
+          <Link to={ROUTES.HOME} className="auth-card__brand" aria-label="Về trang chủ Luyện Là Đậu" title="Về trang chủ">
+            <img src={Logo} alt="Logo Luyện Là Đậu" /><span>Luyện Là Đậu</span>
+          </Link>
+          <h1 className="auth-card__title">Đăng nhập</h1>
         </header>
-
-        <div className="auth-card__divider-top" />
 
         {/* ── General error ── */}
         {errors.general && (
-          <p className="font-body text-sm text-error text-center mb-4">
+          <p role="alert" className="font-body text-sm text-error text-center mb-4">
             {errors.general}
           </p>
         )}
@@ -131,9 +105,9 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="auth-card__form" noValidate>
           <Input
             id="login-email"
-            label="Candidate Email"
+            label="Email"
             type="email"
-            placeholder="identifier@domain.edu"
+            placeholder="ban@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             error={errors.email}
@@ -143,21 +117,14 @@ export default function LoginPage() {
 
           <Input
             id="login-password"
-            label="Access Key"
+            label="Mật khẩu"
             type="password"
-            placeholder="••••••••"
+            placeholder="Nhập mật khẩu"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             error={errors.password}
             autoComplete="current-password"
-            rightElement={
-              <Link
-                to={ROUTES.FORGOT_PASSWORD}
-                className="font-label text-xs font-semibold uppercase tracking-widest text-primary hover:text-secondary transition-colors"
-              >
-                Reset
-              </Link>
-            }
+            rightElement={<Link to="/forgot-password" state={{ from: redirectTo }} className="auth-forgot-link">Quên mật khẩu?</Link>}
           />
 
           <Button
@@ -168,47 +135,26 @@ export default function LoginPage() {
             fullWidth
             isLoading={isLoading}
           >
-            Authenticate
+            {isLoading ? "Đang đăng nhập..." : "Đăng nhập"}
           </Button>
         </form>
 
-        {/* ── Social login — Google OAuth ── */}
-        <Divider text="Alternate Protocol" className="my-2" />
-
-        <div className="auth-card__google-btn">
-          <GoogleLogin
-            onSuccess={handleGoogleSuccess}
-            onError={handleGoogleError}
-            theme="outline"
-            size="large"
-            width="100%"
-            text="continue_with"
-            shape="rectangular"
-          />
-        </div>
+        <GoogleAuthButton redirectTo={redirectTo} disabled={isLoading} />
 
         {/* ── Navigate to register ── */}
         <div className="auth-card__switch">
-          <span className="font-label text-xs uppercase tracking-widest text-neutral-400">
-            New candidate?
+          <span className="font-body text-sm text-neutral-400">
+            Chưa có tài khoản?
           </span>
           <Link
             to={ROUTES.REGISTER}
-            className="font-label text-xs font-semibold uppercase tracking-widest text-secondary hover:text-secondary-600 transition-colors"
+            state={{ from: redirectTo }}
+            className="font-body text-sm font-semibold text-secondary hover:text-secondary-600 transition-colors"
           >
-            Create Account →
+            Đăng ký
           </Link>
         </div>
 
-        {/* ── Footer ── */}
-        <footer className="auth-card__footer">
-          <span className="font-label text-xs uppercase tracking-widest text-neutral-400">
-            Session Access
-          </span>
-          <span className="font-label text-xs uppercase tracking-widest text-neutral-400">
-            v1.0
-          </span>
-        </footer>
       </div>
     </div>
   );

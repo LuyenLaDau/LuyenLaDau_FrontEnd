@@ -1,4 +1,4 @@
-export type { LoginCredentials, RegisterCredentials, AuthResponse, UserProfile, AuthState, AuthContextType } from "./auth.types";
+export type { LoginCredentials, RegisterCredentials, RegistrationResponse, AuthResponse, UserProfile, AuthState, AuthContextType } from "./auth.types";
 export type { ApiResponse, PaginatedResponse, SelectOption } from "./common.types";
 export * from "./interview.types";
 export type {

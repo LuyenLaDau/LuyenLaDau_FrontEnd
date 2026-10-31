@@ -5,7 +5,7 @@ import {
   cvEvaluationService,
   type RatingHistoryItem,
 } from "../../services/cvEvaluationService";
-import { cloudinaryService } from "../../services/cloudinaryService";
+import { getApiErrorMessage } from "../../utils/apiError";
 import {
   FiUpload,
   FiFileText,
@@ -47,23 +47,15 @@ export default function RubricsPage() {
   } | null>(null);
   const [error, setError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const scanRequest = useRef<{ key: string; id: string } | null>(null);
 
-  // Fetch real history on mount
   useEffect(() => {
-    loadHistory();
+    let active = true;
+    void cvEvaluationService.getHistory().then(data => { if (active) setHistory(data); })
+      .catch(error => { if (active) setError(getApiErrorMessage(error, "Không thể tải lịch sử CV. Vui lòng tải lại trang.")); })
+      .finally(() => { if (active) setIsLoadingHistory(false); });
+    return () => { active = false; };
   }, []);
-
-  const loadHistory = async () => {
-    try {
-      setIsLoadingHistory(true);
-      const data = await cvEvaluationService.getHistory();
-      setHistory(data);
-    } catch (err) {
-      console.error("Failed to load CV history:", err);
-    } finally {
-      setIsLoadingHistory(false);
-    }
-  };
 
   const isValidFile = (f: File) => {
     const validTypes = [
@@ -115,45 +107,22 @@ export default function RubricsPage() {
     }, 2400);
 
     try {
-      // 1. Direct secure upload
-      let uploadedFileUrl: string | undefined = undefined;
-      try {
-        const cldUrl = await cloudinaryService.uploadCv(file);
-        if (cldUrl) {
-          uploadedFileUrl = cldUrl;
-        }
-      } catch {
-        // Fallback silently to direct server evaluation if upload fails
-      }
-
-      // 2. Call backend rateCv passing file and uploadedFileUrl
+      const key = JSON.stringify([file.name, file.size, file.lastModified, targetRole.trim(), jobDescription.trim()]);
+      if (scanRequest.current?.key !== key) scanRequest.current = { key, id: crypto.randomUUID() };
       const result = await cvEvaluationService.rateCv(
         file,
         targetRole.trim() || "Software Engineer",
         jobDescription.trim(),
-        uploadedFileUrl
+        scanRequest.current.id
       );
 
       clearInterval(stageTimer);
 
       // Direct immediately to CV Review page
       navigate(`/rubrics/review/${result.id}`);
-    } catch (err: any) {
+    } catch (error) {
       clearInterval(stageTimer);
-      console.error("Scan error:", err);
-      const rawMsg = err?.response?.data?.message;
-      const isCleanUserMsg =
-        typeof rawMsg === "string" &&
-        rawMsg.trim().length > 0 &&
-        !rawMsg.includes("http") &&
-        !rawMsg.includes("Exception") &&
-        !rawMsg.includes("Error:") &&
-        !rawMsg.includes("{");
-      setError(
-        isCleanUserMsg
-          ? rawMsg
-          : "Quá trình phân tích CV gặp sự cố. Vui lòng thử lại hoặc tải lên file khác."
-      );
+      setError(getApiErrorMessage(error, "Quá trình phân tích CV gặp sự cố. Vui lòng thử lại."));
     } finally {
       setIsScanning(false);
     }
@@ -186,9 +155,6 @@ export default function RubricsPage() {
          ══════════════════════════════════════ */}
       <div className="rubrics-header">
         <div className="rubrics-header__info">
-          <span className="rubrics-header__ref">
-            HỆ THỐNG ĐÁNH GIÁ CHUẨN HOÁ // PHÂN TÍCH HỒ SƠ
-          </span>
           <h1 className="rubrics-header__title">
             ĐÁNH GIÁ & QUÉT CV TỰ ĐỘNG
           </h1>

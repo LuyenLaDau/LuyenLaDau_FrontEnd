@@ -1,31 +1,19 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Badge } from "../../components";
+import Pagination from "../../components/ui/Pagination";
 import { questionBankService } from "../../services";
 import type { QuestionBankPageResponse, QuestionBankFilters } from "../../types";
 import { getApiErrorMessage } from "../../utils/apiError";
+import { getQuestionCategoryLabel, getQuestionLevelLabel, getQuestionRoleLabel, getQuestionDomainLabel } from "../../utils/questionBankLabels";
 import {
   FiSearch,
   FiCheckCircle,
   FiBookOpen,
   FiTrendingUp,
-  FiChevronLeft,
-  FiChevronRight,
   FiChevronDown,
   FiChevronUp,
   FiLoader,
 } from "react-icons/fi";
-
-const categoryColors: Record<string, string> = {
-  "DevOps, Cloud & Security": "#2980B9",
-  "Backend & System Design": "#C0392B",
-  "Frontend & Mobile": "#C98A2E",
-  "Data & AI/ML": "#8E44AD",
-  "General Tech": "#1E2422",
-  "Behavioral": "#27AE60",
-  "System Design": "#E74C3C",
-  Technical: "#3498DB",
-  SQL: "#1E2422",
-};
 
 /**
  * QuestionBankPage — Library / Question Bank
@@ -33,7 +21,7 @@ const categoryColors: Record<string, string> = {
  */
 export default function QuestionBankPage() {
   // ── Filter state ──
-  const [query, setQuery] = useState({ category: "All", level: "All", keyword: "", page: 0 });
+  const [query, setQuery] = useState({ category: "All", level: "All", keyword: "", page: 0, size: 12 });
   const { category: activeCategory, level: activeLevel, keyword: debouncedSearch, page: currentPage } = query;
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -49,8 +37,9 @@ export default function QuestionBankPage() {
   const [filtersError, setFiltersError] = useState<string | null>(null);
   const [filtersRetryKey, setFiltersRetryKey] = useState(0);
   const [retryKey, setRetryKey] = useState(0);
-  const pageSize = 12;
-  const requestKey = JSON.stringify([activeCategory, activeLevel, debouncedSearch, currentPage, retryKey]);
+  const pageSize = query.size;
+  const results = useRef<HTMLDivElement>(null);
+  const requestKey = JSON.stringify([activeCategory, activeLevel, debouncedSearch, currentPage, pageSize, retryKey]);
   const currentResult = resultState.key === requestKey;
   const questions = currentResult ? resultState.data?.content ?? [] : [];
   const totalElements = currentResult ? resultState.data?.totalElements ?? 0 : 0;
@@ -112,7 +101,7 @@ export default function QuestionBankPage() {
         }
       });
     return () => controller.abort();
-  }, [activeCategory, activeLevel, debouncedSearch, currentPage, requestKey]);
+  }, [activeCategory, activeLevel, debouncedSearch, currentPage, pageSize, requestKey]);
 
   const handleCategoryChange = (cat: string) => {
     setExpandedId(null);
@@ -127,10 +116,8 @@ export default function QuestionBankPage() {
   const handlePageChange = (page: number) => {
     setExpandedId(null);
     setQuery((previous) => ({ ...previous, page }));
+    results.current?.scrollIntoView?.({ block: "start" });
   };
-
-  const getCategoryColor = (cat: string) =>
-    categoryColors[cat] || "#787776";
 
   return (
     <div className="qb">
@@ -139,8 +126,7 @@ export default function QuestionBankPage() {
          ══════════════════════════════════════ */}
       <div className="qb__header">
         <div>
-          <span className="qb__label">LIB-01 // QUESTION_BANK</span>
-          <h1 className="qb__title">Ngân Hàng Câu Hỏi</h1>
+          <h1 className="qb__title">Ngân hàng câu hỏi</h1>
           <span className="qb__label" style={{ marginTop: "0.25rem", display: "block" }}>
             {totalElements} câu hỏi trong hệ thống
           </span>
@@ -149,14 +135,14 @@ export default function QuestionBankPage() {
         {/* Stats mini-cards */}
         <div className="qb__stats">
           <div className="qb__stat-card">
-            <FiBookOpen size={18} className="text-secondary" />
+            <FiBookOpen size={18} className="qb__stat-icon" />
             <div>
               <span className="qb__stat-value">{totalElements}</span>
-              <span className="qb__stat-name">Tổng câu hỏi</span>
+              <span className="qb__stat-name">Tổng số câu hỏi</span>
             </div>
           </div>
           <div className="qb__stat-card">
-            <FiTrendingUp size={18} className="text-tertiary" />
+            <FiTrendingUp size={18} className="qb__stat-icon" />
             <div>
               <span className="qb__stat-value">{filters.categories.length}</span>
               <span className="qb__stat-name">Danh mục</span>
@@ -172,6 +158,7 @@ export default function QuestionBankPage() {
         {/* Category tabs */}
         <div className="qb__category-tabs">
           <button
+            aria-pressed={activeCategory === "All"}
             className={`qb__cat-tab ${activeCategory === "All" ? "qb__cat-tab--active" : ""}`}
             onClick={() => handleCategoryChange("All")}
           >
@@ -180,10 +167,11 @@ export default function QuestionBankPage() {
           {filters.categories.map((cat) => (
             <button
               key={cat}
+              aria-pressed={activeCategory === cat}
               className={`qb__cat-tab ${activeCategory === cat ? "qb__cat-tab--active" : ""}`}
               onClick={() => handleCategoryChange(cat)}
             >
-              {cat}
+              {getQuestionCategoryLabel(cat)}
             </button>
           ))}
         </div>
@@ -195,6 +183,7 @@ export default function QuestionBankPage() {
             <input
               type="text"
               placeholder="Tìm kiếm câu hỏi..."
+              aria-label="Tìm câu hỏi"
               value={searchQuery}
               onChange={(e) => { setSearchQuery(e.target.value); setExpandedId(null); }}
               className="qb__search-input"
@@ -204,18 +193,20 @@ export default function QuestionBankPage() {
           {/* Level filter */}
           <div className="qb__status-tabs">
             <button
+              aria-pressed={activeLevel === "All"}
               className={`qb__status-tab ${activeLevel === "All" ? "qb__status-tab--active" : ""}`}
               onClick={() => handleLevelChange("All")}
             >
-              All Levels
+              Tất cả cấp độ
             </button>
             {filters.levels.map((lvl) => (
               <button
                 key={lvl}
+                aria-pressed={activeLevel === lvl}
                 className={`qb__status-tab ${activeLevel === lvl ? "qb__status-tab--active" : ""}`}
                 onClick={() => handleLevelChange(lvl)}
               >
-                {lvl}
+                {getQuestionLevelLabel(lvl)}
               </button>
             ))}
           </div>
@@ -232,10 +223,10 @@ export default function QuestionBankPage() {
       {/* ══════════════════════════════════════
          RESULTS COUNT
          ══════════════════════════════════════ */}
-      <div className="qb__results-info">
+      <div className="qb__results-info" ref={results}>
         <span className="qb__label">
-          {totalElements} KẾT QUẢ — {activeCategory === "All" ? "TẤT CẢ" : activeCategory.toUpperCase()}
-          {activeLevel !== "All" && ` · ${activeLevel}`}
+          {totalElements} KẾT QUẢ — {getQuestionCategoryLabel(activeCategory).toLocaleUpperCase("vi-VN")}
+          {activeLevel !== "All" && ` · ${getQuestionLevelLabel(activeLevel)}`}
         </span>
       </div>
 
@@ -262,16 +253,16 @@ export default function QuestionBankPage() {
               >
                 {/* Card Header */}
                 <div className="qb__card-header">
-                  <Badge variant="custom" color={getCategoryColor(q.category)}>
-                    {q.category}
+                  <Badge variant="secondary" className="qb__category-badge">
+                    {getQuestionCategoryLabel(q.category)}
                   </Badge>
-                  <span className="qb__card-level">{q.level}</span>
+                  <span className="qb__card-level">{getQuestionLevelLabel(q.level)}</span>
                 </div>
 
                 {/* Domain */}
                 {q.domain && (
                   <span className="qb__label" style={{ marginBottom: "0.25rem", display: "block" }}>
-                    {q.domain}
+                    {getQuestionDomainLabel(q.domain)}
                   </span>
                 )}
 
@@ -292,11 +283,11 @@ export default function QuestionBankPage() {
                 {/* Target Roles */}
                 {q.targetRoles && q.targetRoles.length > 0 && (
                   <div className="qb__card-roles">
-                    <span className="qb__label">TARGET ROLES</span>
+                    <span className="qb__label">Vị trí phù hợp</span>
                     <div className="qb__card-roles-list">
                       {q.targetRoles.map((role) => (
                         <span key={role} className="qb__role-tag">
-                          {role}
+                          {getQuestionRoleLabel(role)}
                         </span>
                       ))}
                     </div>
@@ -307,6 +298,7 @@ export default function QuestionBankPage() {
                 <div className="qb__card-answer-section">
                   <button
                     className="qb__card-answer-toggle"
+                    aria-expanded={expandedId === q.id}
                     onClick={() =>
                       setExpandedId(expandedId === q.id ? null : q.id)
                     }
@@ -333,7 +325,7 @@ export default function QuestionBankPage() {
                   <div className="qb__card-meta">
                     {q.level && (
                       <span className="qb__label">
-                        <FiCheckCircle size={12} /> {q.level}
+                        <FiCheckCircle size={12} /> {getQuestionLevelLabel(q.level)}
                       </span>
                     )}
                   </div>
@@ -342,64 +334,6 @@ export default function QuestionBankPage() {
             ))}
           </div>
 
-          {/* ══════════════════════════════════════
-             PAGINATION
-             ══════════════════════════════════════ */}
-          {totalPages > 1 && (
-            <div className="qb__pagination">
-              <button
-                className="qb__pagination-btn"
-                disabled={currentPage === 0}
-                onClick={() => handlePageChange(Math.max(0, currentPage - 1))}
-              >
-                <FiChevronLeft size={16} />
-                Trước
-              </button>
-              <div className="qb__pagination-pages">
-                {Array.from({ length: totalPages }, (_, i) => i)
-                  .filter(
-                    (i) =>
-                      i === 0 ||
-                      i === totalPages - 1 ||
-                      Math.abs(i - currentPage) <= 2
-                  )
-                  .reduce<(number | "...")[]>((acc, curr, idx, arr) => {
-                    if (idx > 0 && curr - (arr[idx - 1] as number) > 1) {
-                      acc.push("...");
-                    }
-                    acc.push(curr);
-                    return acc;
-                  }, [])
-                  .map((item, idx) =>
-                    item === "..." ? (
-                      <span key={`ellipsis-${idx}`} className="qb__pagination-ellipsis">
-                        ...
-                      </span>
-                    ) : (
-                      <button
-                        key={item}
-                        className={`qb__pagination-page ${
-                          currentPage === item ? "qb__pagination-page--active" : ""
-                        }`}
-                        onClick={() => handlePageChange(item)}
-                      >
-                        {(item as number) + 1}
-                      </button>
-                    )
-                  )}
-              </div>
-              <button
-                className="qb__pagination-btn"
-                disabled={currentPage >= totalPages - 1}
-                onClick={() =>
-                  handlePageChange(Math.min(totalPages - 1, currentPage + 1))
-                }
-              >
-                Sau
-                <FiChevronRight size={16} />
-              </button>
-            </div>
-          )}
         </>
       ) : (
         <div className="qb__empty">
@@ -407,6 +341,10 @@ export default function QuestionBankPage() {
           <p>Không tìm thấy câu hỏi nào phù hợp.</p>
         </div>
       )}
+      {!loading && !error && <Pagination page={currentPage} pageSize={pageSize} totalElements={totalElements} totalPages={totalPages}
+        onPageChange={handlePageChange} onPageSizeChange={size => {
+          setExpandedId(null); setQuery(previous => ({ ...previous, size, page: 0 })); results.current?.scrollIntoView?.({ block: "start" });
+        }} />}
     </div>
   );
 }

@@ -28,7 +28,7 @@ export interface RadarChartProps {
 /**
   * Custom tick renderer to support multi-line labels and proper SVG text positioning
   */
-const renderCustomPolarTick = (props: any) => {
+const renderCustomPolarTick = (props: { payload?: { value?: unknown }; x?: string | number; y?: string | number; textAnchor?: "start" | "middle" | "end" | "inherit" }) => {
   const { payload, x, y, textAnchor } = props;
   if (!payload) return null;
   const value = String(payload.value || "");
@@ -93,8 +93,8 @@ export default function RadarChart({
   const calculatedDomainMax = maxValue || 100;
 
   return (
-    <div className={`w-full flex justify-center items-center ${className}`} style={{ width: "100%", minHeight: height }}>
-      <ResponsiveContainer width={size as any} height={height}>
+    <div className={`w-full flex justify-center items-center ${className}`} style={{ width: size, maxWidth: "100%", minHeight: height }}>
+      <ResponsiveContainer width="100%" height={height}>
         <RechartsRadarChart
           cx="50%"
           cy="50%"
@@ -121,4 +121,3 @@ export default function RadarChart({
     </div>
   );
 }
-

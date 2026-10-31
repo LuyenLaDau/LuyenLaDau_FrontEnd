@@ -1,8 +1,14 @@
-import { useState, useEffect, useRef } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { RadarChart, Badge, Skeleton, IntegrityAuditCard } from "../../components";
 import { interviewService } from "../../services";
+import { getApiErrorMessage } from "../../utils/apiError";
+import type { ProctorAuditReport } from "../../services/proctorService";
+import type { InterviewSessionDetailResponse } from "../../types";
 import type { InterviewFeedbackResponse } from "../../types/interview.types";
+import type { RubricCategoryScore } from "../../services/cvEvaluationService";
+import "./MockInterviewEvaluationPage.css";
+import InterviewComparison from "./InterviewComparison";
 import {
   FiArrowLeft,
   FiRefreshCw,
@@ -15,82 +21,35 @@ import {
 export default function MockInterviewEvaluationPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const sessionData = location.state || {
-    targetRole: "Fresher Backend Engineer",
-    personaName: "Senior Engineer",
-    duration: "15:00",
-  };
-  const sessionId = location.state?.sessionId || null;
-
-  const parseDurationSeconds = (durStr: string | undefined): number => {
-    if (!durStr) return 0;
-    const parts = durStr.split(":");
-    if (parts.length === 2) {
-      return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
-    }
-    return 0;
-  };
-  const durationSeconds = location.state?.secondsElapsed ?? parseDurationSeconds(sessionData.duration);
+  const [params] = useSearchParams();
+  const routeState = location.state as { sessionId?: string; isEvaluating?: boolean } | null;
+  const sessionId = params.get("id") || routeState?.sessionId || null;
+  const finalize = !!routeState?.isEvaluating;
+  const [attempt, setAttempt] = useState(0);
+  const key = `${sessionId}:${attempt}`;
+  const [loaded, setLoaded] = useState<{ key: string; feedback?: InterviewFeedbackResponse; detail?: InterviewSessionDetailResponse; error?: string }>();
+  const current = loaded?.key === key ? loaded : undefined;
+  const feedback = current?.feedback;
+  const isLoading = !!sessionId && !current;
+  const errorMessage = !sessionId ? "Thiếu ID phiên phỏng vấn." : current?.error;
+  const sessionData = { targetRole: current?.detail?.targetRole, personaName: current?.detail?.personaName,
+    duration: current?.detail ? `${Math.max(0, Math.round((Date.parse(current.detail.endedAt || current.detail.startedAt) - Date.parse(current.detail.startedAt)) / 60000))} phút` : "" };
+  const durationSeconds = current?.detail ? Math.max(0, (Date.parse(current.detail.endedAt || current.detail.startedAt) - Date.parse(current.detail.startedAt)) / 1000) : 0;
   const isActualShortDuration = durationSeconds > 0 && durationSeconds < 180;
-
-  const isStrictMode = Boolean(location.state?.isStrictMode);
-  const integrityScore = location.state?.integrityScore ?? 100;
-  const totalPenalties = location.state?.totalPenalties ?? 0;
-  const auditReport = location.state?.auditReport || null;
-
-  const [feedback, setFeedback] = useState<InterviewFeedbackResponse | null>(
-    location.state?.feedback || null
-  );
-  const [isLoading, setIsLoading] = useState(
-    Boolean(location.state?.isEvaluating || (!location.state?.feedback && sessionId))
-  );
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  // Ref guard to prevent double-execution in React StrictMode (development mode)
-  const requestDispatchedRef = useRef(false);
-
-  // Fetch or Finalize feedback when sessionId is available and feedback is not yet populated
+  const isStrictMode = !!current?.detail?.strictMode;
+  let auditReport: Partial<ProctorAuditReport> | null = null;
+  try { if (feedback?.integrityReportJson) auditReport = JSON.parse(feedback.integrityReportJson); }
+  catch { /* A missing or invalid legacy audit is shown as unavailable. */ }
   useEffect(() => {
-    if (!sessionId || feedback) return;
-    if (requestDispatchedRef.current) return;
-    requestDispatchedRef.current = true;
-
-    const fetchOrFinalizeFeedback = async () => {
-      setIsLoading(true);
-      setErrorMessage(null);
-
-      try {
-        let res: InterviewFeedbackResponse;
-        if (location.state?.isEvaluating) {
-          res = await interviewService.finishSession(sessionId);
-        } else {
-          res = await interviewService.getSessionFeedback(sessionId);
-        }
-
-        setFeedback(res);
-      } catch (err: any) {
-        requestDispatchedRef.current = false; // allow retry if failed
-        console.error("Failed to fetch interview feedback:", err);
-        const rawMsg = err.response?.data?.message;
-        const isCleanUserMsg =
-          typeof rawMsg === "string" &&
-          rawMsg.trim().length > 0 &&
-          !rawMsg.includes("http") &&
-          !rawMsg.includes("Exception") &&
-          !rawMsg.includes("Error:") &&
-          !rawMsg.includes("{");
-        setErrorMessage(
-          isCleanUserMsg
-            ? rawMsg
-            : "Không thể hoàn tất hoặc tải dữ liệu đánh giá phỏng vấn. Vui lòng thử lại!"
-        );
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchOrFinalizeFeedback();
-  }, [sessionId, location.state?.isEvaluating]);
+    if (!sessionId) return;
+    let active = true;
+    void (async () => {
+      const feedback = await (finalize ? interviewService.finishSession(sessionId) : interviewService.getSessionFeedback(sessionId));
+      const detail = await interviewService.getSessionDetail(sessionId);
+      if (active) setLoaded({ key, feedback, detail });
+    })().catch(error => { if (active) setLoaded({ key, error: getApiErrorMessage(error, "Không tải được kết quả. Vui lòng thử lại.") }); });
+    return () => { active = false; };
+  }, [sessionId, finalize, key]);
 
   // Extract data from feedback or use fallback values
   const totalScore = feedback?.overallScore !== undefined && feedback?.overallScore !== null
@@ -104,8 +63,8 @@ export default function MockInterviewEvaluationPage() {
   const radarData = [
     { subject: "Kỹ Thuật", value: Math.round(Number(feedback?.technicalScore ?? (totalScore ?? 0))) },
     { subject: "Giao Tiếp", value: Math.round(Number(feedback?.communicationScore ?? (totalScore ?? 0))) },
-    { subject: "System Design", value: Math.round(Number(feedback?.systemDesignScore ?? (totalScore ?? 0))) },
-    { subject: "Giải Quyết Vấn Đề", value: Math.round(Number(feedback?.problemSolvingScore ?? (totalScore ?? 0))) },
+    { subject: "System\nDesign", value: Math.round(Number(feedback?.systemDesignScore ?? (totalScore ?? 0))) },
+    { subject: "Giải Quyết\nVấn Đề", value: Math.round(Number(feedback?.problemSolvingScore ?? (totalScore ?? 0))) },
     { subject: "Tự Tin", value: Math.round(Number(feedback?.confidenceScore ?? (totalScore ?? 0))) },
     { subject: "Văn Hóa", value: Math.round(Number(feedback?.cultureFitScore ?? (totalScore ?? 0))) },
   ];
@@ -136,25 +95,22 @@ export default function MockInterviewEvaluationPage() {
       <header className="mie-header">
         <div className="mie-header__left">
           <button
-            onClick={() => navigate("/interviews")}
+            onClick={() => navigate("/interviews/history")}
             className="mie-header__back-btn"
             title="Quay lại danh sách"
           >
             <FiArrowLeft size={20} />
           </button>
           <div className="mie-header__content">
-            <span className="mie-header__ref">
-              [ BÁO CÁO PHỎNG VẤN #{sessionId ? sessionId.substring(0, 8) : "---"} // KẾT QUẢ ĐÁNH GIÁ ]
-            </span>
             <h1 className="mie-header__title">Báo Cáo Đánh Giá Mock Interview</h1>
             <div className="mie-header__meta">
               <span className="mie-header__meta-item">
                 <span className="mie-header__meta-label">Vị trí:</span>
-                <strong className="mie-header__meta-value">{sessionData.targetRole || "Fresher Backend Engineer"}</strong>
+                <strong className="mie-header__meta-value">{sessionData.targetRole || "—"}</strong>
               </span>
               <span className="mie-header__meta-item">
                 <span className="mie-header__meta-label">Coach:</span>
-                <strong className="mie-header__meta-value">{sessionData.personaName || "Senior Engineer"}</strong>
+                <strong className="mie-header__meta-value">{sessionData.personaName || "—"}</strong>
               </span>
               {sessionData.duration && (
                 <>
@@ -167,7 +123,7 @@ export default function MockInterviewEvaluationPage() {
               {isStrictMode && (
                 <span className="mie-header__meta-item">
                   <span className="mie-header__meta-label">Chế độ:</span>
-                  <span className="font-label text-[10px] font-bold uppercase px-2 py-0.5 bg-secondary/15 text-secondary border border-secondary/40">
+                  <span className="mie-mode-badge">
                     NGHIÊM NGẶT (CÓ CAMERA)
                   </span>
                 </span>
@@ -209,7 +165,7 @@ export default function MockInterviewEvaluationPage() {
             {isLoading ? (
               <Skeleton width={80} height={20} />
             ) : (
-              <Badge variant={getVerdictBadgeVariant(totalScore)}>
+              <Badge variant={getVerdictBadgeVariant(totalScore)} className="mie-header__verdict">
                 {verdictText}
               </Badge>
             )}
@@ -243,11 +199,14 @@ export default function MockInterviewEvaluationPage() {
       )}
 
       {errorMessage && (
-        <div className="mb-6 p-4 border border-[#D32F2F] bg-[#FFF5F5] text-[#C92A2A] text-xs font-mono flex items-center gap-2 shadow-[2px_2px_0px_#D32F2F]">
+        <div className="mie-report-error" role="alert">
           <FiAlertCircle size={16} className="shrink-0" />
           <span>⚠️ {errorMessage}</span>
+          <button onClick={() => setAttempt(value => value + 1)}>Thử tải lại</button>
         </div>
       )}
+
+      {feedback && current?.detail?.retryOfSessionId && <InterviewComparison previousId={current.detail.retryOfSessionId} feedback={feedback} />}
 
       {/* MAIN EVALUATION CANVAS */}
       <div className="mie-body">
@@ -257,8 +216,8 @@ export default function MockInterviewEvaluationPage() {
           {isStrictMode && (
             <IntegrityAuditCard
               auditReport={auditReport}
-              finalIntegrityScore={integrityScore}
-              totalPenalties={totalPenalties}
+
+
             />
           )}
 
@@ -297,8 +256,9 @@ export default function MockInterviewEvaluationPage() {
                   // If we have rubricsJson, parse and display it
                   (() => {
                     try {
-                      const parsed = JSON.parse(feedback.rubricsJson);
-                      return parsed.map((r: any, idx: number) => {
+                      const parsed: RubricCategoryScore[] = JSON.parse(feedback.rubricsJson);
+                      if (!Array.isArray(parsed)) throw new Error("Invalid rubrics");
+                      return parsed.map((r, idx: number) => {
                         const score = Number(r.score ?? 0);
                         const maxScore = Number(r.maxScore ?? r.max_score ?? 20);
                         const ratio = maxScore > 0 ? score / maxScore : 0;
@@ -496,7 +456,14 @@ export default function MockInterviewEvaluationPage() {
         </aside>
       </div>
 
-      {/* BOTTOM ACTION BAR */}
+      {current?.detail && <section className="mie-transcript" aria-labelledby="mie-transcript-title">
+        <h2 id="mie-transcript-title">Hội thoại đã lưu</h2>
+        {current.detail.messages.filter(message => message.content.trim()).map(message => <article className={`mie-transcript__message ${message.sender.toUpperCase() === "USER" ? "mie-transcript__message--candidate" : ""}`} key={message.id}>
+          <strong>{message.sender.toUpperCase() === "USER" ? "Ứng viên" : current.detail?.personaName}</strong>
+          {message.deliveryStatus === "INTERRUPTED" && <small> · Bản ghi chưa hoàn tất / đã ngắt lời</small>}
+          <p>{message.content}</p>
+        </article>)}
+      </section>}
       <div className="mie-bottom-bar">
         <button
           onClick={() => navigate("/dashboard")}
@@ -506,15 +473,17 @@ export default function MockInterviewEvaluationPage() {
           Về Trang Chủ Dashboard
         </button>
         <div className="mie-bottom-bar__actions">
+          <button onClick={() => navigate("/interviews/history")} className="mie-btn mie-btn--ghost">Lịch sử phỏng vấn</button>
           <button
-            onClick={() => navigate("/interviews")}
+            onClick={() => navigate(`/interviews/retry?id=${sessionId}`)}
+            disabled={!current?.detail || isLoading}
             className="mie-btn mie-btn--ghost"
           >
             <FiRefreshCw size={14} />
-            Thử Phiên Phỏng Vấn Mới
+            Luyện lại phiên này
           </button>
           <button
-            onClick={() => alert("Đang chuẩn bị tệp Báo cáo Đánh giá PDF...")}
+            onClick={() => window.print()}
             disabled={isLoading}
             className="mie-btn mie-btn--gold disabled:opacity-50"
           >

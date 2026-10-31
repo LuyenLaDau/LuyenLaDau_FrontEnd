@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { problemService } from "../../../services";
 import { LANGUAGE_MAP } from "../constants/monacoTheme";
 import { getApiErrorMessage } from "../../../utils/apiError";
+import { getVerdictLabel } from "../../../utils/liveCodingLabels";
 import type {
   ProblemResponse,
   SubmissionResponse,
@@ -14,17 +15,17 @@ function formatRunOutput(result: SubmissionResponse): string {
   switch (result.status) {
     case "SUCCESS":
       return [
-        `[SUCCESS] Execution completed.`,
-        `Execution Time: ${result.executionTimeMs}ms | Exit Code: ${result.exitCode}`,
-        result.stdout ? `\n── Standard Output ──\n${result.stdout}` : "",
+        `[THÀNH CÔNG] Đã chạy xong chương trình.`,
+        `Thời gian chạy: ${result.executionTimeMs}ms | Mã thoát: ${result.exitCode}`,
+        result.stdout ? `\n── Đầu ra chuẩn ──\n${result.stdout}` : "",
       ]
         .filter(Boolean)
         .join("\n");
 
     case "COMPILE_ERROR":
       return [
-        `[COMPILE ERROR] Compilation failed.`,
-        result.stderr ? `\n── Compiler Output ──\n${result.stderr}` : "",
+        `[LỖI BIÊN DỊCH] Không thể biên dịch chương trình.`,
+        result.stderr ? `\n── Thông báo biên dịch ──\n${result.stderr}` : "",
         result.errorMessage ? `\n${result.errorMessage}` : "",
       ]
         .filter(Boolean)
@@ -32,7 +33,7 @@ function formatRunOutput(result: SubmissionResponse): string {
 
     case "TIMEOUT":
       return [
-        `[TIMEOUT] Execution exceeded time limit.`,
+        `[QUÁ THỜI GIAN] Chương trình vượt quá thời gian cho phép.`,
         result.errorMessage ? `\n${result.errorMessage}` : "",
       ]
         .filter(Boolean)
@@ -40,8 +41,8 @@ function formatRunOutput(result: SubmissionResponse): string {
 
     case "ERROR":
       return [
-        `[ERROR] Execution failed.`,
-        result.stderr ? `\n── Standard Error ──\n${result.stderr}` : "",
+        `[LỖI] Không thể chạy chương trình.`,
+        result.stderr ? `\n── Thông báo lỗi ──\n${result.stderr}` : "",
         result.errorMessage ? `\n${result.errorMessage}` : "",
       ]
         .filter(Boolean)
@@ -49,7 +50,7 @@ function formatRunOutput(result: SubmissionResponse): string {
 
     default:
       return [
-        `[${result.status}]`,
+        `[${getVerdictLabel(result.status)}]`,
         result.stdout ? `\n${result.stdout}` : "",
         result.stderr ? `\n${result.stderr}` : "",
       ]
@@ -176,7 +177,7 @@ export default function useCodingSession() {
     setIsRunning(true);
     setShowConsole(true);
     setActiveTab("tests");
-    setConsoleOutput("Đang chạy code...");
+    setConsoleOutput("Đang chạy chương trình...");
     setSubmitResult(null);
 
     try {
@@ -233,9 +234,9 @@ export default function useCodingSession() {
 
       // Build console summary
       const lines = [
-        `Verdict: ${result.verdict}`,
-        `Tests Passed: ${result.testsPassed}/${result.totalTests}`,
-        `Total Execution Time: ${result.executionTimeMs}ms`,
+        `Kết quả: ${getVerdictLabel(result.verdict)}`,
+        `Kiểm thử đạt: ${result.testsPassed}/${result.totalTests}`,
+        `Tổng thời gian chạy: ${result.executionTimeMs}ms`,
       ];
       setConsoleOutput(lines.join("\n"));
 
@@ -297,7 +298,7 @@ export default function useCodingSession() {
     // Problem data
     problem,
     isLoadingProblem: validProblemId && isLoadingProblem,
-    problemError: validProblemId ? problemError : "Invalid problem ID",
+    problemError: validProblemId ? problemError : "Mã bài tập không hợp lệ.",
     problemId,
     // Editor
     selectedLangKey,

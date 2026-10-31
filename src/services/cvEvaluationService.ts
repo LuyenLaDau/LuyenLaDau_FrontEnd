@@ -135,7 +135,7 @@ export const cvEvaluationService = {
     file: File,
     targetRole: string = "Software Engineer",
     jobDescription: string = "",
-    fileUrl?: string
+    requestId?: string
   ): Promise<CvEvaluationDetailResponse> {
     const formData = new FormData();
     formData.append("file", file);
@@ -143,8 +143,8 @@ export const cvEvaluationService = {
     if (jobDescription) {
       formData.append("job_description", jobDescription);
     }
-    if (fileUrl) {
-      formData.append("file_url", fileUrl);
+    if (requestId) {
+      formData.append("request_id", requestId);
     }
 
     const res = await apiClient.post<ApiResponse<CvEvaluationDetailResponse>>(
@@ -152,6 +152,7 @@ export const cvEvaluationService = {
       formData,
       {
         headers: { "Content-Type": "multipart/form-data" },
+        timeout: 330000,
       }
     );
     return res.data.result;
@@ -170,9 +171,12 @@ export const cvEvaluationService = {
   /**
    * Get full evaluation details by ID.
    */
-  async getDetail(id: string): Promise<CvEvaluationDetailResponse> {
+  async downloadOriginal(id: string): Promise<Blob> {
+    return (await apiClient.get<Blob>(`/evaluations/cv/${id}/document`, { responseType: "blob" })).data;
+  },
+  async getDetail(id: string, signal?: AbortSignal): Promise<CvEvaluationDetailResponse> {
     const res = await apiClient.get<ApiResponse<CvEvaluationDetailResponse>>(
-      `/evaluations/cv/${id}`
+      `/evaluations/cv/${id}`, { signal }
     );
     return res.data.result;
   },

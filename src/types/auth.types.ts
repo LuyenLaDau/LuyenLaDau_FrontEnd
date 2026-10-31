@@ -13,6 +13,10 @@ export interface RegisterCredentials {
   email: string;
   password: string;
 }
+export interface RegistrationResponse {
+  email: string;
+  verificationRequired: boolean;
+}
 
 /**
  * Matches backend AuthResponse (flat structure, not nested).
@@ -27,6 +31,10 @@ export interface AuthResponse {
   avatarUrl: string | null;
   role: "USER" | "ADMIN";
   createdAt: string;
+  authProvider?: "LOCAL" | "GOOGLE" | "BOTH";
+  hasPassword?: boolean;
+  googleLinked?: boolean;
+  emailVerified?: boolean;
 }
 
 /**
@@ -40,6 +48,10 @@ export interface UserProfile {
   avatarUrl: string | null;
   role: "USER" | "ADMIN";
   createdAt: string;
+  authProvider?: "LOCAL" | "GOOGLE" | "BOTH";
+  hasPassword?: boolean;
+  googleLinked?: boolean;
+  emailVerified?: boolean;
 }
 
 export interface AuthState {
@@ -56,12 +68,15 @@ export interface AuthContextType {
   user: UserProfile | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string; code?: number }>;
   register: (
     username: string,
     email: string,
     password: string
-  ) => Promise<{ success: boolean; error?: string }>;
-  googleLogin: (idToken: string) => Promise<{ success: boolean; error?: string }>;
+  ) => Promise<{ success: boolean; error?: string; email?: string }>;
+  googleLogin: (idToken: string, currentPassword?: string) => Promise<{ success: boolean; error?: string; code?: number }>;
   logout: () => Promise<void>;
+  clearSession: () => void;
+  applySession: (response: AuthResponse) => void;
+  syncUser: (profile: UserProfile) => void;
 }

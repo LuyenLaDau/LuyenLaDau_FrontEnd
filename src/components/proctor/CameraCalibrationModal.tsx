@@ -70,6 +70,7 @@ export default function CameraCalibrationModal({
           onTelemetry: (telemetry: ProctorTelemetry) => {
             if (!isMounted) return;
 
+            setErrorMessage("");
             const isOccluded = telemetry.active_alerts?.some((a) => a.rule === "occlusion") || false;
             const hasFace = telemetry.faces_count === 1 && !isOccluded;
             const lightGood = !telemetry.quality.is_underexposed && !telemetry.quality.is_backlight;
@@ -101,6 +102,9 @@ export default function CameraCalibrationModal({
           },
           onError: (err) => {
             console.warn("[Calibration WS Warning]", err);
+            if (!isMounted) return;
+            setFaceDetected(false); setLightingOk(false); setPoseOk(false);
+            setErrorMessage("Không thể xác minh camera với dịch vụ giám sát. Vui lòng kiểm tra kết nối và thử lại.");
           },
         });
 
@@ -140,11 +144,11 @@ export default function CameraCalibrationModal({
             0.65
           );
         }, 160);
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (!isMounted) return;
         setHasCameraPermission(false);
         setErrorMessage(
-          err.name === "NotAllowedError" || err.name === "PermissionDeniedError"
+          (err instanceof Error ? err.name : "") === "NotAllowedError" || (err instanceof Error ? err.name : "") === "PermissionDeniedError"
             ? "Trình duyệt chưa được cấp quyền truy cập camera. Vui lòng bật quyền camera trong thanh địa chỉ trình duyệt."
             : "Không tìm thấy thiết bị camera hoặc camera đang được ứng dụng khác sử dụng."
         );

@@ -10,7 +10,7 @@ export default function ProblemPanel({ problem }: ProblemPanelProps) {
       <div className="live-coding-session__problem-scroll">
         {/* Description */}
         <div className="live-coding-session__problem-section">
-          <h3 className="live-coding-session__problem-heading">Description</h3>
+          <h3 className="live-coding-session__problem-heading">Đề bài</h3>
           <div className="live-coding-session__problem-text">
             {problem.description?.split("\n").map((line, i) => (
               <p key={i}>{line || "\u00A0"}</p>
@@ -21,20 +21,20 @@ export default function ProblemPanel({ problem }: ProblemPanelProps) {
         {/* Examples */}
         {problem.examples && problem.examples.length > 0 && (
           <div className="live-coding-session__problem-section">
-            <h3 className="live-coding-session__problem-heading">Examples</h3>
+            <h3 className="live-coding-session__problem-heading">Ví dụ</h3>
             {problem.examples.map((ex, i) => (
               <div key={i} className="live-coding-session__example">
-                <div className="live-coding-session__example-label">Example {i + 1}:</div>
+                <div className="live-coding-session__example-label">Ví dụ {i + 1}:</div>
                 <div className="live-coding-session__example-block">
                   <div>
-                    <strong>Input:</strong> <code>{ex.input}</code>
+                    <strong>Đầu vào:</strong> <code>{ex.input}</code>
                   </div>
                   <div>
-                    <strong>Output:</strong> <code>{ex.output}</code>
+                    <strong>Đầu ra:</strong> <code>{ex.output}</code>
                   </div>
                   {ex.explanation && (
                     <div className="live-coding-session__example-explain">
-                      <strong>Explanation:</strong> {ex.explanation}
+                      <strong>Giải thích:</strong> {ex.explanation}
                     </div>
                   )}
                 </div>
@@ -46,7 +46,7 @@ export default function ProblemPanel({ problem }: ProblemPanelProps) {
         {/* Constraints */}
         {problem.constraints && problem.constraints.length > 0 && (
           <div className="live-coding-session__problem-section">
-            <h3 className="live-coding-session__problem-heading">Constraints</h3>
+            <h3 className="live-coding-session__problem-heading">Ràng buộc</h3>
             <ul className="live-coding-session__constraints-list">
               {problem.constraints.map((c, i) => (
                 <li key={i}><code>{c}</code></li>
@@ -57,8 +57,8 @@ export default function ProblemPanel({ problem }: ProblemPanelProps) {
 
         {/* Meta */}
         <div className="live-coding-session__problem-meta">
-          {problem.acceptedRate && <span>Acceptance: {problem.acceptedRate}</span>}
-          {problem.timeLimitDisplay && <span>Time: {problem.timeLimitDisplay}</span>}
+          {problem.acceptedRate && <span>Tỷ lệ đạt: {problem.acceptedRate}</span>}
+          {problem.timeLimitDisplay && <span>Thời gian: {problem.timeLimitDisplay}</span>}
         </div>
       </div>
     </div>

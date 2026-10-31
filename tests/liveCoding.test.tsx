@@ -114,7 +114,7 @@ describe("submission result", () => {
       <Routes><Route path="/live-coding/:id/result" element={<LiveCodingResultPage />} /></Routes>
     </MemoryRouter>);
     expect(await screen.findByText("print('latest code')")).toBeTruthy();
-    expect(screen.getByText("Passed (8ms)")).toBeTruthy();
+    expect(screen.getByText("Đạt (8ms)")).toBeTruthy();
     fireEvent.click(screen.getByText(/#2 — java/));
     expect(await screen.findByText("class OlderSolution {}")).toBeTruthy();
     expect(getSubmission.mock.calls.map(([id]) => id)).toEqual(["latest", "older"]);
@@ -136,7 +136,7 @@ describe("submission result", () => {
     await act(async () => { resolveSecond({ ...summaries[1], code: "correct older code" }); });
     await act(async () => { resolveFirst({ ...summaries[0], code: "stale latest code" }); });
     expect(screen.queryByText("stale latest code")).toBeNull();
-    fireEvent.click(screen.getByText("Load Code"));
+    fireEvent.click(screen.getByText("Mở mã"));
     expect(onLoadCode).toHaveBeenCalledWith("correct older code", "java");
   });
 });

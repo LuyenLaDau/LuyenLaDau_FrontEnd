@@ -200,7 +200,6 @@ export default function AdminProblemManagementPage() {
       {/* ── Header ── */}
       <div className="admin-problems__header">
         <div>
-          <span className="admin-problems__ref">ADMIN // PROBLEM_MANAGEMENT</span>
           <h1 className="admin-problems__title">Quản Lý Bài Code</h1>
           <span className="admin-problems__meta">
             Tổng cộng {totalElements} bài trong hệ thống

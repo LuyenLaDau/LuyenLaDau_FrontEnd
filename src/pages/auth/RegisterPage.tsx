@@ -1,9 +1,12 @@
 import { type FormEvent, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { GoogleLogin, type CredentialResponse } from "@react-oauth/google";
-import { Button, Input, Divider } from "../../components";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Button, Input } from "../../components";
+import GoogleAuthButton from "../../components/auth/GoogleAuthButton";
+import { validateNewPassword } from "../../utils/passwordValidation";
 import { ROUTES } from "../../constants";
 import { useAuth } from "../../hooks/useAuth";
+import { getAuthReturnPath } from "../../utils/authRedirect";
+import Logo from "../../assets/LuyenLaDau-Logo.svg";
 
 /**
  * RegisterPage - REF: AUTH-02
@@ -25,8 +28,10 @@ export default function RegisterPage() {
     general?: string;
   }>({});
 
-  const { register, googleLogin } = useAuth();
+  const { register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = getAuthReturnPath(location.state);
 
   const validate = (): boolean => {
     const newErrors: typeof errors = {};
@@ -53,18 +58,8 @@ export default function RegisterPage() {
       newErrors.email = "Email không hợp lệ";
     }
 
-    // Password: required, 6-128 chars, must contain uppercase + lowercase + digit
-    if (!password) {
-      newErrors.password = "Vui lòng nhập mật khẩu";
-    } else if (password.length < 6 || password.length > 128) {
-      newErrors.password = "Mật khẩu phải từ 6 đến 128 ký tự";
-    } else if (!/(?=.*[a-z])/.test(password)) {
-      newErrors.password = "Mật khẩu phải chứa ít nhất một chữ thường";
-    } else if (!/(?=.*[A-Z])/.test(password)) {
-      newErrors.password = "Mật khẩu phải chứa ít nhất một chữ hoa";
-    } else if (!/(?=.*\d)/.test(password)) {
-      newErrors.password = "Mật khẩu phải chứa ít nhất một chữ số";
-    }
+    const passwordError = password ? validateNewPassword(password) : "Vui lòng nhập mật khẩu";
+    if (passwordError) newErrors.password = passwordError;
 
     // Confirm password
     if (!confirmPassword) {
@@ -112,7 +107,8 @@ export default function RegisterPage() {
       // Trim fields before sending to backend
       const result = await register(username.trim(), email.trim(), password);
       if (result.success) {
-        navigate(ROUTES.DASHBOARD);
+        setPassword(""); setConfirmPassword("");
+        navigate("/verify-email", { state: { verificationEmail: result.email || email.trim().toLowerCase(), from: redirectTo, resendAvailableAt: Date.now() + 60000 } });
       } else {
         setErrors({ general: mapBackendError(result.error || "Đăng ký thất bại") });
       }
@@ -124,51 +120,21 @@ export default function RegisterPage() {
     }
   };
 
-  /**
-   * Google OAuth — GoogleLogin component returns credential (= Google ID Token JWT).
-   * Backend POST /auth/google auto-registers if user doesn't exist.
-   */
-  const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
-    const idToken = credentialResponse.credential;
-    if (!idToken) {
-      setErrors({ general: "Không nhận được token từ Google." });
-      return;
-    }
-
-    setIsLoading(true);
-    setErrors({});
-    try {
-      const result = await googleLogin(idToken);
-      if (result.success) {
-        navigate(ROUTES.DASHBOARD);
-      } else {
-        setErrors({ general: result.error });
-      }
-    } catch {
-      setErrors({ general: "Đăng ký Google thất bại. Vui lòng thử lại." });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleGoogleError = () => {
-    setErrors({ general: "Đăng ký Google thất bại." });
-  };
-
   return (
     <div className="register-page">
       <div className="auth-card">
         {/* ── Header ── */}
         <header className="auth-card__header">
-          <h1 className="auth-card__title">Luyện Là Đậu</h1>
-          <p className="auth-card__subtitle">Create Your Account</p>
+          <Link to={ROUTES.HOME} className="auth-card__brand" aria-label="Về trang chủ Luyện Là Đậu" title="Về trang chủ">
+            <img src={Logo} alt="Logo Luyện Là Đậu" /><span>Luyện Là Đậu</span>
+          </Link>
+          <h1 className="auth-card__title">Đăng ký</h1>
         </header>
-
-        <div className="auth-card__divider-top" />
+        <p className="auth-description">Sau khi đăng ký, nhập mã OTP gửi đến email để xác minh tài khoản trước khi đăng nhập.</p>
 
         {/* ── General error ── */}
         {errors.general && (
-          <p className="font-body text-sm text-error text-center mb-4">
+          <p role="alert" className="font-body text-sm text-error text-center mb-4">
             {errors.general}
           </p>
         )}
@@ -177,9 +143,9 @@ export default function RegisterPage() {
         <form onSubmit={handleSubmit} className="auth-card__form" noValidate>
           <Input
             id="register-username"
-            label="Username"
+            label="Tên đăng nhập"
             type="text"
-            placeholder="johndoe"
+            placeholder="ten_dang_nhap"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             error={errors.username}
@@ -190,9 +156,9 @@ export default function RegisterPage() {
 
           <Input
             id="register-email"
-            label="Candidate Email"
+            label="Email"
             type="email"
-            placeholder="identifier@domain.edu"
+            placeholder="ban@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             error={errors.email}
@@ -200,28 +166,26 @@ export default function RegisterPage() {
             maxLength={255}
           />
 
-          <Input
+          <div><Input
             id="register-password"
-            label="Access Key"
+            label="Mật khẩu"
             type="password"
-            placeholder="••••••••"
+            placeholder="Nhập mật khẩu"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             error={errors.password}
             autoComplete="new-password"
-            maxLength={128}
-            rightElement={
-              <span className="font-label text-xs font-medium uppercase tracking-widest text-neutral-400">
-                A-Z, a-z, 0-9
-              </span>
-            }
+            maxLength={64}
+            aria-describedby="register-password-hint"
           />
+            <p className="auth-card__password-hint" id="register-password-hint">8–64 ký tự, gồm chữ hoa, chữ thường và số.</p>
+          </div>
 
           <Input
             id="register-confirm-password"
-            label="Confirm Key"
+            label="Xác nhận mật khẩu"
             type="password"
-            placeholder="••••••••"
+            placeholder="Nhập lại mật khẩu"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             error={errors.confirmPassword}
@@ -236,47 +200,26 @@ export default function RegisterPage() {
             fullWidth
             isLoading={isLoading}
           >
-            Initialize Account
+            {isLoading ? "Đang đăng ký..." : "Đăng ký"}
           </Button>
         </form>
 
-        {/* ── Social register — Google OAuth ── */}
-        <Divider text="Alternate Protocol" className="my-2" />
-
-        <div className="auth-card__google-btn">
-          <GoogleLogin
-            onSuccess={handleGoogleSuccess}
-            onError={handleGoogleError}
-            theme="outline"
-            size="large"
-            width="100%"
-            text="continue_with"
-            shape="rectangular"
-          />
-        </div>
+        <GoogleAuthButton redirectTo={redirectTo} disabled={isLoading} />
 
         {/* ── Navigate to login ── */}
         <div className="auth-card__switch">
-          <span className="font-label text-xs uppercase tracking-widest text-neutral-400">
-            Existing account?
+          <span className="font-body text-sm text-neutral-400">
+            Đã có tài khoản?
           </span>
           <Link
             to={ROUTES.LOGIN}
-            className="font-label text-xs font-semibold uppercase tracking-widest text-secondary hover:text-secondary-600 transition-colors"
+            state={{ from: redirectTo }}
+            className="font-body text-sm font-semibold text-secondary hover:text-secondary-600 transition-colors"
           >
-            Authenticate →
+            Đăng nhập
           </Link>
         </div>
 
-        {/* ── Footer ── */}
-        <footer className="auth-card__footer">
-          <span className="font-label text-xs uppercase tracking-widest text-neutral-400">
-            Account Registry
-          </span>
-          <span className="font-label text-xs uppercase tracking-widest text-neutral-400">
-            v1.0
-          </span>
-        </footer>
       </div>
     </div>
   );

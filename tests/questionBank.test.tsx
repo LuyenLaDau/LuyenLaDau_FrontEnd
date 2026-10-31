@@ -28,16 +28,16 @@ it("ignores old responses after the user changes category again", async () => {
     .mockReturnValueOnce(new Promise((resolve) => { resolveNew = resolve; }));
   render(<QuestionBankPage />);
   await screen.findByText("Initial question");
-  fireEvent.click(screen.getByRole("button", { name: "Technical" }));
+  fireEvent.click(screen.getByRole("button", { name: "Kỹ thuật", exact: true }));
   await waitFor(() => expect(getQuestions).toHaveBeenCalledTimes(2));
-  fireEvent.click(screen.getByRole("button", { name: "Behavioral" }));
+  fireEvent.click(screen.getByRole("button", { name: "Hành vi và tình huống" }));
   await waitFor(() => expect(getQuestions).toHaveBeenCalledTimes(3));
   expect(getQuestions.mock.calls[1][1].aborted).toBe(true);
   await act(async () => { resolveNew(page("LATEST question")); });
   await act(async () => { resolveOld(page("STALE question")); });
   expect(screen.getByText("LATEST question")).toBeTruthy();
   expect(screen.queryByText("STALE question")).toBeNull();
-  expect(screen.getByRole("button", { name: "Behavioral" }).className).toContain("--active");
+  expect(screen.getByRole("button", { name: "Hành vi và tình huống" }).className).toContain("--active");
 });
 
 it("shows initial API errors and can retry the same query", async () => {
@@ -55,7 +55,7 @@ it("does not show previous results as if they matched a failed filter request", 
   getQuestions.mockResolvedValueOnce(page("Initial question")).mockRejectedValueOnce(new Error("Network failed"));
   render(<QuestionBankPage />);
   await screen.findByText("Initial question");
-  fireEvent.click(screen.getByRole("button", { name: "Behavioral" }));
+  fireEvent.click(screen.getByRole("button", { name: "Hành vi và tình huống" }));
   expect((await screen.findByRole("alert")).textContent).toContain("Network failed");
   expect(screen.queryByText("Initial question")).toBeNull();
 });
@@ -85,7 +85,7 @@ it("shows filter loading errors and retries without losing the question list", a
   expect((await screen.findByRole("alert")).textContent).toContain("Filter API unavailable");
   expect(await screen.findByText("Initial question")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Tải lại bộ lọc" }));
-  expect(await screen.findByRole("button", { name: "Technical" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Kỹ thuật", exact: true })).toBeTruthy();
   expect(screen.queryByRole("alert")).toBeNull();
   expect(getQuestions).toHaveBeenCalledTimes(1);
 });
@@ -99,7 +99,7 @@ it("expands and collapses answers and clears expansion when changing level", asy
   fireEvent.click(screen.getByRole("button", { name: "Ẩn câu trả lời" }));
   expect(screen.queryByText("Initial answer")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Xem câu trả lời" }));
-  fireEvent.click(screen.getByRole("button", { name: "Senior" }));
+  fireEvent.click(screen.getByRole("button", { name: "Nâng cao" }));
   await screen.findByText("Initial question");
   expect(getQuestions.mock.calls.at(-1)?.[0].level).toBe("Senior");
   expect(screen.queryByText("Initial answer")).toBeNull();
@@ -133,4 +133,22 @@ it("cancels pending question and filter requests on unmount", () => {
   unmount();
   expect(questionSignal.aborted).toBe(true);
   expect(filterSignal.aborted).toBe(true);
+});
+
+it("resets to the first page and closes the answer when changing the page size", async () => {
+  getQuestions.mockImplementation(async ({ page: index, size }: { page: number; size: number }) => ({
+    ...page(`Question ${index * size + 1}`), totalElements: 55, totalPages: Math.ceil(55 / size),
+  }));
+  render(<QuestionBankPage />); await screen.findByText("Question 1");
+  fireEvent.click(screen.getByRole("button", { name: "Sau" })); await screen.findByText("Question 13");
+  fireEvent.click(screen.getByRole("button", { name: "Xem câu trả lời" }));
+  expect(screen.getByText("Initial answer")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Số mục mỗi trang"), { target: { value: "24" } });
+  await screen.findByText("Question 1");
+  expect(getQuestions.mock.calls.at(-1)?.[0]).toMatchObject({ page: 0, size: 24 });
+  expect(screen.queryByText("Initial answer")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Sau" })); await screen.findByText("Question 25");
+  fireEvent.click(screen.getByRole("button", { name: "Kỹ thuật", exact: true }));
+  await screen.findByText("Question 1");
+  expect(getQuestions.mock.calls.at(-1)?.[0]).toMatchObject({ page: 0, size: 24, category: "Technical" });
 });

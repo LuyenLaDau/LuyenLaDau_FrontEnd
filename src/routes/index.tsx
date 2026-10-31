@@ -2,6 +2,10 @@ import { createBrowserRouter, Navigate } from "react-router-dom";
 import { ROUTES } from "../constants";
 import { AuthLayout, MainLayout, OnboardingLayout, PublicLayout } from "../layouts";
 import { ProtectedRoute, GuestRoute, AdminRoute } from "../components";
+import RecoveryPage from "../pages/auth/RecoveryPage";
+import AccountPage from "../pages/account/AccountPage";
+import InterviewHistoryPage from "../pages/interview/InterviewHistoryPage";
+import InterviewAttemptPage from "../pages/interview/InterviewAttemptPage";
 import {
   LoginPage,
   RegisterPage,
@@ -27,6 +31,11 @@ import {
 } from "../pages";
 
 const router = createBrowserRouter([
+  { element: <AuthLayout />, children: [
+    { path: "/forgot-password", element: <RecoveryPage mode="forgot" /> },
+    { path: "/reset-password", element: <RecoveryPage mode="reset" /> },
+    { path: "/verify-email", element: <RecoveryPage mode="verify" /> },
+  ] },
   // ── Public Routes (accessible to everyone) ──
   {
     element: <PublicLayout />,
@@ -74,7 +83,11 @@ const router = createBrowserRouter([
         element: <MainLayout />,
         children: [
           { path: ROUTES.DASHBOARD, element: <DashboardPage /> },
+          { path: ROUTES.PROFILE, element: <AccountPage /> },
           { path: "/interviews", element: <MockInterviewSetupPage /> },
+          { path: "/interviews/history", element: <InterviewHistoryPage /> },
+          { path: "/interviews/retry", element: <InterviewAttemptPage mode="retry" /> },
+          { path: "/interviews/review", element: <InterviewAttemptPage mode="review" /> },
           { path: "/interviews/personas", element: <PersonaSelectionPage /> },
           { path: "/interviews/evaluation", element: <MockInterviewEvaluationPage /> },
           { path: "/library", element: <QuestionBankPage /> },

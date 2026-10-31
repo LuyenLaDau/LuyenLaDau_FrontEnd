@@ -1,7 +1,12 @@
 export type SeniorityLevel = "FRESHER" | "JUNIOR" | "MID" | "SENIOR" | "LEAD";
 
 export interface StartInterviewSessionPayload {
-  userId?: string;
+  interviewMode?: "chat" | "voice";
+  startRequestId?: string;
+  durationMinutes?: number;
+  language?: "vi" | "en";
+  strictMode?: boolean;
+  focusAreas?: string[];
   personaCode: string;
   targetRole?: string;
   seniorityLevel?: string;
@@ -14,7 +19,7 @@ export interface StartInterviewSessionPayload {
 
 export interface SubmitTurnPayload {
   candidateAnswer: string;
-  personaReply?: string;
+  clientTurnId: string;
 }
 
 export interface StreamTurnMessageItem {
@@ -23,6 +28,8 @@ export interface StreamTurnMessageItem {
 }
 
 export interface StreamTurnPayload {
+  sessionId: string;
+  clientTurnId: string;
   persona: string;
   targetRole: string;
   seniorityLevel: string;
@@ -40,11 +47,23 @@ export interface SessionMessageResponse {
   content: string;
   turnIndex: number;
   createdAt: string;
+  clientTurnId?: string;
+  deliveryStatus?: "COMPLETE" | "PENDING" | "INTERRUPTED";
+  phase?: "normal" | "last_question" | "wrap_up" | "timeout";
 }
 
 export interface InterviewSessionDetailResponse {
+  interviewMode?: "chat" | "voice";
   sessionId: string;
-  userId: string;
+  retryOfSessionId?: string | null;
+  userId: number;
+  durationMinutes: number;
+  deadline: string;
+  language: "vi" | "en";
+  strictMode: boolean;
+  lastQuestionAsked: boolean;
+  jobDescription?: string;
+  pendingTurnId?: string | null;
   personaCode: string;
   personaName: string;
   targetRole: string;
@@ -53,6 +72,15 @@ export interface InterviewSessionDetailResponse {
   startedAt: string;
   endedAt?: string | null;
   messages: SessionMessageResponse[];
+}
+
+export interface InterviewAttempt extends Omit<InterviewSessionDetailResponse, "messages" | "userId" | "deadline" | "lastQuestionAsked" | "personaCode"> {
+  overallScore: number | null;
+}
+export interface InterviewAttemptPage {
+  content: InterviewAttempt[];
+  totalElements: number;
+  totalPages: number;
 }
 
 export interface RubricItem {
@@ -79,6 +107,7 @@ export interface PersonaResponse {
 }
 
 export interface InterviewFeedbackResponse {
+  integrityReportJson?: string;
   feedbackId: string;
   sessionId: string;
   overallScore: number;

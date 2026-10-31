@@ -40,7 +40,6 @@ export default function HomePage() {
         <section className="home-academic__hero">
           <div className="home-academic__hero-content">
             <div className="home-academic__badge-group">
-              <span className="home-academic__doc-ref">[ MA TRẬN PHÂN TÍCH DOC-001 ]</span>
               <span className="home-academic__ai-coach-tag">
                 <FiStar size={12} /> AI INTERVIEW COACH
               </span>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "../../components";
 import { FiFileText } from "react-icons/fi";
 
@@ -33,9 +33,13 @@ export default function QuickSetupPage() {
   const [selectedLang, setSelectedLang] = useState("vi");
   const [showDropdown, setShowDropdown] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleStart = () => {
-    navigate("/dashboard");
+    const cvMarkdown = (location.state as { cvMarkdown?: string } | null)?.cvMarkdown;
+    navigate("/interviews", { state: { targetRole: selectedRole,
+      seniorityLevel: selectedLevel === "mid" ? "Mid" : selectedLevel === "senior" ? "Senior" : "Junior",
+      language: selectedLang, cvMarkdown } });
   };
 
   return (

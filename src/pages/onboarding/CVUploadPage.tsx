@@ -2,6 +2,8 @@ import { useState, useRef, type DragEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "../../components";
 import { FiUpload } from "react-icons/fi";
+import { interviewService } from "../../services";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 /**
  * CVUploadPage - Welcome & CV Upload (Onboarding Step 1)
@@ -10,6 +12,8 @@ import { FiUpload } from "react-icons/fi";
 export default function CVUploadPage() {
   const [isDragging, setIsDragging] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const [isParsing, setIsParsing] = useState(false);
+  const [error, setError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
@@ -41,11 +45,21 @@ export default function CVUploadPage() {
       "application/pdf",
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ];
-    return validTypes.includes(f.type) && f.size <= 10 * 1024 * 1024;
+    const valid = (validTypes.includes(f.type) || /\.(pdf|docx)$/i.test(f.name)) && f.size > 0 && f.size <= 10 * 1024 * 1024;
+    setError(valid ? "" : "Chỉ hỗ trợ PDF/DOCX tối đa 10 MB.");
+    return valid;
   };
 
-  const handleContinue = () => {
-    navigate("/setup");
+  const handleContinue = async () => {
+    if (isParsing) return;
+    if (!file) { navigate("/setup"); return; }
+    setIsParsing(true); setError("");
+    try {
+      const parsed = await interviewService.parseCv(file);
+      if (parsed.status !== "success" || !parsed.markdown_text) throw new Error("Chưa đọc được nội dung CV.");
+      navigate("/setup", { state: { cvMarkdown: parsed.markdown_text } });
+    } catch (failure) { setError(getApiErrorMessage(failure, "Không thể đọc CV. Vui lòng thử lại.")); }
+    finally { setIsParsing(false); }
   };
 
   return (
@@ -97,20 +111,22 @@ export default function CVUploadPage() {
           )}
         </div>
 
-        {/* ── Actions ── */}
+        {error && <p role="alert">{error}</p>}
         <Button
           id="btn-cv-continue"
           variant="secondary"
           size="lg"
           fullWidth
           onClick={handleContinue}
+          disabled={isParsing}
           className="mt-6"
         >
-          Continue
+          {isParsing ? "Đang đọc CV..." : "Continue"}
         </Button>
 
         <button
-          onClick={handleContinue}
+          onClick={() => navigate("/setup")}
+          disabled={isParsing}
           className="cv-upload__skip font-label text-xs uppercase tracking-widest text-neutral-400 hover:text-secondary transition-colors underline mt-3"
         >
           Skip for now

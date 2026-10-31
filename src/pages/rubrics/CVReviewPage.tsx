@@ -7,7 +7,10 @@ import {
 import {
   RoughScoreCircle,
 } from "../../components/rubrics/RoughAnnotations";
+import StructuredCvPreview from "../../components/rubrics/StructuredCvPreview";
+import { getApiErrorMessage } from "../../utils/apiError";
 import { AuthenticCvDocumentViewer } from "../../components/rubrics/AuthenticCvDocumentViewer";
+import "./CVReviewPage.css";
 import {
   FiArrowLeft,
   FiFileText,
@@ -20,78 +23,43 @@ import {
 export default function CVReviewPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-
-  const [data, setData] = useState<CvEvaluationDetailResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!id) {
-      setError("Không tìm thấy ID bản đánh giá.");
-      setIsLoading(false);
-      return;
-    }
-
-    loadReviewDetail(id);
-  }, [id]);
-
-  const loadReviewDetail = async (reviewId: string) => {
+  const [downloadError, setDownloadError] = useState("");
+  const [isDownloading, setIsDownloading] = useState(false);
+  const downloadOriginal = async () => {
+    if (!id) return;
+    setIsDownloading(true); setDownloadError("");
     try {
-      setIsLoading(true);
-      setError("");
-      const res = await cvEvaluationService.getDetail(reviewId);
-      setData(res);
-    } catch (err: any) {
-      console.error("Failed to load CV evaluation detail:", err);
-      const rawMsg = err?.response?.data?.message;
-      const isCleanUserMsg =
-        typeof rawMsg === "string" &&
-        rawMsg.trim().length > 0 &&
-        !rawMsg.includes("http") &&
-        !rawMsg.includes("Exception") &&
-        !rawMsg.includes("Error:") &&
-        !rawMsg.includes("{");
-      setError(
-        isCleanUserMsg
-          ? rawMsg
-          : "Không thể tải chi tiết bản đánh giá CV. Vui lòng kiểm tra lại đường dẫn."
-      );
-    } finally {
-      setIsLoading(false);
-    }
+      const blob = await cvEvaluationService.downloadOriginal(id);
+      const url = URL.createObjectURL(blob), link = document.createElement("a");
+      link.href = url; link.download = data?.fileName || "cv"; link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) { setDownloadError(getApiErrorMessage(error, "Không thể tải CV gốc. Vui lòng thử lại.")); }
+    finally { setIsDownloading(false); }
   };
 
-  const formatRubricFeedback = (feedback: any): string => {
-    if (!feedback) return "";
-    let clean = "";
-    if (typeof feedback === "string") {
-      const trimmed = feedback.trim();
-      if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
-        try {
-          const parsed = JSON.parse(
-            trimmed.replace(/'/g, '"').replace(/\bNone\b/g, "null").replace(/\bTrue\b/g, "true").replace(/\bFalse\b/g, "false")
-          );
-          if (Array.isArray(parsed)) {
-            const comments = parsed.map((item) => item?.comment).filter(Boolean);
-            if (comments.length) clean = comments.join(" — ");
-          } else if (parsed?.comment) {
-            clean = String(parsed.comment);
-          }
-        } catch (e) {
-          // fallback
-        }
-      }
-      if (!clean) clean = trimmed;
-    } else if (Array.isArray(feedback)) {
-      const comments = feedback.map((item) => (typeof item === "string" ? item : item?.comment || "")).filter(Boolean);
-      clean = comments.join(" — ");
-    } else if (typeof feedback === "object" && feedback?.comment) {
-      clean = String(feedback.comment);
-    } else {
-      clean = String(feedback);
+  const [loaded, setLoaded] = useState<{ id: string; data?: CvEvaluationDetailResponse; error?: string }>();
+  const data = loaded && loaded.id === id ? loaded.data : undefined;
+  const isLoading = !!id && loaded?.id !== id;
+  const error = !id ? "Không tìm thấy ID bản đánh giá." : loaded?.id === id ? loaded.error : undefined;
+  useEffect(() => {
+    if (!id) return;
+    const controller = new AbortController();
+    void cvEvaluationService.getDetail(id, controller.signal).then(data => {
+      if (!controller.signal.aborted) setLoaded({ id, data });
+    }).catch(error => {
+      if (!controller.signal.aborted) setLoaded({ id, error: getApiErrorMessage(error, "Không thể tải đánh giá CV. Vui lòng thử lại.") });
+    });
+    return () => controller.abort();
+  }, [id]);
+
+  const formatRubricFeedback = (feedback: unknown): string => {
+    const comment = (value: unknown): string => typeof value === "string" ? value :
+      value && typeof value === "object" && "comment" in value ? String(value.comment || "") : "";
+    let value = feedback;
+    if (typeof value === "string" && (value.trim().startsWith("[") || value.trim().startsWith("{"))) {
+      try { value = JSON.parse(value); } catch { /* Keep non-JSON text unchanged. */ }
     }
-    // Clean all HTML tags like <font color='...'>, <span>, etc.
-    return clean.replace(/<[^>]+>/g, "").trim();
+    return (Array.isArray(value) ? value.map(comment).filter(Boolean).join(" — ") : comment(value)).replace(/<[^>]+>/g, "").trim();
   };
 
   if (isLoading) {
@@ -128,7 +96,7 @@ export default function CVReviewPage() {
   const rubrics = data.rubrics || [];
 
   return (
-    <div className="cvr-page">
+    <div className="cvr-page cvr-page--report">
       {/* ══════════════════════════════════════
          TOP BAR / HEADER
          ══════════════════════════════════════ */}
@@ -178,11 +146,9 @@ export default function CVReviewPage() {
       <div className="cvr-body">
         {/* CV Document Canvas with Academic Paper Background */}
         <div className="cvr-canvas">
-          <AuthenticCvDocumentViewer
-            fileUrl={data.fileUrl}
-            fileName={data.fileName}
-            annotations={annotations}
-          />
+          {data.fileUrl && /\.pdf$/i.test(data.fileName) ? <AuthenticCvDocumentViewer
+            fileUrl={data.fileUrl} fileName={data.fileName} annotations={annotations}
+          /> : <StructuredCvPreview cv={data.cvStructured} annotations={annotations} />}
         </div>
 
         {/* ══════════════════════════════════════
@@ -196,10 +162,10 @@ export default function CVReviewPage() {
           </div>
 
           {rubrics.map((rubric, idx) => {
-            const maxScore = rubric.maxScore ?? (rubric as any).max_score ?? 20;
+            const maxScore = rubric.maxScore ?? rubric.max_score ?? 20;
             const displayScore = rubric.score % 1 === 0 ? rubric.score : Number(rubric.score.toFixed(1));
             const feedbackText = formatRubricFeedback(rubric.feedback);
-            const isGood = displayScore >= 14;
+            const isGood = maxScore > 0 && displayScore / maxScore >= 0.7;
 
             return (
               <div key={idx} className="rubric-slip">
@@ -247,6 +213,10 @@ export default function CVReviewPage() {
           Quay lại Lịch sử Đánh giá
         </button>
         <div className="cvr-btn-group">
+          {downloadError && <p role="alert">{downloadError}</p>}
+          {data.fileUrl && <button onClick={downloadOriginal} disabled={isDownloading} className="cvr-btn cvr-btn--ghost">
+            {isDownloading ? "Đang tải..." : "Tải CV gốc"}
+          </button>}
           <button
             onClick={() => navigate("/rubrics")}
             className="cvr-btn cvr-btn--ghost"

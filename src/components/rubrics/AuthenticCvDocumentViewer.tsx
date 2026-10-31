@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import * as pdfjsLib from "pdfjs-dist";
+import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import apiClient from "../../api/apiClient";
 import "pdfjs-dist/web/pdf_viewer.css";
 import "./AuthenticCvDocumentViewer.css";
 import rough from "roughjs";
@@ -11,10 +13,7 @@ import {
   FiAlertCircle,
 } from "react-icons/fi";
 
-// Configure pdfjs worker URL
-if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
-}
+pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
 // Fixed scale locked at 125% for optimal legibility and tight rough.js drawing
 const FIXED_SCALE = 1.25;
@@ -64,73 +63,40 @@ export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps>
   fileName = "candidate_cv.pdf",
   annotations = [],
 }) => {
-  const [activeUrl, setActiveUrl] = useState<string | undefined>(() => {
-    if (!fileUrl) return undefined;
-    // Ensure https protocol to prevent mixed-content & CORS issues
-    return fileUrl.replace(/^http:\/\//i, "https://");
-  });
-  const [numPages, setNumPages] = useState<number>(0);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [loadError, setLoadError] = useState<string>("");
-
-  // Sync prop changes
+  const [attempt, setAttempt] = useState(0);
+  const requestKey = `${fileUrl || ""}:${attempt}`;
+  const [loaded, setLoaded] = useState<{ key: string; url?: string; doc?: pdfjsLib.PDFDocumentProxy; error?: string }>();
+  const current = loaded?.key === requestKey ? loaded : undefined;
+  const activeUrl = current?.url;
+  const pdfDoc = current?.doc;
+  const numPages = pdfDoc?.numPages || 0;
+  const isLoading = !!fileUrl && !current;
+  const loadError = !fileUrl ? "Bản gốc chưa được lưu. Vui lòng tải CV lên lại để xem tài liệu." : current?.error;
   useEffect(() => {
-    if (fileUrl) {
-      const secure = fileUrl.replace(/^http:\/\//i, "https://");
-      setActiveUrl(secure);
-    }
-  }, [fileUrl]);
-
-  // Load PDF Document
-  const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
-
-  const loadPdf = () => {
-    if (!activeUrl) {
-      setIsLoading(false);
-      return;
-    }
-
-    let isCancelled = false;
-    setIsLoading(true);
-    setLoadError("");
-
-    const loadingTask = pdfjsLib.getDocument({
-      url: activeUrl,
-      cMapUrl: `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/cmaps/`,
-      cMapPacked: true,
-      withCredentials: false,
+    if (!fileUrl) return;
+    const controller = new AbortController();
+    let blobUrl: string | undefined;
+    let task: ReturnType<typeof pdfjsLib.getDocument> | undefined;
+    void (async () => {
+      // Only attach credentials to our private document endpoint.
+      if (!/^\/evaluations\/cv\/[0-9a-f-]+\/document$/i.test(fileUrl)) throw new Error("Unsupported document URL");
+      const response = await apiClient.get<Blob>(fileUrl, { responseType: "blob", signal: controller.signal });
+      if (controller.signal.aborted) return;
+      blobUrl = URL.createObjectURL(response.data);
+      const bytes = new Uint8Array(await response.data.arrayBuffer());
+      if (controller.signal.aborted) return;
+      task = pdfjsLib.getDocument({ data: bytes });
+      const doc = await task.promise;
+      if (!controller.signal.aborted) setLoaded({ key: requestKey, url: blobUrl, doc });
+    })().catch(() => {
+      if (!controller.signal.aborted) setLoaded({ key: requestKey, error: "Không thể tải tài liệu CV. Vui lòng thử lại." });
     });
-
-    loadingTask.promise
-      .then((doc) => {
-        if (!isCancelled) {
-          setPdfDoc(doc);
-          setNumPages(doc.numPages);
-          setIsLoading(false);
-        }
-      })
-      .catch((err: any) => {
-        console.error("PDF load error:", err);
-        if (!isCancelled) {
-          setLoadError(
-            "Không thể tải tài liệu CV. Vui lòng kiểm tra kết nối mạng hoặc thử tải lại."
-          );
-          setIsLoading(false);
-        }
-      });
-
     return () => {
-      isCancelled = true;
-      try {
-        loadingTask.destroy();
-      } catch (ignored) { }
+      controller.abort();
+      if (task) void task.destroy().catch(() => undefined);
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
     };
-  };
-
-  useEffect(() => {
-    const cleanup = loadPdf();
-    return cleanup;
-  }, [activeUrl]);
+  }, [fileUrl, requestKey]);
 
   return (
     <div className="authentic-cv-viewer">
@@ -156,9 +122,9 @@ export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps>
               target="_blank"
               rel="noreferrer"
               className="authentic-cv-toolbar__btn"
-              title="Tải file CV gốc từ đám mây"
+              title="Tải file CV gốc"
             >
-              <FiDownload size={14} /> Tải file PDF
+              <FiDownload size={14} /> Tải CV gốc
             </a>
           )}
         </div>
@@ -200,7 +166,7 @@ export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps>
           <div className="authentic-cv-error-box">
             <FiAlertCircle size={22} className="text-secondary" />
             <p className="authentic-cv-error-text">{loadError}</p>
-            <button onClick={loadPdf} className="authentic-cv-retry-btn">
+            <button onClick={() => setAttempt(value => value + 1)} className="authentic-cv-retry-btn">
               <FiRefreshCw size={14} /> Thử tải lại
             </button>
           </div>
@@ -256,6 +222,8 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
   // Render Page Canvas & TextLayer
   useEffect(() => {
     let isCancelled = false;
+    let renderTask: pdfjsLib.RenderTask | undefined;
+    let textTask: pdfjsLib.TextLayer | undefined;
 
     pdfDoc.getPage(pageNum).then(async (page) => {
       if (isCancelled) return;
@@ -270,7 +238,8 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
         if (ctx) {
           canvas.width = viewport.width;
           canvas.height = viewport.height;
-          await page.render({ canvas, canvasContext: ctx, viewport } as any).promise;
+          renderTask = page.render({ canvas, canvasContext: ctx, viewport });
+          await renderTask.promise;
         }
       }
 
@@ -289,6 +258,7 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
           viewport,
         });
 
+        textTask = textLayer;
         await textLayer.render();
 
         if (isCancelled) return;
@@ -394,10 +364,12 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
 
         setMatches(pageMatches);
       }
-    });
+    }).catch(() => { /* Cancellation while loading another document is expected. */ });
 
     return () => {
       isCancelled = true;
+      renderTask?.cancel();
+      textTask?.cancel();
     };
   }, [pdfDoc, pageNum, scale, annotations]);
 

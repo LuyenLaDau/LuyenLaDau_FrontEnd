@@ -1,4 +1,5 @@
 import { FiArrowLeft, FiRefreshCw, FiPlay, FiSend } from "react-icons/fi";
+import { getDifficultyLabel } from "../../../utils/liveCodingLabels";
 
 interface SessionHeaderProps {
   title: string;
@@ -29,10 +30,10 @@ export default function SessionHeader({
   return (
     <header className="live-coding-session__header">
       <div className="live-coding-session__header-left">
-        <button onClick={onBack} className="live-coding-session__btn-back" title="Back">
+        <button onClick={onBack} className="live-coding-session__btn-back" title="Quay lại danh sách" aria-label="Quay lại danh sách">
           <FiArrowLeft size={18} />
         </button>
-        <span className={`live-coding-card__stamp ${diffClass}`}>{difficulty}</span>
+        <span className={`live-coding-card__stamp ${diffClass}`}>{getDifficultyLabel(difficulty)}</span>
         <h1 className="live-coding-session__title">{title}</h1>
       </div>
 
@@ -41,10 +42,10 @@ export default function SessionHeader({
           onClick={onReset}
           className="live-coding-session__btn-secondary"
           disabled={isRunning}
-          title="Reset code"
+          title="Khôi phục mã ban đầu"
         >
           <FiRefreshCw size={14} />
-          <span>Reset</span>
+          <span>Đặt lại mã</span>
         </button>
         <button
           onClick={onRunCode}
@@ -52,7 +53,7 @@ export default function SessionHeader({
           disabled={isRunning}
         >
           <FiPlay size={14} />
-          <span>{isRunning ? "Đang chạy..." : "Run"}</span>
+          <span>{isRunning ? "Đang chạy..." : "Chạy thử"}</span>
         </button>
         <button
           onClick={onSubmit}
@@ -60,7 +61,7 @@ export default function SessionHeader({
           disabled={isRunning}
         >
           <FiSend size={14} />
-          <span>Submit</span>
+          <span>Nộp bài</span>
         </button>
       </div>
     </header>

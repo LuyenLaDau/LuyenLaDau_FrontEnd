@@ -14,10 +14,11 @@ const SHOW_SKELETON_DEBUG = false;
 
 interface ProctorCameraBoxProps {
   sessionId?: string;
-  onIntegrityUpdate?: (score: number, totalPenalties: number, incidents: any[]) => void;
+  onAvailabilityChange?: (available: boolean) => void;
+  onIntegrityUpdate?: (score: number, totalPenalties: number, incidents: ProctorTelemetry["active_alerts"]) => void;
 }
 
-export default function ProctorCameraBox({ sessionId, onIntegrityUpdate }: ProctorCameraBoxProps) {
+export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvailabilityChange }: ProctorCameraBoxProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -26,7 +27,7 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate }: Proct
 
   // Proctoring telemetry states
   const [status, setStatus] = useState<"NORMAL" | "WARNING" | "PENALTY">("NORMAL");
-  const [integrityScore, setIntegrityScore] = useState<number>(100);
+  const [integrityScore, setIntegrityScore] = useState<number | null>(null);
   const [activeAlert, setActiveAlert] = useState<{ message: string; stage: "warning" | "penalty" } | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
 
@@ -63,6 +64,8 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate }: Proct
           onTelemetry: (data: ProctorTelemetry) => {
             if (!isMounted) return;
 
+            setCameraError(null);
+            onAvailabilityChange?.(true);
             setStatus(data.status);
             setIntegrityScore(data.current_integrity_score);
 
@@ -79,7 +82,7 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate }: Proct
 
             // Draw skeleton & landmarks if debug flag is active in code
             if (SHOW_SKELETON_DEBUG && canvasRef.current && videoRef.current) {
-              drawDebugSkeleton(data, canvasRef.current, videoRef.current);
+              drawDebugSkeleton(data, canvasRef.current);
             }
 
             // Notify parent
@@ -91,6 +94,9 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate }: Proct
           },
           onError: (err) => {
             console.warn("[Proctor Box WS Error]", err);
+            if (!isMounted) return;
+            onAvailabilityChange?.(false);
+            setCameraError("Giám sát camera đang gián đoạn. Điểm trung thực chưa đủ dữ liệu.");
           },
         });
 
@@ -130,10 +136,11 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate }: Proct
             0.65
           );
         }, 100);
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (!isMounted) return;
         console.error("Camera access error in ProctorCameraBox:", err);
-        setCameraError("Không thể kích hoạt camera.");
+        onAvailabilityChange?.(false);
+        setCameraError("Không thể kích hoạt camera. Chưa có dữ liệu giám sát.");
       }
     }
 
@@ -154,43 +161,11 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate }: Proct
         streamRef.current = null;
       }
     };
-  }, [sessionId]);
+  }, [sessionId, onIntegrityUpdate, onAvailabilityChange]);
 
   /**
    * Vẽ khung nhận diện và 5 điểm mốc khuôn mặt khớp pixel-perfect với toạ độ AI trả về
    */
-  const drawDebugSkeleton = (
-    data: ProctorTelemetry,
-    canvas: HTMLCanvasElement,
-    _video: HTMLVideoElement
-  ) => {
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const [targetW, targetH] = data.frame_size && data.frame_size.length === 2 ? data.frame_size : [320, 240];
-    if (canvas.width !== targetW) canvas.width = targetW;
-    if (canvas.height !== targetH) canvas.height = targetH;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    if (data.primary_face) {
-      const [bx, by, bw, bh] = data.primary_face.bbox;
-
-      // Draw bounding box
-      ctx.strokeStyle = status === "PENALTY" ? "#D32F2F" : status === "WARNING" ? "#8A6D1F" : "#2E7D32";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(bx, by, bw, bh);
-
-      // Draw 5 facial landmark points
-      if (data.primary_face.landmarks) {
-        ctx.fillStyle = "#FFD700";
-        data.primary_face.landmarks.forEach(([lx, ly]) => {
-          ctx.beginPath();
-          ctx.arc(lx, ly, 3, 0, 2 * Math.PI);
-          ctx.fill();
-        });
-      }
-    }
-  };
 
   const cardVariantClass =
     status === "PENALTY"
@@ -214,9 +189,9 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate }: Proct
         : "proctor-camera-pip__badge--normal";
 
   const scoreVariantClass =
-    integrityScore >= 90
+    integrityScore !== null && integrityScore >= 90
       ? "proctor-camera-pip__score--good"
-      : integrityScore >= 70
+      : integrityScore !== null && integrityScore >= 70
         ? "proctor-camera-pip__score--medium"
         : "proctor-camera-pip__score--low";
 
@@ -303,10 +278,42 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate }: Proct
             <span>Tác phong:</span>
           </div>
           <span className={`proctor-camera-pip__score ${scoreVariantClass}`}>
-            {integrityScore}%
+            {cameraError || integrityScore === null ? "—" : `${integrityScore}%`}
           </span>
         </div>
       </div>
     </aside>
   );
 }
+
+const drawDebugSkeleton = (
+    data: ProctorTelemetry,
+    canvas: HTMLCanvasElement
+  ) => {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const [targetW, targetH] = data.frame_size && data.frame_size.length === 2 ? data.frame_size : [320, 240];
+    if (canvas.width !== targetW) canvas.width = targetW;
+    if (canvas.height !== targetH) canvas.height = targetH;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (data.primary_face) {
+      const [bx, by, bw, bh] = data.primary_face.bbox;
+
+      // Draw bounding box
+      ctx.strokeStyle = data.status === "PENALTY" ? "#D32F2F" : data.status === "WARNING" ? "#8A6D1F" : "#2E7D32";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bx, by, bw, bh);
+
+      // Draw 5 facial landmark points
+      if (data.primary_face.landmarks) {
+        ctx.fillStyle = "#FFD700";
+        data.primary_face.landmarks.forEach(([lx, ly]) => {
+          ctx.beginPath();
+          ctx.arc(lx, ly, 3, 0, 2 * Math.PI);
+          ctx.fill();
+        });
+      }
+    }
+  };

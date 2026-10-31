@@ -216,7 +216,6 @@ export default function AdminQuestionBankManagementPage() {
       {/* ── Header ── */}
       <div className="admin-problems__header">
         <div>
-          <span className="admin-problems__ref">ADMIN // QUESTION_BANK_MANAGEMENT</span>
           <h1 className="admin-problems__title">Ngân Hàng Câu Hỏi</h1>
           <span className="admin-problems__meta">
             Tổng cộng {totalElements} câu hỏi trong cơ sở dữ liệu

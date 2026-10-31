@@ -21,6 +21,7 @@ import {
 export default function PersonaSelectionPage() {
   const [personaList, setPersonaList] = useState<PersonaResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [previewError, setPreviewError] = useState("");
   const [playingPersonaCode, setPlayingPersonaCode] = useState<string | null>(null);
   const audioPreviewRef = useRef<HTMLAudioElement | null>(null);
   const hasLoadedRef = useRef(false);
@@ -34,7 +35,7 @@ export default function PersonaSelectionPage() {
     };
   }, []);
 
-  const handleToggleVoicePreview = (e: React.MouseEvent, personaCode: string) => {
+  const handleToggleVoicePreview = async (e: React.MouseEvent, personaCode: string) => {
     e.stopPropagation();
 
     if (playingPersonaCode === personaCode) {
@@ -53,7 +54,10 @@ export default function PersonaSelectionPage() {
       audioPreviewRef.current = null;
     }
 
-    const previewUrl = interviewService.getPersonaVoicePreviewUrl(personaCode);
+    let previewUrl: string;
+    setPreviewError("");
+    try { previewUrl = await interviewService.getPersonaVoicePreviewUrl(personaCode); }
+    catch { setPreviewError("Chưa thể tải giọng đọc mẫu. Vui lòng thử lại."); return; }
     const audio = new Audio(previewUrl);
     audioPreviewRef.current = audio;
     setPlayingPersonaCode(personaCode);
@@ -97,12 +101,12 @@ export default function PersonaSelectionPage() {
 
   return (
     <div className="iv">
+      {previewError && <p role="alert">{previewError}</p>}
       {/* ══════════════════════════════════════
          HEADER
          ══════════════════════════════════════ */}
       <div className="iv__header">
         <div>
-          <span className="iv__label">DANH MỤC PHỎNG VẤN VIÊN // TIÊU CHUẨN ĐÁNH GIÁ</span>
           <h1 className="iv__title">Chọn Người Phỏng Vấn</h1>
           <span className="iv__label" style={{ marginTop: "0.25rem", display: "block" }}>
             Chọn một AI persona để bắt đầu phiên mock interview.

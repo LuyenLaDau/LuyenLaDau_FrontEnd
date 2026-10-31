@@ -1,0 +1,72 @@
+.performance-page {
+  --performance-ink: var(--color-primary);
+  --performance-muted: #66645d;
+  --performance-accent: var(--color-secondary);
+  --performance-border: var(--color-neutral-200);
+  max-width: 1320px;
+  margin: 0 auto;
+  padding-bottom: 2rem;
+  color: var(--performance-ink);
+}
+
+.performance-page__header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.5rem; padding-bottom: 1.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--performance-ink); }
+.performance-page__header > div { min-width: 0; flex: 1 1 380px; }
+.performance-page__back { display: inline-flex; align-items: center; gap: .4rem; margin-bottom: 1rem; color: var(--performance-muted); font-size: .8125rem; text-decoration: none; }
+.performance-page__back:hover { color: var(--performance-accent); }
+.performance-page__header h1 { font: 800 2rem/1.3 var(--font-headline); overflow-wrap: anywhere; }
+.performance-page__header p { margin-top: .65rem; font-size: .875rem; color: var(--performance-muted); line-height: 1.8; }
+.performance-page__button { display: inline-flex; justify-content: center; align-items: center; gap: .5rem; padding: .8rem 1rem; border: 1px solid var(--performance-ink); background: var(--performance-accent); color: var(--color-primary-50); font: 700 .75rem/1.6 var(--font-label); text-decoration: none; cursor: pointer; }
+.performance-page__button:hover { background: var(--performance-ink); color: var(--color-primary-50); }
+.performance-page__button--outlined { background: transparent; color: inherit; border-color: currentColor; }
+.performance-page a:focus-visible, .performance-page button:focus-visible { outline: 2px solid var(--performance-accent); outline-offset: 3px; }
+
+.performance-page__metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.performance-page__metric { min-width: 0; padding: 1.25rem; border: 1px solid var(--performance-border); border-top: 3px solid var(--performance-accent); background: #fffdf8; }
+.performance-page__metric h2 { display: flex; align-items: flex-start; gap: .5rem; font: 500 .75rem/1.7 var(--font-body); color: var(--performance-muted); }
+.performance-page__metric h2 svg { flex-shrink: 0; margin-top: .1rem; color: var(--performance-accent); }
+.performance-page__metric-value { margin-top: .9rem; font: 800 2.4rem/1.2 var(--font-headline); overflow-wrap: anywhere; }
+.performance-page__metric-value > span { margin-left: .3rem; font: 500 .8rem var(--font-label); color: var(--performance-muted); }
+.performance-page__metric-note { margin-top: .55rem; font-size: .6875rem; line-height: 1.7; color: var(--performance-muted); }
+
+.performance-page__body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; gap: 1.5rem; }
+.performance-page__panel { min-width: 0; padding: 1.5rem; border: 1px solid var(--performance-border); background: #fffdf8; }
+.performance-page__panel-header { display: flex; align-items: flex-start; gap: .65rem; padding-bottom: 1.1rem; border-bottom: 1px solid var(--performance-border); margin-bottom: 1.25rem; }
+.performance-page__panel-header > svg { flex-shrink: 0; margin-top: .2rem; color: var(--performance-accent); }
+.performance-page__panel-header h2 { font: 700 1.2rem/1.5 var(--font-headline); }
+.performance-page__panel-header p { margin-top: .35rem; font-size: .75rem; line-height: 1.8; color: var(--performance-muted); }
+.performance-page__weekly, .performance-page__skills { list-style: none; padding: 0; margin: 0; }
+.performance-page__day + .performance-page__day { margin-top: 1.1rem; }
+.performance-page__day-heading, .performance-page__skill-heading { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: .4rem .75rem; font-size: .8125rem; line-height: 1.7; }
+.performance-page__day-heading time { font-weight: 600; }
+.performance-page__day-heading > span, .performance-page__skill-heading strong { color: var(--performance-accent); font: 600 .75rem/1.8 var(--font-label); }
+.performance-page__day > p { margin-top: .3rem; font-size: .6875rem; color: var(--performance-muted); }
+.performance-page__bar { height: 8px; margin-top: .5rem; background: #e6e0d3; overflow: hidden; }
+.performance-page__bar > span { display: block; height: 100%; background: var(--performance-accent); }
+.performance-page__skill + .performance-page__skill { margin-top: 1.35rem; }
+.performance-page__skill-heading > span { font-weight: 500; overflow-wrap: anywhere; }
+
+.performance-page__notice { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; padding: 1.25rem; border: 1px solid var(--performance-border); background: #fffdf8; font-size: .875rem; line-height: 1.8; }
+.performance-page__notice > svg { color: var(--performance-accent); }
+.performance-page__notice--error { justify-content: space-between; background: #fff5f5; color: #a32929; border-color: #dfb4b4; }
+.performance-page__notice--error p { overflow-wrap: anywhere; }
+.performance-page__empty { padding: 2rem .5rem; text-align: center; }
+.performance-page__empty > svg { color: var(--performance-accent); margin-bottom: .9rem; }
+.performance-page__empty h3 { font: 600 .9375rem/1.7 var(--font-body); }
+.performance-page__empty p { margin: .5rem auto 1rem; max-width: 360px; color: var(--performance-muted); font-size: .8125rem; line-height: 1.8; }
+.performance-page__text-link { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; color: var(--performance-accent); font-size: .8125rem; font-weight: 600; text-decoration: none; }
+.performance-page__text-link:hover { color: var(--performance-ink); text-decoration: underline; }
+
+@media (max-width: 1100px) {
+  .performance-page__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .performance-page__body { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .performance-page__header { align-items: stretch; flex-direction: column; gap: 1rem; }
+  .performance-page__header > div { flex-basis: auto; }
+  .performance-page__header h1 { font-size: 1.7rem; }
+  .performance-page__metric { padding: 1rem; }
+  .performance-page__metric h2 { font-size: .6875rem; }
+  .performance-page__metric-value { font-size: 2rem; }
+  .performance-page__panel { padding: 1.15rem; }
+}
+@media (max-width: 360px) { .performance-page__metrics { grid-template-columns: minmax(0, 1fr); } }

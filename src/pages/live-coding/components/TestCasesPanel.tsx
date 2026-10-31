@@ -59,7 +59,7 @@ export default function TestCasesPanel({
                     {isPassed ? <FiCheck size={12} /> : <FiX size={12} />}
                   </span>
                 )}
-                Case {idx + 1}
+                Kiểm thử {idx + 1}
               </button>
             );
           })}
@@ -67,12 +67,12 @@ export default function TestCasesPanel({
             onClick={() => onToggleCustomInput(true)}
             className={`tc-panel__tab ${useCustomInput ? "tc-panel__tab--active" : ""}`}
           >
-            Custom
+            Tùy chỉnh
           </button>
         </div>
 
         {showConsole && (
-          <button onClick={onCloseConsole} className="tc-panel__console-toggle" title="Toggle console">
+          <button onClick={onCloseConsole} className="tc-panel__console-toggle" title="Ẩn kết quả chạy" aria-label="Ẩn kết quả chạy">
             <FiChevronDown size={14} />
           </button>
         )}
@@ -83,7 +83,7 @@ export default function TestCasesPanel({
         <div className={`tc-panel__verdict tc-panel__verdict--${submitResult.verdict.toLowerCase()}`}>
           <span className="tc-panel__verdict-label">{formatVerdict(submitResult.verdict)}</span>
           <span className="tc-panel__verdict-stats">
-            {submitResult.testsPassed}/{submitResult.totalTests} test cases passed
+            Đạt {submitResult.testsPassed}/{submitResult.totalTests} kiểm thử
             {submitResult.executionTimeMs != null && ` · ${submitResult.executionTimeMs}ms`}
           </span>
         </div>
@@ -93,23 +93,24 @@ export default function TestCasesPanel({
       <div className="tc-panel__content">
         {useCustomInput ? (
           <div className="tc-panel__custom-input">
-            <label className="tc-panel__label">Custom Input (stdin):</label>
+            <label className="tc-panel__label" htmlFor="coding-custom-input">Đầu vào tùy chỉnh (stdin):</label>
             <textarea
+              id="coding-custom-input"
               className="tc-panel__textarea"
               value={customInput}
               onChange={(e) => onCustomInputChange(e.target.value)}
-              placeholder="Enter your custom input here..."
+              placeholder="Nhập dữ liệu đầu vào..."
               rows={4}
             />
           </div>
         ) : selectedTC ? (
           <div className="tc-panel__test-detail">
             <div className="tc-panel__field">
-              <label className="tc-panel__label">Input:</label>
+              <label className="tc-panel__label">Đầu vào:</label>
               <pre className="tc-panel__pre">{selectedTC.input}</pre>
             </div>
             <div className="tc-panel__field">
-              <label className="tc-panel__label">Expected Output:</label>
+              <label className="tc-panel__label">Đầu ra mong đợi:</label>
               <pre className="tc-panel__pre">{selectedTC.expectedOutput}</pre>
             </div>
             {/* Show actual output if we have a submit result for this test case */}
@@ -119,13 +120,13 @@ export default function TestCasesPanel({
               return (
                 <div className="tc-panel__field">
                   <label className="tc-panel__label">
-                    Actual Output:
+                    Đầu ra thực tế:
                     <span className={`tc-panel__badge ${result.passed ? "tc-panel__badge--pass" : "tc-panel__badge--fail"}`}>
-                      {result.passed ? "✅ Passed" : "❌ Wrong Answer"}
+                      {result.passed ? "✅ Đạt" : "❌ Sai kết quả"}
                     </span>
                   </label>
                   <pre className={`tc-panel__pre ${result.passed ? "tc-panel__pre--pass" : "tc-panel__pre--fail"}`}>
-                    {result.actualOutput || "(empty)"}
+                    {result.actualOutput || "(trống)"}
                   </pre>
                   {result.errorMessage && (
                     <pre className="tc-panel__pre tc-panel__pre--fail">{result.errorMessage}</pre>
@@ -135,7 +136,7 @@ export default function TestCasesPanel({
             })()}
           </div>
         ) : (
-          <div className="tc-panel__empty">No test cases available.</div>
+          <div className="tc-panel__empty">Chưa có dữ liệu kiểm thử.</div>
         )}
       </div>
 
@@ -144,7 +145,7 @@ export default function TestCasesPanel({
         <div className="tc-panel__console">
           <div className="tc-panel__console-header">
             <FiTerminal size={14} />
-            <span>Console</span>
+            <span>Kết quả chạy</span>
             {(isRunning || isSubmitting) && (
               <span className="tc-panel__console-loading">⏳</span>
             )}
@@ -158,12 +159,12 @@ export default function TestCasesPanel({
 
 function formatVerdict(verdict: string): string {
   switch (verdict) {
-    case "ACCEPTED": return "✅ Accepted";
-    case "WRONG_ANSWER": return "❌ Wrong Answer";
-    case "TIME_LIMIT_EXCEEDED": return "⏰ Time Limit Exceeded";
-    case "RUNTIME_ERROR": return "💥 Runtime Error";
-    case "COMPILE_ERROR": return "🔧 Compile Error";
-    case "SYSTEM_ERROR": return "⚠️ System Error";
+    case "ACCEPTED": return "✅ Đạt";
+    case "WRONG_ANSWER": return "❌ Sai kết quả";
+    case "TIME_LIMIT_EXCEEDED": return "⏰ Quá thời gian";
+    case "RUNTIME_ERROR": return "💥 Lỗi khi chạy";
+    case "COMPILE_ERROR": return "🔧 Lỗi biên dịch";
+    case "SYSTEM_ERROR": return "⚠️ Lỗi hệ thống";
     default: return verdict;
   }
 }

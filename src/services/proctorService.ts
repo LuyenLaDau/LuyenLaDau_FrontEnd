@@ -1,3 +1,6 @@
+import { apiClient } from "../api";
+import { interviewService } from "./interviewService";
+import type { ApiResponse } from "../types";
 export interface ProctorTelemetry {
   status: "NORMAL" | "WARNING" | "PENALTY";
   timestamp: number;
@@ -39,6 +42,9 @@ export interface ProctorAuditReport {
   total_warnings: number;
   total_penalties: number;
   final_integrity_score: number;
+  monitoring_available: boolean;
+  monitoring_complete: boolean;
+  monitoring_gap_seconds?: number;
   violations_breakdown: Record<string, number>;
   conduct_rating: "XUẤT SẮC" | "ĐẠT CHUẨN" | "CẦN CHÚ Ý";
   recent_incidents: Array<{
@@ -70,7 +76,7 @@ export const proctorService = {
     sessionId?: string;
     mode?: "interview" | "calibration";
     onTelemetry: (data: ProctorTelemetry) => void;
-    onError?: (err: any) => void;
+    onError?: (err: unknown) => void;
     onClose?: () => void;
   }): ProctorWebSocketHandler {
     const rawAiUrl = import.meta.env.VITE_AI_URL || "http://localhost:8000";
@@ -90,58 +96,55 @@ export const proctorService = {
     let isClosed = false;
     let socket: WebSocket | null = null;
 
-    try {
-      socket = new WebSocket(wsUrl);
-      socket.binaryType = "blob";
-
-      socket.onmessage = (event) => {
+    let lastTelemetry = Date.now();
+    const watchdog = window.setInterval(() => {
+      if (!isClosed && Date.now() - lastTelemetry > 7000) callbacks.onError?.(new Error("Camera monitoring interrupted"));
+    }, 3000);
+    void (async () => {
+      try {
+        const ticket = await interviewService.getAiAccess(callbacks.mode === "calibration" ? undefined : callbacks.sessionId);
         if (isClosed) return;
-        try {
-          const telemetry: ProctorTelemetry = JSON.parse(event.data);
-          callbacks.onTelemetry(telemetry);
-        } catch (parseErr) {
-          console.warn("[Proctor WS Parse Warning]", parseErr);
-        }
-      };
-
-      socket.onerror = (err) => {
-        if (isClosed) return;
-        console.warn("[Proctor WS Error]", err);
-        callbacks.onError?.(err);
-      };
-
-      socket.onclose = () => {
-        isClosed = true;
-        callbacks.onClose?.();
-      };
-    } catch (err) {
-      console.error("[Proctor WS Init Failed]", err);
-      callbacks.onError?.(err);
-    }
+        socket = new WebSocket(`${wsUrl}${queryString ? "&" : "?"}token=${encodeURIComponent(ticket)}`);
+        socket.binaryType = "blob";
+        socket.onmessage = event => {
+          if (isClosed) return;
+          try {
+            const data = JSON.parse(event.data) as ProctorTelemetry & { type?: string; message?: string };
+            if (data.type === "error" || !data.pose || !data.quality) throw new Error(data.message || "Invalid monitoring data");
+            lastTelemetry = Date.now();
+            callbacks.onTelemetry(data);
+          } catch (error) { callbacks.onError?.(error); }
+        };
+        socket.onerror = event => { if (!isClosed) callbacks.onError?.(event); };
+        socket.onclose = () => {
+          clearInterval(watchdog);
+          if (!isClosed) callbacks.onError?.(new Error("Camera monitoring disconnected"));
+          isClosed = true;
+          callbacks.onClose?.();
+        };
+      } catch (error) { clearInterval(watchdog); if (!isClosed) callbacks.onError?.(error); }
+    })();
 
     return {
       sendFrameBlob: (blob: Blob) => {
-        if (!isClosed && socket && socket.readyState === WebSocket.OPEN) {
+        if (!isClosed && socket && socket.readyState === WebSocket.OPEN && socket.bufferedAmount < 128000) {
           socket.send(blob);
         }
       },
       sendFrameBase64: (base64Data: string) => {
-        if (!isClosed && socket && socket.readyState === WebSocket.OPEN) {
+        if (!isClosed && socket && socket.readyState === WebSocket.OPEN && socket.bufferedAmount < 128000) {
           socket.send(JSON.stringify({ image: base64Data }));
         }
       },
-      resetSession: () => {
-        if (!isClosed && socket && socket.readyState === WebSocket.OPEN) {
-          socket.send(JSON.stringify({ action: "reset" }));
-        }
-      },
+      resetSession: () => { callbacks.onError?.(new Error("An interview's monitoring evidence cannot be reset")); },
       close: () => {
+        clearInterval(watchdog);
         isClosed = true;
         try {
           if (socket) {
             socket.close();
           }
-        } catch { }
+        } catch { /* The socket may already have been closed by the browser. */ }
       },
     };
   },
@@ -150,29 +153,14 @@ export const proctorService = {
    * Lấy báo cáo trung thực của phiên phỏng vấn từ AI Microservice qua REST API theo session_id.
    */
   async getAuditReport(sessionId?: string): Promise<ProctorAuditReport> {
-    const rawAiUrl = import.meta.env.VITE_AI_URL || "http://localhost:8000";
-    const url = sessionId
-      ? `${rawAiUrl}/proctor/audit-report?session_id=${encodeURIComponent(sessionId)}`
-      : `${rawAiUrl}/proctor/audit-report`;
-    const res = await fetch(url);
-    if (!res.ok) {
-      throw new Error(`Lỗi tải biên bản trung thực (${res.status})`);
-    }
-    return res.json();
+    if (!sessionId) throw new Error("Interview session is required");
+    return (await apiClient.get<ApiResponse<ProctorAuditReport>>(`/interviews/${sessionId}/audit-report`)).data.result;
   },
 
   /**
    * Đặt lại phiên giám sát mới trên AI Microservice theo session_id.
    */
-  async resetProctorSession(sessionId?: string): Promise<void> {
-    const rawAiUrl = import.meta.env.VITE_AI_URL || "http://localhost:8000";
-    const url = sessionId
-      ? `${rawAiUrl}/proctor/reset?session_id=${encodeURIComponent(sessionId)}`
-      : `${rawAiUrl}/proctor/reset`;
-    try {
-      await fetch(url, { method: "POST" });
-    } catch (e) {
-      console.warn("[Proctor Reset Warning]", e);
-    }
+  async resetProctorSession(): Promise<void> {
+    throw new Error("Monitoring evidence is managed by the authenticated backend and cannot be reset from the browser");
   },
 };

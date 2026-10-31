@@ -1,198 +1,77 @@
 import { Link } from "react-router-dom";
-import { RadarChart, Badge } from "../../components";
-import { dashboardData } from "../../mockdata";
-import Logo from "../../assets/LuyenLaDau-Logo.svg";
-import {
-  FiArrowRight,
-  FiCode,
-  FiFileText,
-  FiMessageSquare,
-} from "react-icons/fi";
+import { FiArrowRight, FiClock, FiCode, FiFileText, FiMessageSquare, FiRefreshCw, FiTrendingUp } from "react-icons/fi";
+import { useAuth } from "../../hooks/useAuth";
+import { useDashboardOverview } from "../../hooks/useDashboardOverview";
+import "./DashboardPage.css";
 
-/**
- * DashboardPage — Candidate Dashboard (Main Hub)
- * REF: reference design screenshot — academic transcript style
- */
 export default function DashboardPage() {
-  const { user, activeRoadmap, rubrics, radarData, transcriptLogs, stats } =
-    dashboardData;
+  const { user } = useAuth();
+  const { data, error, isLoading, retry } = useDashboardOverview();
+  const metrics = data ? [
+    { label: "CV đã đánh giá", value: data.cvEvaluations, icon: FiFileText },
+    { label: "Phỏng vấn đã chấm", value: data.completedInterviews, icon: FiMessageSquare },
+    { label: "Điểm phỏng vấn trung bình", value: data.averageInterviewScore ?? "—", icon: FiTrendingUp },
+    { label: "Phút luyện phỏng vấn", value: data.interviewMinutes, icon: FiClock },
+  ] : [];
 
-  return (
-    <div className="dashboard">
-      {/* ══════════════════════════════════════
-         HEADER
-         ══════════════════════════════════════ */}
-      <div className="dashboard__header">
-        <div>
-          <span className="dashboard__ref">
-            REF NO: {user.refNo}
-          </span>
-          <h1 className="dashboard__title">Chỉ Số Tiến Độ</h1>
-          <span className="dashboard__meta">
-            ID: {user.id} &nbsp;&nbsp; DATE: {user.date}
-          </span>
-        </div>
+  return <div className="dashboard dashboard--overview">
+    <header className="dashboard__header">
+      <div>
+        <h1 className="dashboard__title">Xin chào, {user?.username || "bạn"}</h1>
+        <p className="dashboard__intro">Theo dõi các lần luyện tập và kết quả của bạn.</p><Link to="/profile" className="dashboard__link">Tài khoản và bảo mật</Link></div>
+      <Link to="/interviews" className="dashboard__btn dashboard__btn--primary">Luyện phỏng vấn <FiArrowRight size={16} /></Link>
+    </header>
+    {user?.emailVerified === false && <p className="dashboard__notice">Email của bạn chưa được xác minh. <Link className="dashboard__link" to="/profile">Xác minh email</Link></p>}
 
-        {/* Streak Stamp */}
-        <div className="dashboard__streak">
-          <span className="dashboard__streak-label">STAMPED</span>
-          <div className="dashboard__streak-stamp">
-            <span className="dashboard__streak-number">{user.daysStreak}</span>
-            <span className="dashboard__streak-unit">DAY</span>
-            <span className="dashboard__streak-unit">{user.streakLabel}</span>
-          </div>
-        </div>
+    <nav className="dashboard__actions dashboard__quick-actions" aria-label="Truy cập nhanh">
+      <Link to="/rubrics" className="dashboard__action-card"><FiFileText size={20} /><span>Đánh giá CV</span><FiArrowRight size={15} /></Link>
+      <Link to="/live-coding" className="dashboard__action-card"><FiCode size={20} /><span>Luyện lập trình</span><FiArrowRight size={15} /></Link>
+      <Link to="/performance" className="dashboard__action-card"><FiTrendingUp size={20} /><span>Xem tiến độ</span><FiArrowRight size={15} /></Link>
+    </nav>
+
+    {isLoading && <div className="dashboard__notice" role="status"><FiRefreshCw className="animate-spin" size={18} />Đang tải thống kê...</div>}
+    {error && <div className="dashboard__notice dashboard__notice--error" role="alert"><p>{error}</p><button className="dashboard__btn" onClick={retry}>Thử lại</button></div>}
+    {data && <>
+      <div className="dashboard__metrics">
+        {metrics.map(({ label, value, icon: Icon }) => <div className="dashboard__metric" key={label}>
+          <div className="dashboard__metric-label"><Icon size={17} /><span>{label}</span></div>
+          <strong className="dashboard__metric-value">{value}</strong>
+          {label === "Điểm phỏng vấn trung bình" && <span className="dashboard__metric-note">{data.averageInterviewScore === null ? "Chưa có bài được chấm" : "Trên thang điểm 100"}</span>}
+        </div>)}
       </div>
 
-      {/* ══════════════════════════════════════
-         TWO-COLUMN BODY
-         ══════════════════════════════════════ */}
       <div className="dashboard__body">
-        {/* ── LEFT COLUMN ── */}
         <div className="dashboard__left">
-          {/* Active Roadmap */}
-          <section className="dashboard__section">
-            <div className="dashboard__section-header">
-              <span className="dashboard__label">
-                {activeRoadmap.figRef} // ACTIVE_ROADMAP
-              </span>
-              <Badge variant="custom" color="#C98A2E">
-                STATUS: {activeRoadmap.status}
-              </Badge>
-            </div>
-
-            <div className="dashboard__roadmap-card">
-              <div className="dashboard__roadmap-icon">
-                <img src={Logo} alt="" className="dashboard__roadmap-logo" />
-              </div>
-              <div className="dashboard__roadmap-info">
-                <h3 className="dashboard__roadmap-title">
-                  {activeRoadmap.title}
-                </h3>
-                <p className="dashboard__roadmap-desc">
-                  {activeRoadmap.description}
-                </p>
-                <div className="dashboard__roadmap-actions">
-                  <Link to="/interviews" className="dashboard__btn dashboard__btn--primary">
-                    Resume Session
-                  </Link>
-                  <Link to="/performance" className="dashboard__btn dashboard__btn--ghost">
-                    View Syllabus
-                  </Link>
-                </div>
-              </div>
-            </div>
+          {data.activeSessionId && <section className="dashboard__resume">
+            <span className="dashboard__label">PHIÊN ĐANG DIỄN RA</span><h2>Tiếp tục buổi luyện tập của bạn</h2>
+            <p>Trở lại phiên phỏng vấn và hoàn thành phần trả lời còn lại.</p>
+            <Link to={`/interviews/session?id=${encodeURIComponent(data.activeSessionId)}`} className="dashboard__btn dashboard__btn--primary">Tiếp tục phiên <FiArrowRight size={15} /></Link>
+          </section>}
+          <section className="dashboard__section" aria-labelledby="dashboard-recent-title">
+            <div className="dashboard__section-header"><h2 id="dashboard-recent-title">Phỏng vấn gần đây</h2><span className="dashboard__label">LỊCH SỬ LUYỆN TẬP</span></div>
+            {data.recentSessions.length === 0 ? <div className="dashboard__empty"><FiMessageSquare size={30} /><h3>Bạn chưa có phiên phỏng vấn</h3>
+              <p>Bắt đầu buổi luyện tập đầu tiên để theo dõi kết quả tại đây.</p><Link to="/interviews" className="dashboard__link">Bắt đầu luyện tập <FiArrowRight size={14} /></Link></div> :
+              <ul className="dashboard__sessions">{data.recentSessions.map(session => <li className="dashboard__session" key={session.sessionId}>
+                <div className="dashboard__session-heading"><strong>{session.targetRole}</strong><span className={`dashboard__session-status dashboard__session-status--${session.status.toLowerCase()}`}>
+                  {session.status === "COMPLETED" ? "Đã chấm" : session.status === "ABANDONED" ? "Đã đóng" : "Chưa hoàn tất"}</span></div>
+                <p className="dashboard__session-meta">{session.personaName} · {new Date(session.startedAt).toLocaleString("vi-VN")}</p>
+                <div className="dashboard__session-footer"><span>{session.status === "COMPLETED" ? `Điểm: ${session.score ?? "—"}/100` : "Chưa có điểm đánh giá"}</span>
+                  {session.status === "COMPLETED" ? <Link className="dashboard__link" to={`/interviews/evaluation?id=${encodeURIComponent(session.sessionId)}`}>Xem báo cáo và hội thoại <FiArrowRight size={14} /></Link> :
+                    session.status === "IN_PROGRESS" && <Link className="dashboard__link" to={`/interviews/session?id=${encodeURIComponent(session.sessionId)}`}>Mở phiên <FiArrowRight size={14} /></Link>}</div>
+              </li>)}</ul>}
           </section>
-
-          {/* Transcript Logs */}
-          <section className="dashboard__section">
-            <div className="dashboard__section-header">
-              <span className="dashboard__label">
-                REC-09 // TRANSCRIPT_LOGS
-              </span>
-              <Link to="/transcript" className="dashboard__link">
-                VIEW ALL
-              </Link>
-            </div>
-
-            <div className="dashboard__transcript-list">
-              {transcriptLogs.map((log) => (
-                <div key={log.id} className="dashboard__transcript-item">
-                  <span className="dashboard__transcript-time">
-                    {log.time || log.date}
-                  </span>
-                  <span className="dashboard__transcript-title">
-                    {log.title}
-                  </span>
-                  <span className="dashboard__transcript-score">
-                    {log.score}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Bottom Quick Actions */}
-          <div className="dashboard__actions">
-            <Link to="/interviews" className="dashboard__action-card">
-              <FiMessageSquare size={20} />
-              <span>Bắt Đầu Phỏng Vấn</span>
-              <FiArrowRight size={16} />
-            </Link>
-            <Link to="/coding" className="dashboard__action-card">
-              <FiCode size={20} />
-              <span>Mở Coding Sandbox</span>
-              <FiArrowRight size={16} />
-            </Link>
-            <Link to="/cv-scanner" className="dashboard__action-card">
-              <FiFileText size={20} />
-              <span>Tải Lên CV Mới</span>
-              <FiArrowRight size={16} />
-            </Link>
-          </div>
         </div>
 
-        {/* ── RIGHT COLUMN ── */}
-        <div className="dashboard__right">
-          {/* Rubrics Score Card */}
-          <div className="dashboard__rubrics">
-            <div className="dashboard__rubrics-header">
-              <Badge variant="custom" color="#1E2422">SCORE_AIP</Badge>
-              <span className="dashboard__label">RUBRIC {rubrics.version}</span>
-            </div>
-
-            <div className="dashboard__score-block">
-              <span className="dashboard__score-big">{rubrics.score}</span>
-              <span className="dashboard__score-max">/{rubrics.maxScore}</span>
-              <span className="dashboard__score-ats">ATS: {rubrics.atsScore}%</span>
-            </div>
-
-            <div className="dashboard__rubrics-skills">
-              <span className="dashboard__label">{rubrics.label}</span>
-              <p className="dashboard__rubrics-skills-text">{rubrics.skills}</p>
-            </div>
-
-            <button className="dashboard__btn dashboard__btn--ghost" style={{ width: "100%" }}>
-              Optimize Resume
-            </button>
-          </div>
-
-          {/* Radar Chart */}
-          <div className="dashboard__radar">
-            <span className="dashboard__label">TECHNICAL_RADAR_ANNOTATION</span>
-            <div className="dashboard__radar-chart">
-              <RadarChart
-                labels={radarData.labels}
-                values={radarData.values}
-                size="100%"
-                height={280}
-              />
-            </div>
-            <p className="dashboard__radar-insight">
-              <em>
-                Candidate shows exceptional logical reasoning but lacks depth in
-                high-level system design patterns.
-              </em>
-            </p>
-          </div>
-
-          {/* Stats */}
-          <div className="dashboard__stats">
-            <div className="dashboard__stat-row">
-              <span className="dashboard__label">AVG_LATENCY:</span>
-              <span className="dashboard__stat-value">{stats.avgLatency}</span>
-            </div>
-            <div className="dashboard__stat-row">
-              <span className="dashboard__label">TOTAL_HOURS:</span>
-              <span className="dashboard__stat-value">{stats.totalHours}</span>
-            </div>
-            <div className="dashboard__stat-row">
-              <span className="dashboard__label">LAST_LOGIN:</span>
-              <span className="dashboard__stat-value">{stats.lastLogin}</span>
-            </div>
-          </div>
-        </div>
+        <aside className="dashboard__summary" aria-label="Tổng quan kết quả">
+          <section className="dashboard__section"><span className="dashboard__label">HỒ SƠ ỨNG TUYỂN</span><h2>Điểm CV trung bình</h2>
+            <p className="dashboard__summary-score">{data.averageCvScore ?? "—"}<span>/100</span></p>
+            <p className="dashboard__summary-note">{data.cvEvaluations === 0 ? "Tải CV để nhận đánh giá và gợi ý cải thiện." : `Từ ${data.cvEvaluations} bản đánh giá CV đã lưu.`}</p>
+            <Link className="dashboard__link" to="/rubrics">Đánh giá CV <FiArrowRight size={14} /></Link></section>
+          <section className="dashboard__section"><span className="dashboard__label">LUYỆN LẬP TRÌNH</span><h2>Kết quả bài code</h2>
+            <dl className="dashboard__code-stats"><div><dt>Bài đã chấm</dt><dd>{data.codeSubmissions}</dd></div><div><dt>Được chấp nhận</dt><dd>{data.acceptedSubmissions}</dd></div></dl>
+            <Link className="dashboard__link" to="/live-coding">Mở bài luyện tập <FiArrowRight size={14} /></Link></section>
+        </aside>
       </div>
-    </div>
-  );
+    </>}
+  </div>;
 }

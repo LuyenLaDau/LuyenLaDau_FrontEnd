@@ -27,7 +27,7 @@ export default function ProtectedRoute() {
 
   if (!isAuthenticated) {
     // Save the attempted URL so we can redirect after login
-    return <Navigate to={ROUTES.LOGIN} state={{ from: location.pathname }} replace />;
+    return <Navigate to={ROUTES.LOGIN} state={{ from: location.pathname + location.search + location.hash }} replace />;
   }
 
   return <Outlet />;

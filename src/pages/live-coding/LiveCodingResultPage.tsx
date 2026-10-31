@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { problemService, codeExecutionService } from "../../services";
 import { getApiErrorMessage } from "../../utils/apiError";
+import { getCategoryLabel, getDifficultyLabel, getVerdictLabel } from "../../utils/liveCodingLabels";
 import type { ProblemResponse, SubmissionResponse } from "../../types";
 import {
   FiCheckCircle,
@@ -89,7 +90,7 @@ function CodingResult() {
     return (
       <div className="live-coding-session__error">
         <h2>⚠️ Lỗi</h2>
-        <p>{!validProblemId ? "Invalid problem ID" : error || "Không tìm thấy bài tập."}</p>
+        <p>{!validProblemId ? "Mã bài tập không hợp lệ." : error || "Không tìm thấy bài tập."}</p>
         <button onClick={() => navigate("/live-coding")} className="live-coding-card__btn-start">
           ← Quay lại danh sách
         </button>
@@ -106,10 +107,10 @@ function CodingResult() {
         <div className="live-coding-result__header-top">
           <button onClick={() => navigate("/live-coding")} className="live-coding-result__back-btn">
             <FiArrowLeft size={16} />
-            <span>Back to Challenges</span>
+            <span>Quay lại danh sách</span>
           </button>
           <span className="live-coding-result__ref">
-            [ SUBMISSION HISTORY — {problem.code} ]
+            Lịch sử bài nộp — {problem.code}
           </span>
         </div>
 
@@ -119,8 +120,8 @@ function CodingResult() {
               {problem.code} — {problem.title}
             </h1>
             <p className="live-coding-result__subtitle">
-              {problem.category} • {problem.difficulty}
-              {sub && ` • Last submitted: ${formatDate(sub.createdAt)}`}
+              {getCategoryLabel(problem.category)} • {getDifficultyLabel(problem.difficulty)}
+              {sub && ` • Nộp gần nhất: ${formatDate(sub.createdAt)}`}
             </p>
           </div>
           <div className="live-coding-result__actions">
@@ -129,7 +130,7 @@ function CodingResult() {
               className="live-coding-result__btn-secondary"
             >
               <FiRotateCcw size={14} />
-              <span>RE-TRY SESSION</span>
+              <span>Làm lại bài</span>
             </button>
           </div>
         </div>
@@ -140,17 +141,17 @@ function CodingResult() {
         <div className="live-coding-result__card" style={{ textAlign: "center", padding: "3rem" }}>
           <FiCode size={36} style={{ color: "#787776", marginBottom: "1rem" }} />
           <h2 className="live-coding-result__card-title" style={{ borderBottom: "none" }}>
-            No Submissions Yet
+            Chưa có bài nộp
           </h2>
           <p style={{ fontFamily: "var(--font-body)", color: "#434846" }}>
-            You haven't submitted any code for this problem yet.
+            Bạn chưa nộp lời giải cho bài tập này.
           </p>
           <button
             onClick={() => navigate(`/live-coding/${problem.id}`)}
             className="live-coding-card__btn-start"
             style={{ marginTop: "1rem" }}
           >
-            Start Coding →
+            Bắt đầu làm bài →
           </button>
         </div>
       ) : (
@@ -176,7 +177,7 @@ function CodingResult() {
                 }}
               >
                 {getVerdictIcon(sub.verdict)}
-                <span>VERDICT: {formatVerdict(sub.verdict)}</span>
+                <span>Kết quả: {formatVerdict(sub.verdict)}</span>
               </div>
               <p className="live-coding-result__summary">
                 {getVerdictMessage(sub.verdict, sub.testsPassed, sub.totalTests)}
@@ -190,7 +191,7 @@ function CodingResult() {
                   <span className="live-coding-result__stat-val">
                     {sub.executionTimeMs != null ? `${sub.executionTimeMs}ms` : "—"}
                   </span>
-                  <span className="live-coding-result__stat-lbl">Total Execution Time</span>
+                  <span className="live-coding-result__stat-lbl">Tổng thời gian chạy</span>
                 </div>
               </div>
               <div className="live-coding-result__quick-stat">
@@ -199,14 +200,14 @@ function CodingResult() {
                   <span className="live-coding-result__stat-val">
                     {sub.testsPassed ?? 0} / {sub.totalTests ?? 0}
                   </span>
-                  <span className="live-coding-result__stat-lbl">Test Cases Passed</span>
+                  <span className="live-coding-result__stat-lbl">Kiểm thử đạt</span>
                 </div>
               </div>
               <div className="live-coding-result__quick-stat">
                 <FiCode className="live-coding-result__stat-icon" />
                 <div>
                   <span className="live-coding-result__stat-val">{sub.language}</span>
-                  <span className="live-coding-result__stat-lbl">Language</span>
+                  <span className="live-coding-result__stat-lbl">Ngôn ngữ</span>
                 </div>
               </div>
             </div>
@@ -217,12 +218,12 @@ function CodingResult() {
             {/* Left: Per-test results */}
             <div className="live-coding-result__col">
               <div className="live-coding-result__card">
-                <h2 className="live-coding-result__card-title">Test Case Results</h2>
+                <h2 className="live-coding-result__card-title">Kết quả kiểm thử</h2>
                 {sub.testCaseResults && sub.testCaseResults.length > 0 ? (
                   sub.testCaseResults.map((tc, idx) => (
                     <div key={tc.testCaseId ?? idx} className="live-coding-result__metric-row">
                       <span className="live-coding-result__metric-lbl">
-                        {tc.passed ? "✅" : "❌"} Case {tc.orderIndex ?? idx + 1}
+                        {tc.passed ? "✅" : "❌"} Kiểm thử {tc.orderIndex ?? idx + 1}
                       </span>
                       <span
                         className="live-coding-result__metric-val"
@@ -232,14 +233,14 @@ function CodingResult() {
                         }}
                       >
                         {tc.passed
-                          ? `Passed${tc.executionTimeMs != null ? ` (${tc.executionTimeMs}ms)` : ""}`
-                          : tc.errorMessage || "Wrong Answer"}
+                          ? `Đạt${tc.executionTimeMs != null ? ` (${tc.executionTimeMs}ms)` : ""}`
+                          : tc.errorMessage || "Sai kết quả"}
                       </span>
                     </div>
                   ))
                 ) : (
                   <p style={{ fontFamily: "var(--font-body)", color: "#787776", fontSize: "0.875rem" }}>
-                    No detailed test case results available.
+                    Chưa có kết quả kiểm thử chi tiết.
                   </p>
                 )}
               </div>
@@ -247,7 +248,7 @@ function CodingResult() {
               {/* Submission History */}
               {submissions.length > 1 && (
                 <div className="live-coding-result__card">
-                  <h2 className="live-coding-result__card-title">Submission History</h2>
+                  <h2 className="live-coding-result__card-title">Lịch sử bài nộp</h2>
                   {submissions.map((s, idx) => (
                     <div
                       key={s.id}
@@ -279,9 +280,9 @@ function CodingResult() {
             {/* Right: Submitted Code */}
             <div className="live-coding-result__col">
               <div className="live-coding-result__card">
-                <h2 className="live-coding-result__card-title">Submitted Code</h2>
+                <h2 className="live-coding-result__card-title">Mã đã nộp</h2>
                 <div className="live-coding-result__code-snippet">
-                  <pre>{sub.code || "(no code available)"}</pre>
+                  <pre>{sub.code || "(chưa có mã nguồn)"}</pre>
                 </div>
               </div>
             </div>
@@ -295,16 +296,7 @@ function CodingResult() {
 // ── Helpers ──────────────────────────────────────────────
 
 function formatVerdict(verdict?: string | null): string {
-  if (!verdict) return "—";
-  switch (verdict) {
-    case "ACCEPTED": return "Accepted";
-    case "WRONG_ANSWER": return "Wrong Answer";
-    case "TIME_LIMIT_EXCEEDED": return "Time Limit Exceeded";
-    case "RUNTIME_ERROR": return "Runtime Error";
-    case "COMPILE_ERROR": return "Compile Error";
-    case "SYSTEM_ERROR": return "System Error";
-    default: return verdict;
-  }
+  return getVerdictLabel(verdict);
 }
 
 function getVerdictColor(verdict?: string | null): string {
@@ -339,17 +331,17 @@ function getVerdictMessage(verdict?: string | null, passed?: number | null, tota
   const t = total ?? 0;
   switch (verdict) {
     case "ACCEPTED":
-      return `All ${t} test cases passed. Your solution is correct!`;
+      return `Đạt toàn bộ ${t} kiểm thử. Lời giải của bạn chính xác!`;
     case "WRONG_ANSWER":
-      return `${p} out of ${t} test cases passed. Your solution produced incorrect output on some cases.`;
+      return `Đạt ${p}/${t} kiểm thử. Lời giải còn sai kết quả ở một số trường hợp.`;
     case "TIME_LIMIT_EXCEEDED":
-      return `Your solution exceeded the time limit. Consider optimizing your algorithm.`;
+      return `Lời giải vượt quá thời gian cho phép. Hãy thử tối ưu thuật toán.`;
     case "RUNTIME_ERROR":
-      return `Your code encountered a runtime error. Check for edge cases and potential exceptions.`;
+      return `Chương trình gặp lỗi khi chạy. Hãy kiểm tra các trường hợp biên và ngoại lệ.`;
     case "COMPILE_ERROR":
-      return `Your code failed to compile. Check for syntax errors.`;
+      return `Không thể biên dịch chương trình. Hãy kiểm tra cú pháp.`;
     default:
-      return `${p} out of ${t} test cases passed.`;
+      return `Đạt ${p}/${t} kiểm thử.`;
   }
 }
 

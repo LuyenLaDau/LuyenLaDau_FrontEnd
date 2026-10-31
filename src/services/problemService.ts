@@ -27,12 +27,12 @@ const problemService = {
     search?: string;
     page?: number;
     size?: number;
-  }): Promise<{ content: ProblemResponse[]; totalElements: number; totalPages: number }> {
+  }, signal?: AbortSignal): Promise<{ content: ProblemResponse[]; totalElements: number; totalPages: number }> {
     const { data } = await apiClient.get<ApiResponse<{
       content: ProblemResponse[];
       totalElements: number;
       totalPages: number;
-    }>>("/api/problems", { params });
+    }>>("/api/problems", { params, signal });
     const result = data.result;
     return {
       content: result.content || [],

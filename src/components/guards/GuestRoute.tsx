@@ -1,15 +1,16 @@
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
-import { ROUTES } from "../../constants";
+import { getAuthReturnPath } from "../../utils/authRedirect";
 
 /**
  * GuestRoute — Route guard for guest-only pages (Login, Register).
  *
- * If the user IS already logged in → redirect to /dashboard.
+ * Authenticated users return to their requested page, or the dashboard.
  * Prevents authenticated users from seeing login/register forms.
  */
 export default function GuestRoute() {
   const { isAuthenticated, isLoading } = useAuth();
+  const location = useLocation();
 
   // Still verifying session — show loading, don't flash redirect
   if (isLoading) {
@@ -21,7 +22,7 @@ export default function GuestRoute() {
   }
 
   if (isAuthenticated) {
-    return <Navigate to={ROUTES.DASHBOARD} replace />;
+    return <Navigate to={getAuthReturnPath(location.state)} replace />;
   }
 
   return <Outlet />;

@@ -64,8 +64,7 @@ export default function Input({
             type="button"
             onClick={() => setShowPassword(!showPassword)}
             className="absolute right-0 top-1/2 -translate-y-1/2 p-1 text-charcoal/60 hover:text-[#8A6D1F] transition-colors"
-            tabIndex={-1}
-            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
           >
             {showPassword ? <FiEyeOff size={18} /> : <FiEye size={18} />}
           </button>

@@ -5,7 +5,7 @@ import {
   getRefreshTokenCookie,
   removeRefreshTokenCookie,
 } from "../utils";
-import type { ApiResponse, AuthResponse, LoginCredentials, RegisterCredentials } from "../types";
+import type { ApiResponse, AuthResponse, LoginCredentials, RegisterCredentials, RegistrationResponse } from "../types";
 
 /**
  * Authentication Service
@@ -18,24 +18,28 @@ import type { ApiResponse, AuthResponse, LoginCredentials, RegisterCredentials }
  * Backend wraps all responses in ApiResponse<T> = { code, message, result: T }
  */
 const authService = {
+  storeSession(response: AuthResponse) {
+    if (!response.accessToken || !response.refreshToken) throw new Error("Không nhận được phiên đăng nhập hợp lệ.");
+    localStorage.setItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN, response.accessToken);
+    setRefreshTokenCookie(response.refreshToken);
+  },
+  clearSession() {
+    localStorage.removeItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN);
+    localStorage.removeItem(AUTH_STORAGE_KEYS.USER);
+    removeRefreshTokenCookie();
+  },
   /** POST /auth/login */
   async login(credentials: LoginCredentials): Promise<AuthResponse> {
     const { data } = await apiClient.post<ApiResponse<AuthResponse>>("/auth/login", credentials);
     const authData = data.result;
 
-    localStorage.setItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN, authData.accessToken);
-    setRefreshTokenCookie(authData.refreshToken);
-
     return authData;
   },
 
   /** POST /auth/register */
-  async register(credentials: RegisterCredentials): Promise<AuthResponse> {
-    const { data } = await apiClient.post<ApiResponse<AuthResponse>>("/auth/register", credentials);
+  async register(credentials: RegisterCredentials): Promise<RegistrationResponse> {
+    const { data } = await apiClient.post<ApiResponse<RegistrationResponse>>("/auth/register", credentials);
     const authData = data.result;
-
-    localStorage.setItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN, authData.accessToken);
-    setRefreshTokenCookie(authData.refreshToken);
 
     return authData;
   },
@@ -48,8 +52,10 @@ const authService = {
         await apiClient.post("/auth/logout", { refreshToken });
       }
     } finally {
-      localStorage.removeItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN);
-      removeRefreshTokenCookie();
+      if (getRefreshTokenCookie() === refreshToken || !getRefreshTokenCookie()) {
+        localStorage.removeItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN);
+        removeRefreshTokenCookie();
+      }
     }
   },
 
@@ -78,14 +84,12 @@ const authService = {
   },
 
   /** POST /auth/google — send Google ID token, backend verifies and returns JWT */
-  async googleLogin(idToken: string): Promise<AuthResponse> {
+  async googleLogin(idToken: string, currentPassword?: string): Promise<AuthResponse> {
     const { data } = await apiClient.post<ApiResponse<AuthResponse>>("/auth/google", {
       idToken,
+      currentPassword,
     });
     const authData = data.result;
-
-    localStorage.setItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN, authData.accessToken);
-    setRefreshTokenCookie(authData.refreshToken);
 
     return authData;
   },

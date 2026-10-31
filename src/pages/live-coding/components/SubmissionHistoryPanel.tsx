@@ -3,6 +3,7 @@ import { FiClock, FiCheck, FiX, FiEye, FiCopy, FiRefreshCw, FiAward } from "reac
 import { problemService, codeExecutionService } from "../../../services";
 import type { SubmissionResponse } from "../../../types";
 import { getApiErrorMessage } from "../../../utils/apiError";
+import { getVerdictLabel } from "../../../utils/liveCodingLabels";
 
 interface SubmissionHistoryPanelProps {
   problemId: number;
@@ -111,7 +112,7 @@ export default function SubmissionHistoryPanel({
         <div className="sh-panel__empty">
           <FiClock size={28} />
           <h4>Chưa có bài nộp</h4>
-          <p>Viết code và nhấn Submit để bắt đầu!</p>
+          <p>Viết mã và nhấn Nộp bài để bắt đầu!</p>
         </div>
       </div>
     );
@@ -129,13 +130,13 @@ export default function SubmissionHistoryPanel({
           <span className="sh-panel__stat-num sh-panel__stat-num--pass">
             {submissions.filter((s) => s.verdict === "ACCEPTED").length}
           </span>
-          <span className="sh-panel__stat-label">Accepted</span>
+          <span className="sh-panel__stat-label">Đạt</span>
         </div>
         <div className="sh-panel__stat">
           <span className="sh-panel__stat-num sh-panel__stat-num--fail">
             {submissions.filter((s) => s.verdict && s.verdict !== "ACCEPTED").length}
           </span>
-          <span className="sh-panel__stat-label">Failed</span>
+          <span className="sh-panel__stat-label">Chưa đạt</span>
         </div>
       </div>
 
@@ -145,7 +146,8 @@ export default function SubmissionHistoryPanel({
         <button
           onClick={fetchSubmissions}
           className="sh-panel__refresh-btn"
-          title="Refresh"
+          title="Làm mới"
+          aria-label="Làm mới lịch sử"
         >
           <FiRefreshCw size={12} />
         </button>
@@ -176,8 +178,8 @@ export default function SubmissionHistoryPanel({
                     {formatVerdict(sub.verdict)}
                   </span>
                   {isBest && (
-                    <span className="sh-card__best-badge" title="Best submission">
-                      <FiAward size={11} /> Best
+                    <span className="sh-card__best-badge" title="Bài nộp tốt nhất">
+                      <FiAward size={11} /> Tốt nhất
                     </span>
                   )}
                 </div>
@@ -205,7 +207,7 @@ export default function SubmissionHistoryPanel({
                   {isLoadingDetail ? (
                     <div className="sh-card__detail-loading">
                       <div className="route-guard-loading__spinner" />
-                      <span>Đang tải code...</span>
+                      <span>Đang tải mã...</span>
                     </div>
                   ) : expandedDetail ? (
                     <>
@@ -216,7 +218,7 @@ export default function SubmissionHistoryPanel({
                             <span
                               key={tc.testCaseId ?? i}
                               className={`sh-card__test-dot ${tc.passed ? "sh-card__test-dot--pass" : "sh-card__test-dot--fail"}`}
-                              title={`Case ${tc.orderIndex ?? i + 1}: ${tc.passed ? "Passed" : "Failed"}`}
+                              title={`Kiểm thử ${tc.orderIndex ?? i + 1}: ${tc.passed ? "Đạt" : "Không đạt"}`}
                             >
                               {tc.passed ? <FiCheck size={10} /> : <FiX size={10} />}
                             </span>
@@ -229,7 +231,7 @@ export default function SubmissionHistoryPanel({
                         <div className="sh-card__code-section">
                           <div className="sh-card__code-toolbar">
                             <span className="sh-card__code-label">
-                              <FiEye size={12} /> Submitted Code
+                              <FiEye size={12} /> Mã đã nộp
                             </span>
                             <div className="sh-card__code-actions">
                               <button
@@ -239,7 +241,8 @@ export default function SubmissionHistoryPanel({
                                   }
                                 }}
                                 className="sh-card__action-btn"
-                                title="Copy code"
+                                title="Sao chép mã"
+                                aria-label="Sao chép mã"
                               >
                                 <FiCopy size={12} />
                               </button>
@@ -250,9 +253,9 @@ export default function SubmissionHistoryPanel({
                                   }
                                 }}
                                 className="sh-card__action-btn sh-card__action-btn--primary"
-                                title="Load code into editor"
+                                title="Mở mã trong trình soạn thảo"
                               >
-                                Load Code
+                                Mở mã
                               </button>
                             </div>
                           </div>
@@ -280,16 +283,7 @@ export default function SubmissionHistoryPanel({
 // ── Helper functions ──────────────────────────────────────
 
 function formatVerdict(verdict?: string | null): string {
-  if (!verdict) return "Pending";
-  switch (verdict) {
-    case "ACCEPTED": return "Accepted";
-    case "WRONG_ANSWER": return "Wrong Answer";
-    case "TIME_LIMIT_EXCEEDED": return "TLE";
-    case "RUNTIME_ERROR": return "Runtime Error";
-    case "COMPILE_ERROR": return "Compile Error";
-    case "SYSTEM_ERROR": return "System Error";
-    default: return verdict;
-  }
+  return getVerdictLabel(verdict);
 }
 
 function getVerdictClass(verdict?: string | null): string {

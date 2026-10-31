@@ -13,5 +13,9 @@ export function toUserProfile(authResponse: AuthResponse): UserProfile {
     avatarUrl: authResponse.avatarUrl,
     role: authResponse.role,
     createdAt: authResponse.createdAt,
+    authProvider: authResponse.authProvider,
+    hasPassword: authResponse.hasPassword,
+    googleLinked: authResponse.googleLinked,
+    emailVerified: authResponse.emailVerified,
   };
 }

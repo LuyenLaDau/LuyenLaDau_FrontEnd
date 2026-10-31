@@ -92,14 +92,14 @@ function CodingSession() {
               className={`lp-tabs__btn ${leftPanelTab === "description" ? "lp-tabs__btn--active" : ""}`}
             >
               <FiFileText size={13} />
-              <span>Description</span>
+              <span>Đề bài</span>
             </button>
             <button
               onClick={() => setLeftPanelTab("submissions")}
               className={`lp-tabs__btn ${leftPanelTab === "submissions" ? "lp-tabs__btn--active" : ""}`}
             >
               <FiClock size={13} />
-              <span>Submissions</span>
+              <span>Lịch sử bài nộp</span>
             </button>
           </div>
 

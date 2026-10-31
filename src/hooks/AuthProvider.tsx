@@ -1,0 +1,83 @@
+import { useState, useEffect, useCallback, useRef, type ReactNode } from "react";
+import axios from "axios";
+import { authService } from "../services";
+import { AUTH_STORAGE_KEYS } from "../constants";
+import { toUserProfile } from "../utils";
+import type { AuthResponse, UserProfile } from "../types";
+import { AuthContext } from "./authContext";
+import { getApiErrorMessage } from "../utils/apiError";
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const generation = useRef(0);
+  const syncUser = useCallback((profile: UserProfile) => {
+    const stored = localStorage.getItem(AUTH_STORAGE_KEYS.USER);
+    if (!stored || !localStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN)) return;
+    try { if ((JSON.parse(stored) as UserProfile).userId !== profile.userId) return; } catch { return; }
+    setUser(profile); localStorage.setItem(AUTH_STORAGE_KEYS.USER, JSON.stringify(profile));
+  }, []);
+  const commitSession = useCallback((response: AuthResponse) => {
+    generation.current++; authService.storeSession(response);
+    const profile = toUserProfile(response); setUser(profile); localStorage.setItem(AUTH_STORAGE_KEYS.USER, JSON.stringify(profile));
+  }, []);
+  const applySession = useCallback((response: AuthResponse) => {
+    const stored = localStorage.getItem(AUTH_STORAGE_KEYS.USER);
+    if (!stored || !localStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN)) return;
+    try { if ((JSON.parse(stored) as UserProfile).userId !== response.userId) return; } catch { return; }
+    commitSession(response);
+  }, [commitSession]);
+  const clearSession = useCallback(() => { generation.current++; authService.clearSession(); setUser(null); }, []);
+
+  useEffect(() => {
+    const changed = (event: StorageEvent) => {
+      if (event.key !== AUTH_STORAGE_KEYS.USER) return;
+      generation.current++;
+      try { setUser(event.newValue ? JSON.parse(event.newValue) as UserProfile : null); } catch { setUser(null); }
+    };
+    window.addEventListener("storage", changed); return () => window.removeEventListener("storage", changed);
+  }, []);
+  useEffect(() => {
+    let active = true; const attempt = generation.current;
+    const current = () => active && attempt === generation.current;
+    void (async () => {
+      const stored = localStorage.getItem(AUTH_STORAGE_KEYS.USER);
+      if (!stored || !localStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN)) return;
+      try { const response = await authService.getCurrentUser(); if (current()) syncUser(toUserProfile(response)); }
+      catch (error) {
+        if (!current()) return;
+        if (axios.isAxiosError(error) && error.response?.status === 401) clearSession();
+        else { try { setUser(JSON.parse(stored) as UserProfile); } catch { clearSession(); } }
+      }
+    })().finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, [clearSession, syncUser]);
+
+  const authenticate = useCallback(async (action: () => Promise<AuthResponse>, fallback: string) => {
+    const attempt = ++generation.current;
+    try {
+      const response = await action();
+      if (attempt !== generation.current) return { success: false, error: "Phiên đăng nhập đã thay đổi. Vui lòng thử lại." };
+      commitSession(response); return { success: true };
+    } catch (error) {
+      return { success: false, error: getApiErrorMessage(error, fallback), code: axios.isAxiosError<{ code?: number }>(error) ? error.response?.data?.code : undefined };
+    }
+  }, [commitSession]);
+  const login = useCallback((email: string, password: string) => authenticate(() => authService.login({ email, password }), "Email hoặc mật khẩu không đúng."), [authenticate]);
+  const register = useCallback(async (username: string, email: string, password: string) => {
+    const attempt = ++generation.current;
+    try {
+      const response = await authService.register({ username, email, password });
+      if (attempt !== generation.current) return { success: false, error: "Phiên đăng nhập đã thay đổi. Vui lòng thử lại." };
+      if (!response.verificationRequired || !response.email) return { success: false, error: "Chưa nhận được yêu cầu xác minh email. Vui lòng thử lại." };
+      return { success: true, email: response.email };
+    } catch (error) { return { success: false, error: getApiErrorMessage(error, "Đăng ký thất bại.") }; }
+  }, []);
+  const googleLogin = useCallback((idToken: string, currentPassword?: string) => authenticate(() => authService.googleLogin(idToken, currentPassword), "Đăng nhập Google thất bại."), [authenticate]);
+  const logout = useCallback(async () => {
+    const request = authService.logout(); clearSession();
+    try { await request; } catch { /* Browser credentials have already been removed. */ }
+  }, [clearSession]);
+
+  return <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, register, googleLogin, logout, clearSession, applySession, syncUser }}>{children}</AuthContext.Provider>;
+}

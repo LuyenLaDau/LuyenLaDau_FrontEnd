@@ -1,79 +1,60 @@
-import axios from "axios";
+import axios, { AxiosHeaders, type InternalAxiosRequestConfig } from "axios";
 import apiClient from "./apiClient";
 import { AUTH_STORAGE_KEYS } from "../constants";
-import {
-  getRefreshTokenCookie,
-  setRefreshTokenCookie,
-  removeRefreshTokenCookie,
-} from "../utils";
+import { getRefreshTokenCookie, setRefreshTokenCookie, removeRefreshTokenCookie } from "../utils/cookie";
 
-/**
- * Request interceptor — attach JWT access token to every outgoing request.
- */
-apiClient.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN);
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+let refreshInFlight: Promise<string> | null = null;
+
+async function rotateToken(previousAccess: string | null): Promise<string> {
+  const rotate = async () => {
+    // Another tab may have rotated the cookie while this tab waited for the lock.
+    const latest = localStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN);
+    if (latest && latest !== previousAccess) return latest;
+    const refreshToken = getRefreshTokenCookie();
+    if (!refreshToken) throw new Error("Session expired");
+    const { data } = await axios.post(`${apiClient.defaults.baseURL}/auth/refresh`, { refreshToken }, { timeout: 30000 });
+    if (getRefreshTokenCookie() !== refreshToken) throw new Error("Authentication changed while refreshing");
+    const { accessToken, refreshToken: nextRefresh } = data.result as { accessToken: string; refreshToken: string };
+    if (!accessToken || !nextRefresh) throw new Error("Invalid token response");
+    localStorage.setItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN, accessToken);
+    setRefreshTokenCookie(nextRefresh);
+    return accessToken;
+  };
+  return navigator.locks ? navigator.locks.request("lld-token-refresh", rotate) : rotate();
+}
+
+apiClient.interceptors.request.use((config) => {
+  const token = localStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN);
+  if (token) config.headers.set("Authorization", `Bearer ${token}`);
+  return config;
+});
+
+apiClient.interceptors.response.use(response => response, async (error: unknown) => {
+  if (!axios.isAxiosError(error)) return Promise.reject(error);
+  const original = error.config as RetryConfig | undefined;
+  const authMutation = original?.url && ["/auth/login", "/auth/register", "/auth/google", "/auth/refresh", "/auth/logout", "/auth/forgot-password", "/auth/reset-password", "/auth/verify-email", "/auth/verification-code"].includes(original.url);
+  if (error.response?.status !== 401 || !original || original._retry || authMutation) return Promise.reject(error);
+  original._retry = true;
+  try {
+    if (!refreshInFlight) {
+      const failedAuthorization = AxiosHeaders.from(original.headers).get("Authorization");
+      const failedToken = typeof failedAuthorization === "string" && failedAuthorization.startsWith("Bearer ") ? failedAuthorization.slice(7) : null;
+      refreshInFlight = rotateToken(failedToken)
+        .finally(() => { refreshInFlight = null; });
     }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
-
-/**
- * Response interceptor — handle 401 with automatic token refresh.
- *
- * Flow:
- *  1. If a request fails with 401 and has NOT been retried yet,
- *     attempt to refresh the access token via POST /auth/refresh.
- *  2. On success → save new tokens (access → localStorage, refresh → cookie), replay original request.
- *  3. On failure → clear all tokens, redirect to /login.
- */
-apiClient.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-
-    const shouldRefresh =
-      error.response?.status === 401 &&
-      !originalRequest._retry &&
-      originalRequest.url !== "/auth/login" &&
-      originalRequest.url !== "/auth/refresh" &&
-      originalRequest.url !== "/auth/logout";
-
-    if (shouldRefresh) {
-      originalRequest._retry = true;
-      const refreshToken = getRefreshTokenCookie();
-
-      if (refreshToken) {
-        try {
-          const { data } = await axios.post(
-            `${apiClient.defaults.baseURL}/auth/refresh`,
-            { refreshToken },
-            { headers: { "Content-Type": "application/json" } }
-          );
-
-          const newAccessToken = data.result.accessToken;
-          const newRefreshToken = data.result.refreshToken;
-
-          localStorage.setItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN, newAccessToken);
-          setRefreshTokenCookie(newRefreshToken);
-
-          originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-          return apiClient(originalRequest);
-        } catch {
-          localStorage.removeItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN);
-          removeRefreshTokenCookie();
-          window.location.href = "/login";
-          return Promise.reject(error);
-        }
-      } else {
-        localStorage.removeItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN);
-        window.location.href = "/login";
-      }
+    const token = await refreshInFlight;
+    original.headers = AxiosHeaders.from(original.headers);
+    original.headers.set("Authorization", `Bearer ${token}`);
+    return apiClient(original);
+  } catch (refreshError) {
+    // A temporary network/server error must not destroy a still-valid refresh cookie.
+    if (!getRefreshTokenCookie() || (axios.isAxiosError(refreshError) && refreshError.response?.status === 401)) {
+      localStorage.removeItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN);
+      localStorage.removeItem(AUTH_STORAGE_KEYS.USER);
+      removeRefreshTokenCookie();
+      window.location.assign("/login");
     }
-
-    return Promise.reject(error);
+    return Promise.reject(refreshError);
   }
-);
+});

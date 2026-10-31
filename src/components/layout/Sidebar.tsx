@@ -1,48 +1,42 @@
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { ROUTES } from "../../constants";
 import { useAuth } from "../../hooks/useAuth";
+import Logo from "../../assets/LuyenLaDau-Logo.svg";
 import {
   FiGrid,
   FiMessageSquare,
   FiClipboard,
   FiBook,
   FiCode,
-  FiHelpCircle,
-  FiArchive,
   FiLogOut,
   FiUsers,
+  FiUser,
+  FiSettings,
 } from "react-icons/fi";
 
 const navItems = [
   { label: "Dashboard", icon: FiGrid, path: ROUTES.DASHBOARD },
-  { label: "Mock Interview", icon: FiMessageSquare, path: "/interviews" },
-  { label: "Live Coding", icon: FiCode, path: ROUTES.LIVE_CODING },
   { label: "Đánh giá CV", icon: FiClipboard, path: ROUTES.RUBRICS },
-  { label: "Ngân Hàng Câu Hỏi", icon: FiBook, path: "/library" },
+  { label: "Mock Interview", icon: FiMessageSquare, path: "/interviews" },
+  { label: "Luyện lập trình", icon: FiCode, path: ROUTES.LIVE_CODING },
+  { label: "Ngân hàng câu hỏi", icon: FiBook, path: "/library" },
 ];
 
 const adminItems = [
-  { label: "Quản lý Users", icon: FiUsers, path: ROUTES.ADMIN_USERS },
-  { label: "Quản lý Problems", icon: FiCode, path: ROUTES.ADMIN_PROBLEMS },
-  { label: "Ngân hàng Câu hỏi", icon: FiBook, path: ROUTES.ADMIN_QUESTIONS },
-];
-
-const bottomItems = [
-  { label: "Support", icon: FiHelpCircle, path: "/support" },
-  { label: "Archive", icon: FiArchive, path: "/archive" },
+  { label: "Quản lý người dùng", icon: FiUsers, path: ROUTES.ADMIN_USERS },
+  { label: "Quản lý bài tập", icon: FiCode, path: ROUTES.ADMIN_PROBLEMS },
+  { label: "Quản lý câu hỏi", icon: FiBook, path: ROUTES.ADMIN_QUESTIONS },
 ];
 
 export default function Sidebar() {
-  const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth(); 
 
-  const isActive = (path: string) => location.pathname === path;
   const isAdmin = user?.role === "ADMIN";
 
   const handleSignOut = async () => {
     await logout();
-    navigate(ROUTES.HOME);
+    navigate(ROUTES.LOGIN, { replace: true });
   };
 
   return (
@@ -57,27 +51,29 @@ export default function Sidebar() {
     >
       {/* ── Brand ── */}
       <div className="sidebar__brand">
-        <span className="sidebar__brand-logo">Luyện Là Đậu</span>
-        <span className="sidebar__brand-sub">Interview Coach</span>
+        <Link to={ROUTES.DASHBOARD} className="sidebar__brand-link" aria-label="Về trang tổng quan Luyện Là Đậu">
+          <img src={Logo} alt="Logo Luyện Là Đậu" className="sidebar__brand-image" />
+          <span className="sidebar__brand-logo">Luyện Là Đậu</span>
+        </Link>
         {user && (
-          <span className="sidebar__brand-session">
-            {user.username}
-          </span>
+          <div className="sidebar__account"><FiUser size={18} aria-hidden="true" />
+            <div className="sidebar__account-info"><strong title={user.username}>{user.username}</strong><span title={user.email}>{user.email}</span></div>
+          </div>
         )}
       </div>
 
       {/* ── New Session Button ── */}
-      <NavLink to="/interviews/new" className="sidebar__new-session">
-        Start New Session
+      <NavLink to="/interviews" className="sidebar__new-session">
+        Bắt đầu phỏng vấn
       </NavLink>
 
       {/* ── Navigation ── */}
-      <nav className="sidebar__nav">
+      <nav className="sidebar__nav" aria-label="Menu chính">
         {navItems.map((item) => (
           <NavLink
             key={item.path}
             to={item.path}
-            className={`sidebar__nav-item ${isActive(item.path) ? "sidebar__nav-item--active" : ""}`}
+            className={({ isActive }) => `sidebar__nav-item ${isActive ? "sidebar__nav-item--active" : ""}`}
           >
             <item.icon size={18} />
             <span>{item.label}</span>
@@ -89,13 +85,13 @@ export default function Sidebar() {
       {isAdmin && (
         <>
           <div className="sidebar__admin-divider" />
-          <span className="sidebar__admin-label">Admin</span>
-          <nav className="sidebar__nav">
+          <span className="sidebar__admin-label">Quản trị</span>
+          <nav className="sidebar__nav" aria-label="Quản trị">
             {adminItems.map((item) => (
               <NavLink
                 key={item.path}
                 to={item.path}
-                className={`sidebar__nav-item ${isActive(item.path) ? "sidebar__nav-item--active" : ""}`}
+                className={({ isActive }) => `sidebar__nav-item ${isActive ? "sidebar__nav-item--active" : ""}`}
               >
                 <item.icon size={18} />
                 <span>{item.label}</span>
@@ -110,23 +106,14 @@ export default function Sidebar() {
 
       {/* ── Bottom Items ── */}
       <div className="sidebar__bottom">
-        {bottomItems.map((item) => (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            className="sidebar__nav-item sidebar__nav-item--secondary"
-          >
-            <item.icon size={16} />
-            <span>{item.label}</span>
-          </NavLink>
-        ))}
-
+        <NavLink to={ROUTES.PROFILE} className={({ isActive }) => `sidebar__nav-item ${isActive ? "sidebar__nav-item--active" : ""}`}><FiSettings size={17} /><span>Tài khoản và bảo mật</span></NavLink>
         <button
+          type="button"
           onClick={handleSignOut}
           className="sidebar__nav-item sidebar__nav-item--secondary sidebar__signout"
         >
           <FiLogOut size={16} />
-          <span>Sign Out</span>
+          <span>Đăng xuất</span>
         </button>
       </div>
     </aside>

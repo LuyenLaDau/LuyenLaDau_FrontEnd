@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
+import { getApiErrorMessage } from "../../utils/apiError";
 import { FiSearch, FiShield, FiTrash2, FiUsers, FiUserCheck, FiUserPlus, FiChevronLeft, FiChevronRight, FiAlertTriangle } from "react-icons/fi";
 import { useAuth } from "../../hooks/useAuth";
 import adminService from "../../services/adminService";
@@ -32,37 +33,30 @@ export default function AdminUserManagementPage() {
   // Role change loading state
   const [changingRoleId, setChangingRoleId] = useState<number | null>(null);
 
-  // ── Fetch users ──
-  const fetchUsers = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const data = await adminService.getUsers(filters);
-      setUsers(data.content);
-      setTotalElements(data.totalElements);
-      setTotalPages(data.totalPages);
-    } catch (err: any) {
-      const msg = err.response?.data?.message || "Không thể tải danh sách người dùng";
-      setError(msg);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [filters]);
-
+  const [reload, setReload] = useState(0);
   useEffect(() => {
-    fetchUsers();
-  }, [fetchUsers]);
+    let active = true;
+    void adminService.getUsers(filters).then(data => {
+      if (!active) return;
+      setUsers(data.content); setTotalElements(data.totalElements); setTotalPages(data.totalPages); setError(null);
+    }).catch(error => { if (active) setError(getApiErrorMessage(error, "Không thể tải danh sách người dùng")); })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, [filters, reload]);
 
   // ── Handlers ──
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setIsLoading(true);
     setFilters((prev) => ({ ...prev, keyword: e.target.value, page: 0 }));
   };
 
   const handleRoleFilter = (role: "" | "USER" | "ADMIN") => {
+    setIsLoading(true);
     setFilters((prev) => ({ ...prev, role, page: 0 }));
   };
 
   const handlePageChange = (newPage: number) => {
+    setIsLoading(true);
     setFilters((prev) => ({ ...prev, page: newPage }));
   };
 
@@ -72,9 +66,9 @@ export default function AdminUserManagementPage() {
     setChangingRoleId(user.id);
     try {
       await adminService.updateUserRole(user.id, { role: newRole });
-      await fetchUsers();
-    } catch (err: any) {
-      const msg = err.response?.data?.message || "Không thể đổi role";
+      setIsLoading(true); setReload(value => value + 1);
+    } catch (err) {
+      const msg = getApiErrorMessage(err, "Không thể đổi role");
       setError(msg);
     } finally {
       setChangingRoleId(null);
@@ -87,9 +81,9 @@ export default function AdminUserManagementPage() {
     try {
       await adminService.deleteUser(deleteTarget.id);
       setDeleteTarget(null);
-      await fetchUsers();
-    } catch (err: any) {
-      const msg = err.response?.data?.message || "Không thể xóa người dùng";
+      setIsLoading(true); setReload(value => value + 1);
+    } catch (err) {
+      const msg = getApiErrorMessage(err, "Không thể xóa người dùng");
       setError(msg);
     } finally {
       setIsDeleting(false);
@@ -130,7 +124,6 @@ export default function AdminUserManagementPage() {
       {/* ── Header ── */}
       <div className="admin-users__header">
         <div>
-          <span className="admin-users__ref">ADMIN // USER_MANAGEMENT</span>
           <h1 className="admin-users__title">Quản Lý Người Dùng</h1>
           <span className="admin-users__meta">
             Tổng cộng {totalUsers} tài khoản trong hệ thống

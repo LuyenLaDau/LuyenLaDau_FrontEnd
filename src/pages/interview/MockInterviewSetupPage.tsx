@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import type { SeniorityLevel, PersonaResponse } from "../../types";
 import { DIFFICULTY_COLORS } from "../../config/difficultyColors";
+import "./InterviewHistory.css";
 import { interviewService } from "../../services";
 import { getPersonaAvatar } from "../../utils";
 import { StrictPolicyModal, CameraCalibrationModal } from "../../components";
@@ -33,17 +34,21 @@ Yêu cầu:
 
 export default function MockInterviewSetupPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [initialPreferences] = useState(() => (location.state || {}) as {
+    targetRole?: string; seniorityLevel?: string; language?: "vi" | "en"; cvMarkdown?: string;
+  });
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
   const [isLoading] = useState(false);
-  const [errorMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
 
   // Step 1: Context Input
   const [contextType, setContextType] = useState<"jd" | "cv" | "text">("jd");
   const [jdText, setJdText] = useState("");
   const [plainText, setPlainText] = useState("");
   const [cvFile, setCvFile] = useState<File | null>(null);
-  const [cvParsedMarkdown, setCvParsedMarkdown] = useState<string | null>(null);
-  const [cvParseStatus, setCvParseStatus] = useState<"idle" | "parsing" | "success" | "error">("idle");
+  const [cvParsedMarkdown, setCvParsedMarkdown] = useState<string | null>(initialPreferences.cvMarkdown || null);
+  const [cvParseStatus, setCvParseStatus] = useState<"idle" | "parsing" | "success" | "error">(initialPreferences.cvMarkdown ? "success" : "idle");
   const [isDragging, setIsDragging] = useState(false);
   const [fileError, setFileError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -56,8 +61,8 @@ export default function MockInterviewSetupPage() {
   const [detailPersona, setDetailPersona] = useState<PersonaResponse | null>(null);
   const [playingPersonaCode, setPlayingPersonaCode] = useState<string | null>(null);
   const audioPreviewRef = useRef<HTMLAudioElement | null>(null);
-  const [targetRole, setTargetRole] = useState("Software Engineer");
-  const [experienceLevel, setExperienceLevel] = useState("Fresher");
+  const [targetRole, setTargetRole] = useState(initialPreferences.targetRole || "Software Engineer");
+  const [experienceLevel, setExperienceLevel] = useState(initialPreferences.seniorityLevel || "Fresher");
 
   useEffect(() => {
     return () => {
@@ -68,7 +73,7 @@ export default function MockInterviewSetupPage() {
     };
   }, []);
 
-  const handleToggleVoicePreview = (e: React.MouseEvent, personaCode: string) => {
+  const handleToggleVoicePreview = async (e: React.MouseEvent, personaCode: string) => {
     e.stopPropagation();
 
     if (playingPersonaCode === personaCode) {
@@ -87,7 +92,9 @@ export default function MockInterviewSetupPage() {
       audioPreviewRef.current = null;
     }
 
-    const previewUrl = interviewService.getPersonaVoicePreviewUrl(personaCode);
+    let previewUrl: string;
+    try { previewUrl = await interviewService.getPersonaVoicePreviewUrl(personaCode); }
+    catch { setErrorMessage("Chưa thể tải giọng đọc mẫu. Vui lòng thử lại."); return; }
     const audio = new Audio(previewUrl);
     audioPreviewRef.current = audio;
     setPlayingPersonaCode(personaCode);
@@ -201,7 +208,7 @@ export default function MockInterviewSetupPage() {
         setCvParseStatus("error");
         setFileError(res.message || "Không thể phân tích nội dung file CV. Vui lòng thử lại.");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.warn("CV parsing error:", err);
       setCvParseStatus("error");
       setFileError("Lỗi kết nối máy chủ khi phân tích file CV");
@@ -255,9 +262,15 @@ export default function MockInterviewSetupPage() {
     const personaDisplayName = selectedPersonaObj?.name || selectedPersonaId;
 
     const startPayload = {
+      interviewMode,
+      startRequestId: crypto.randomUUID(),
       personaCode: selectedPersonaId,
       targetRole: role,
       seniorityLevel: mapSeniorityEnum(experienceLevel),
+      durationMinutes,
+      language: initialPreferences.language || "vi",
+      strictMode: isStrict,
+      focusAreas: selectedFocus,
       jobDescription: jdText.trim() || undefined,
       plainTextNotes: plainText.trim() || undefined,
       cvMarkdown: cvParsedMarkdown || undefined,
@@ -329,9 +342,9 @@ export default function MockInterviewSetupPage() {
       {/* Header */}
       <div className="mis-setup__header">
         <div>
-          <span className="mis-setup__ref">THIẾT LẬP PHỎNG VẤN // QUY TRÌNH 3 BƯỚC</span>
           <h1 className="mis-setup__title">Phòng Thiết Lập Mock Interview</h1>
         </div>
+        <button className="interview-action" onClick={() => navigate("/interviews/history")}>Lịch sử phỏng vấn</button>
       </div>
 
       {errorMessage && (
@@ -669,7 +682,7 @@ export default function MockInterviewSetupPage() {
                     <FiMic size={22} className="mis-setup__mode-icon" />
                     <div>
                       <h4 className="mis-setup__mode-title">Phỏng vấn qua Giọng nói</h4>
-                      <p className="mis-setup__mode-sub">Trả lời bằng giọng nói trực tiếp</p>
+                      <p className="mis-setup__mode-sub">Hội thoại 1–1 trực tiếp, tự chuyển lượt và hỗ trợ ngắt lời AI</p>
                     </div>
                   </div>
                 </div>

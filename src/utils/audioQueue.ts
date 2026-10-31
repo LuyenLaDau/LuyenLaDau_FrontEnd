@@ -20,14 +20,25 @@ export class WebAudioQueueManager {
   private isMuted: boolean = false;
   private onPlaybackStateChange?: (isPlaying: boolean) => void;
   private activeChunkCount: number = 0;
+  private generation = 0;
+  private pending: Promise<void> = Promise.resolve();
+  private addPauses: boolean;
+  private idleWaiters = new Set<() => void>();
+  private onError?: (error: unknown) => void;
+  private onPlaybackStart?: (text: string) => void;
+  private startTimers = new Set<ReturnType<typeof setTimeout>>();
 
-  constructor(options?: { onPlaybackStateChange?: (isPlaying: boolean) => void }) {
+  constructor(options?: { onPlaybackStateChange?: (isPlaying: boolean) => void; addPauses?: boolean; onError?: (error: unknown) => void; onPlaybackStart?: (text: string) => void }) {
     this.onPlaybackStateChange = options?.onPlaybackStateChange;
+    this.addPauses = options?.addPauses !== false;
+    this.onError = options?.onError;
+    this.onPlaybackStart = options?.onPlaybackStart;
   }
 
   private initAudioContext(): AudioContext {
     if (!this.audioCtx || this.audioCtx.state === "closed") {
-      const AudioCtxClass = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioCtxClass = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtxClass) throw new Error("Trình duyệt không hỗ trợ phát âm thanh");
       this.audioCtx = new AudioCtxClass();
       this.gainNode = this.audioCtx.createGain();
       this.gainNode.gain.value = this.isMuted ? 0 : 1;
@@ -68,7 +79,15 @@ export class WebAudioQueueManager {
    * Enqueues and schedules a base64 encoded audio chunk (WAV/PCM)
    * with intelligent cadence pauses based on sentence punctuation (. , ? !).
    */
-  public async enqueueBase64Audio(base64Data: string, sentenceText?: string): Promise<void> {
+  public enqueueBase64Audio(base64Data: string, sentenceText?: string): Promise<void> {
+    const generation = this.generation;
+    const next = this.pending.then(() => this.decodeAndSchedule(base64Data, sentenceText, generation));
+    this.pending = next.catch(() => undefined);
+    return next;
+  }
+
+  private async decodeAndSchedule(base64Data: string, sentenceText: string | undefined, generation: number): Promise<void> {
+    if (generation !== this.generation) return;
     if (this.isMuted) return;
 
     try {
@@ -85,6 +104,7 @@ export class WebAudioQueueManager {
 
       // Decode audio
       const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+      if (generation !== this.generation || this.isMuted || ctx.state === "closed") return;
 
       // Create audio source node
       const source = ctx.createBufferSource();
@@ -106,6 +126,13 @@ export class WebAudioQueueManager {
       chunkGain.connect(this.gainNode || ctx.destination);
 
       source.start(startTime);
+      if (sentenceText && this.onPlaybackStart) {
+        const timer = setTimeout(() => {
+          this.startTimers.delete(timer);
+          if (generation === this.generation) this.onPlaybackStart?.(sentenceText);
+        }, Math.max(0, (startTime - ctx.currentTime) * 1000));
+        this.startTimers.add(timer);
+      }
 
       // Calculate natural inter-chunk pause based on punctuation (. , ? !)
       let interChunkPause = 0.12; // default 120ms breathing gap
@@ -122,7 +149,7 @@ export class WebAudioQueueManager {
         }
       }
 
-      this.nextPlayTime = endTime + interChunkPause;
+      this.nextPlayTime = endTime + (this.addPauses ? interChunkPause : 0);
       this.activeSources.push(source);
       this.activeChunkCount++;
 
@@ -131,6 +158,7 @@ export class WebAudioQueueManager {
       }
 
       source.onended = () => {
+        if (generation !== this.generation) return;
         const idx = this.activeSources.indexOf(source);
         if (idx !== -1) {
           this.activeSources.splice(idx, 1);
@@ -138,10 +166,12 @@ export class WebAudioQueueManager {
         this.activeChunkCount = Math.max(0, this.activeChunkCount - 1);
         if (this.activeChunkCount === 0) {
           this.onPlaybackStateChange?.(false);
+          this.resolveIdle();
         }
       };
     } catch (err) {
       console.warn("[WebAudioQueue] Failed to decode and schedule audio chunk:", err);
+      this.onError?.(err);
     }
   }
 
@@ -149,11 +179,15 @@ export class WebAudioQueueManager {
    * Stop all active playback immediately and reset scheduled queue (Barge-in / Stop)
    */
   public stopAll() {
+    this.generation++;
+    for (const timer of this.startTimers) clearTimeout(timer);
+    this.startTimers.clear();
+    this.pending = Promise.resolve();
     for (const src of this.activeSources) {
       try {
         src.stop();
         src.disconnect();
-      } catch {}
+      } catch { /* A source may already have ended. */ }
     }
     this.activeSources = [];
     this.activeChunkCount = 0;
@@ -163,7 +197,16 @@ export class WebAudioQueueManager {
       this.nextPlayTime = 0;
     }
     this.onPlaybackStateChange?.(false);
+    this.resolveIdle();
   }
+
+  public async whenIdle() {
+    const generation = this.generation;
+    await this.pending;
+    if (generation !== this.generation || this.activeChunkCount === 0) return;
+    await new Promise<void>(resolve => this.idleWaiters.add(resolve));
+  }
+  private resolveIdle() { for (const resolve of this.idleWaiters) resolve(); this.idleWaiters.clear(); }
 
   public close() {
     this.stopAll();

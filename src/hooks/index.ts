@@ -1,2 +1,3 @@
 export { default as useAsync } from "./useAsync";
-export { useAuth, AuthProvider } from "./useAuth";
+export { useAuth } from "./useAuth";
+export { AuthProvider } from "./AuthProvider";

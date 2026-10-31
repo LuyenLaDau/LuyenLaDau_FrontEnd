@@ -56,6 +56,7 @@ export default function CodeEditor({
         <div className="live-coding-session__lang-selector">
           <FiGlobe size={14} />
           <select
+            aria-label="Ngôn ngữ lập trình"
             value={selectedLangKey}
             onChange={(e) => onLanguageChange(e.target.value)}
             className="live-coding-session__lang-select"
@@ -72,6 +73,7 @@ export default function CodeEditor({
       {/* Monaco Editor */}
       <div className="live-coding-session__editor-container">
         <Editor
+          loading="Đang tải trình soạn thảo..."
           height="100%"
           language={monacoLanguage}
           theme={THEME_NAME}

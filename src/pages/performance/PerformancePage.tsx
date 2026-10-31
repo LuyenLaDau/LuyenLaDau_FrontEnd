@@ -1,182 +1,90 @@
-import { performanceData } from "../../mockdata";
-import {
-  FiTrendingUp,
-  FiClock,
-  FiTarget,
-  FiZap,
-  FiArrowUp,
-  FiMinus,
-  FiArrowDown,
-  FiAward,
-} from "react-icons/fi";
+import { Link } from "react-router-dom";
+import { FiArrowLeft, FiArrowRight, FiBarChart2, FiCheckCircle, FiCode, FiFileText, FiLoader, FiMessageSquare, FiRefreshCw, FiTrendingUp } from "react-icons/fi";
+import { useDashboardOverview } from "../../hooks/useDashboardOverview";
+import "./PerformancePage.css";
 
-/**
- * PerformancePage — Analytics & Progress Tracking
- * Academic transcript style — matches design system
- */
+const formatScore = (score: number | null) => score === null ? "—" : score.toLocaleString("vi-VN", { maximumFractionDigits: 1 });
+const formatDay = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit" });
+
+function ScoreBar({ score, label }: { score: number | null; label: string }) {
+  return score === null ? <div className="performance-page__bar" aria-hidden="true" /> :
+    <div className="performance-page__bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={score}>
+      <span style={{ width: `${Math.max(0, Math.min(100, score))}%` }} />
+    </div>;
+}
+
 export default function PerformancePage() {
-  const { overview, weeklyProgress, skillProgress, recentSessions, insights } =
-    performanceData;
+  const { data, error, isLoading, retry } = useDashboardOverview();
+  const metrics = data ? [
+    { label: "Điểm CV trung bình", value: formatScore(data.averageCvScore), unit: data.averageCvScore === null ? "" : "/100", note: data.averageCvScore === null ? "Chưa có CV được chấm" : "Từ các lần đánh giá CV", icon: FiFileText },
+    { label: "Điểm phỏng vấn trung bình", value: formatScore(data.averageInterviewScore), unit: data.averageInterviewScore === null ? "" : "/100", note: data.averageInterviewScore === null ? "Chưa có phỏng vấn được chấm" : "Từ các phiên đã có kết quả", icon: FiMessageSquare },
+    { label: "Bài lập trình đã chấm", value: data.codeSubmissions, unit: "", note: "Các bài nộp đã có kết quả", icon: FiCode },
+    { label: "Bài lập trình đạt", value: data.acceptedSubmissions, unit: "", note: "Vượt qua các kiểm thử của bài tập", icon: FiCheckCircle },
+  ] : [];
+  const hasWeeklyResults = data?.weeklyProgress.some(day => day.sessions > 0);
+  const hasSkills = data && data.completedInterviews > 0 && data.skills.length > 0;
 
-  const maxSessions = Math.max(...weeklyProgress.map((w) => w.sessions));
-
-  const statusIcon = (status: string) => {
-    if (status === "improved") return <FiArrowUp size={12} className="perf__status-icon--up" />;
-    if (status === "declined") return <FiArrowDown size={12} className="perf__status-icon--down" />;
-    return <FiMinus size={12} className="perf__status-icon--stable" />;
-  };
-
-  return (
-    <div className="perf">
-      {/* ══════════════════════════════════════
-         HEADER
-         ══════════════════════════════════════ */}
-      <div className="perf__header">
-        <div>
-          <span className="perf__label">TỔNG QUAN HIỆU SUẤT // CHỈ SỐ RÈN LUYỆN</span>
-          <h1 className="perf__title">Phân Tích Hiệu Suất</h1>
-          <span className="perf__label" style={{ marginTop: "0.25rem", display: "block" }}>
-            Theo dõi tiến trình và hiệu suất luyện tập qua thời gian.
-          </span>
-        </div>
-        <div className="perf__header-badge">
-          <FiAward size={18} className="text-secondary" />
-          <span className="perf__header-badge-value">+{overview.improvement}%</span>
-          <span className="perf__label">Cải thiện</span>
-        </div>
+  return <div className="performance-page">
+    <header className="performance-page__header">
+      <div>
+        <Link to="/dashboard" className="performance-page__back"><FiArrowLeft size={15} />Về trang tổng quan</Link>
+        <h1>Tiến độ luyện tập</h1>
+        <p>Theo dõi kết quả CV, phỏng vấn và lập trình từ các bài đã lưu trong tài khoản của bạn.</p>
       </div>
+      <Link to="/interviews" className="performance-page__button">Luyện phỏng vấn <FiArrowRight size={15} /></Link>
+    </header>
 
-      {/* ══════════════════════════════════════
-         OVERVIEW STATS
-         ══════════════════════════════════════ */}
-      <div className="perf__stats-grid">
-        <div className="perf__stat-card">
-          <FiTarget size={20} className="text-secondary" />
-          <span className="perf__stat-big">{overview.totalSessions}</span>
-          <span className="perf__label">Tổng phiên</span>
-        </div>
-        <div className="perf__stat-card">
-          <FiClock size={20} className="text-tertiary" />
-          <span className="perf__stat-big">{overview.totalHours}h</span>
-          <span className="perf__label">Tổng giờ</span>
-        </div>
-        <div className="perf__stat-card">
-          <FiTrendingUp size={20} className="text-secondary" />
-          <span className="perf__stat-big">{overview.avgScore}/10</span>
-          <span className="perf__label">Điểm TB</span>
-        </div>
-        <div className="perf__stat-card">
-          <FiZap size={20} className="text-tertiary" />
-          <span className="perf__stat-big">{overview.currentStreak}</span>
-          <span className="perf__label">Streak hiện tại</span>
-        </div>
+    {isLoading && <div className="performance-page__notice" role="status"><FiLoader size={20} className="animate-spin" />Đang tải tiến độ luyện tập...</div>}
+    {error && <div className="performance-page__notice performance-page__notice--error" role="alert"><p>{error}</p>
+      <button type="button" className="performance-page__button performance-page__button--outlined" onClick={retry}><FiRefreshCw size={15} />Thử lại</button>
+    </div>}
+
+    {data && <>
+      <section className="performance-page__metrics" aria-label="Thống kê luyện tập">
+        {metrics.map(({ label, value, unit, note, icon: Icon }) => <article className="performance-page__metric" key={label}>
+          <h2><Icon size={18} aria-hidden="true" />{label}</h2>
+          <p className="performance-page__metric-value">{value}{unit && <span>{unit}</span>}</p>
+          <p className="performance-page__metric-note">{note}</p>
+        </article>)}
+      </section>
+
+      <div className="performance-page__body">
+        <section className="performance-page__panel" aria-labelledby="performance-weekly-heading">
+          <header className="performance-page__panel-header"><FiBarChart2 size={20} aria-hidden="true" /><div>
+            <h2 id="performance-weekly-heading">Phỏng vấn trong 7 ngày qua</h2>
+            <p>Số phiên được chấm và điểm trung bình mỗi ngày.</p>
+          </div></header>
+          {hasWeeklyResults ? <ul className="performance-page__weekly">
+            {data.weeklyProgress.map(day => <li className="performance-page__day" key={day.date}>
+              <div className="performance-page__day-heading"><time dateTime={day.date}>{formatDay(day.date)}</time>
+                <span>{day.averageScore === null ? "Chưa có điểm" : `${formatScore(day.averageScore)}/100`}</span>
+              </div>
+              <ScoreBar score={day.averageScore} label={`Điểm phỏng vấn ngày ${formatDay(day.date)}`} />
+              <p>{day.sessions} phiên được chấm</p>
+            </li>)}
+          </ul> : <div className="performance-page__empty"><FiBarChart2 size={30} aria-hidden="true" />
+            <h3>Chưa có kết quả trong tuần</h3><p>Hoàn thành và chấm một phiên phỏng vấn để theo dõi tiến độ tại đây.</p>
+            <Link to="/interviews" className="performance-page__text-link">Bắt đầu phỏng vấn <FiArrowRight size={14} /></Link>
+          </div>}
+        </section>
+
+        <section className="performance-page__panel" aria-labelledby="performance-skills-heading">
+          <header className="performance-page__panel-header"><FiTrendingUp size={20} aria-hidden="true" /><div>
+            <h2 id="performance-skills-heading">Điểm kỹ năng trung bình</h2><p>Tổng hợp từ các phiên phỏng vấn đã được chấm.</p>
+          </div></header>
+          {hasSkills ? <ul className="performance-page__skills">
+            {data.skills.map(skill => <li className="performance-page__skill" key={skill.name}>
+              <div className="performance-page__skill-heading"><span>{skill.name}</span>
+                <strong>{skill.score === null ? "Chưa có dữ liệu" : `${formatScore(skill.score)}/100`}</strong>
+              </div>
+              <ScoreBar score={skill.score} label={`Điểm kỹ năng ${skill.name}`} />
+            </li>)}
+          </ul> : <div className="performance-page__empty"><FiTrendingUp size={30} aria-hidden="true" />
+            <h3>Chưa có dữ liệu kỹ năng</h3><p>Kết quả phỏng vấn sẽ giúp bạn nhận biết các kỹ năng cần luyện thêm.</p>
+            <Link to="/interviews" className="performance-page__text-link">Luyện phỏng vấn <FiArrowRight size={14} /></Link>
+          </div>}
+        </section>
       </div>
-
-      {/* ══════════════════════════════════════
-         BODY: TWO COLUMNS
-         ══════════════════════════════════════ */}
-      <div className="perf__body">
-        {/* ── LEFT ── */}
-        <div className="perf__left">
-          {/* Weekly Progress Chart */}
-          <section className="perf__section">
-            <span className="perf__label">WEEKLY_PROGRESS // SESSIONS &amp; SCORES</span>
-            <div className="perf__chart">
-              {weeklyProgress.map((w) => (
-                <div key={w.week} className="perf__chart-col">
-                  <span className="perf__chart-score">{w.avgScore}</span>
-                  <div className="perf__chart-bar-wrap">
-                    <div
-                      className="perf__chart-bar"
-                      style={{ height: `${(w.sessions / maxSessions) * 100}%` }}
-                    />
-                  </div>
-                  <span className="perf__chart-week">{w.week}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Recent Sessions */}
-          <section className="perf__section">
-            <div className="perf__section-header">
-              <span className="perf__label">RECENT_SESSIONS // LAST 6</span>
-            </div>
-            <div className="perf__sessions">
-              {recentSessions.map((s) => (
-                <div key={s.id} className="perf__session-row">
-                  <span className="perf__session-date">{s.date}</span>
-                  <span className="perf__session-type">{s.type}</span>
-                  <span className="perf__session-persona">{s.persona}</span>
-                  <span className="perf__session-duration">{s.duration}</span>
-                  <span className="perf__session-score">
-                    {s.score}/{s.maxScore}
-                  </span>
-                  <span className="perf__session-status">
-                    {statusIcon(s.status)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-
-        {/* ── RIGHT ── */}
-        <div className="perf__right">
-          {/* Skill Progress */}
-          <section className="perf__section">
-            <span className="perf__label">SKILL_PROGRESS // CURRENT vs PREVIOUS</span>
-            <div className="perf__skills">
-              {skillProgress.map((skill) => {
-                const diff = skill.current - skill.previous;
-                return (
-                  <div key={skill.name} className="perf__skill">
-                    <div className="perf__skill-header">
-                      <span className="perf__skill-name">{skill.name}</span>
-                      <span className={`perf__skill-diff ${diff > 0 ? "perf__skill-diff--up" : ""}`}>
-                        {diff > 0 ? "+" : ""}{diff}%
-                      </span>
-                    </div>
-                    <div className="perf__skill-bars">
-                      <div className="perf__skill-bar-bg">
-                        <div
-                          className="perf__skill-bar perf__skill-bar--prev"
-                          style={{ width: `${skill.previous}%` }}
-                        />
-                      </div>
-                      <div className="perf__skill-bar-bg">
-                        <div
-                          className="perf__skill-bar perf__skill-bar--current"
-                          style={{ width: `${skill.current}%` }}
-                        />
-                      </div>
-                    </div>
-                    <div className="perf__skill-values">
-                      <span className="perf__label">Trước: {skill.previous}%</span>
-                      <span className="perf__label" style={{ color: "var(--color-secondary)" }}>
-                        Hiện tại: {skill.current}%
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* AI Insights */}
-          <section className="perf__section">
-            <span className="perf__label">AI_INSIGHTS // RECOMMENDATIONS</span>
-            <div className="perf__insights">
-              {insights.map((insight, i) => (
-                <div key={i} className="perf__insight">
-                  <FiZap size={12} className="text-secondary flex-shrink-0" />
-                  <span>{insight}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-      </div>
-    </div>
-  );
+    </>}
+  </div>;
 }
