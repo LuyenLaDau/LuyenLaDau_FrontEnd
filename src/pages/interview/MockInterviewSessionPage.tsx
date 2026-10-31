@@ -12,7 +12,7 @@ export default function MockInterviewSessionPage() {
     isMicActive, handleToggleMic, isTtsMuted, isTtsSpeaking, activeTtsAbortRef, audioQueueRef, rollEndRef,
     onIntegrityUpdate, setMonitoringAvailable, toggleTtsMute, handleReplayMessage,
     handleSubmitResponse, handleStopGenerating, handleFinishInterview, handleExitToNewSession, formatTimer,
-    secondsElapsed } = room;
+    secondsElapsed, hybridMemoryInfo } = room;
   if (room.interviewMode === "voice") return <LiveVoiceSession room={room} />;
   return (
     <div className="live-session">
@@ -47,6 +47,14 @@ export default function MockInterviewSessionPage() {
                     </span>
                   </>
                 )}
+                {hybridMemoryInfo && (hybridMemoryInfo.provider || hybridMemoryInfo.model) && <>
+                  <span>•</span>
+                  <span className="font-label text-[10px] font-bold px-2 py-0.5 bg-secondary/15 text-secondary border border-secondary/40"
+                    title={hybridMemoryInfo.status_description || hybridMemoryInfo.model}>
+                    {hybridMemoryInfo.provider === "cloud" ? "AI dịch vụ" : ["local", "llama", "ollama"].includes(hybridMemoryInfo.provider || "") ? "AI trên máy" : "AI phỏng vấn"}
+                    {hybridMemoryInfo.model && ` · ${hybridMemoryInfo.model}`}
+                  </span>
+                </>}
               </div>
             </div>
 

@@ -1,11 +1,12 @@
 import { apiClient } from "../api";
 import { AUTH_STORAGE_KEYS } from "../constants";
-import type { InterviewAttemptPage } from "../types/interview.types";
+import type { InterviewAttemptPage, InterviewMemoryStatus } from "../types/interview.types";
 import type { ApiResponse, StartInterviewSessionPayload, SubmitTurnPayload, InterviewSessionDetailResponse,
   SessionMessageResponse, InterviewFeedbackResponse, PersonaResponse } from "../types";
 
 export interface CvParseResponse { status: "success" | "error"; markdown_text: string | null; message?: string }
 export interface StreamEvent {
+  hybrid_memory_status?: InterviewMemoryStatus;
   type?: string; content?: string; full_text?: string; message?: string; phase?: string;
   audio_base64?: string; text?: string; sentence_id?: number; duration?: number;
 }

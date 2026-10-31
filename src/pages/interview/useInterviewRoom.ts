@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type SetStateAction } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { interviewService } from "../../services";
-import type { InterviewSessionDetailResponse, SessionMessageResponse, StartInterviewSessionPayload } from "../../types";
+import type { InterviewSessionDetailResponse, SessionMessageResponse, StartInterviewSessionPayload, InterviewMemoryStatus } from "../../types";
 import { WebAudioQueueManager } from "../../utils/audioQueue";
 import { createSpeechInput } from "../../utils/speechInput";
 import { getApiErrorMessage } from "../../utils/apiError";
@@ -26,6 +26,7 @@ export default function useInterviewRoom() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isFinishing, setIsFinishing] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [hybridMemoryInfo, setHybridMemoryInfo] = useState<InterviewMemoryStatus | null>(null);
   const [inputResponse, setInputResponseState] = useState("");
   const draft = useRef("");
   const setInputResponse = useCallback((value: SetStateAction<string>) => {
@@ -159,6 +160,7 @@ export default function useInterviewRoom() {
     const operation = (async () => {
       try {
         await interviewService.streamTurn(detail.sessionId, { candidateAnswer: text, clientTurnId: turnId }, event => {
+          if (event.hybrid_memory_status) setHybridMemoryInfo(event.hybrid_memory_status);
           if (event.type === "token") {
             fullText += event.content || "";
             if (voice) voiceController.current?.push?.(event.content || "");
@@ -257,7 +259,7 @@ export default function useInterviewRoom() {
     setIntegrityScore(score); setTotalPenalties(penalties);
   }, []);
 
-  return { navigate, messages, inputResponse, setInputResponse, errorMessage, isLoading,
+  return { navigate, messages, inputResponse, setInputResponse, errorMessage, isLoading, hybridMemoryInfo,
     interviewMode: detail?.interviewMode || setup.interviewMode || "chat", voiceController,
     language: detail?.language || "vi", getResponseDraft: () => draft.current, handleVoiceAnswer: runTurn,
     isInitializing: isLoading, isSubmitting: isSubmitting || !!detail?.pendingTurnId,

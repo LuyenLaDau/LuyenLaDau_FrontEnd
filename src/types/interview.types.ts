@@ -1,5 +1,16 @@
 export type SeniorityLevel = "FRESHER" | "JUNIOR" | "MID" | "SENIOR" | "LEAD";
 
+/** Optional diagnostics reported by the server for this interview's actual model/memory. */
+export interface InterviewMemoryStatus {
+  provider?: string;
+  model?: string;
+  status?: string;
+  status_description?: string;
+  compression_active?: boolean;
+  recent_turns_retained?: number;
+  turn_count?: number;
+}
+
 export interface StartInterviewSessionPayload {
   interviewMode?: "chat" | "voice";
   startRequestId?: string;
