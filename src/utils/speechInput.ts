@@ -5,10 +5,11 @@ interface Recognition {
   onresult: ((event: RecognitionEvent) => void) | null;
   onstart: (() => void) | null; onend: (() => void) | null;
   onerror: ((event: { error: string }) => void) | null;
+  onspeechstart: (() => void) | null; onspeechend: (() => void) | null;
   start(): void; stop(): void; abort(): void;
 }
 type SpeechWindow = Window & { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
-interface SpeechInputOptions { onInterim?: (text: string) => void; onActivity?: () => void; onEnd?: () => void; recoverNoSpeech?: boolean }
+interface SpeechInputOptions { onInterim?: (text: string) => void; onActivity?: () => void; onSpeech?: (speaking: boolean) => void; onEnd?: () => void; recoverNoSpeech?: boolean }
 
 export function createSpeechInput(language: "vi" | "en", onText: (text: string) => void,
                                   onRecording: (recording: boolean) => void, onError: (message: string) => void,
@@ -25,6 +26,8 @@ export function createSpeechInput(language: "vi" | "en", onText: (text: string) 
   let finish: (() => void) | null = null;
   let fail: ((error: Error) => void) | null = null;
   let wait: Promise<void> | null = null;
+  recognition.onspeechstart = () => { if (!closed) options.onSpeech?.(true); };
+  recognition.onspeechend = () => { if (!closed) options.onSpeech?.(false); };
   recognition.onstart = () => { if (closed) return; starting = false; listening = true; onRecording(true); if (stopping) recognition.stop(); };
   recognition.onend = () => { starting = false; listening = false; stopping = false; onRecording(false); finish?.(); if (!closed) options.onEnd?.(); };
   recognition.onerror = event => {
@@ -45,7 +48,7 @@ export function createSpeechInput(language: "vi" | "en", onText: (text: string) 
   const stop = () => { if ((listening || starting) && !stopping) { stopping = true; if (listening) recognition.stop(); } };
   return {
     start: () => { starting = true; try { recognition.start(); } catch (error) { starting = false; throw error; } }, stop,
-    abort: () => { closed = true; starting = false; listening = false; stopping = false; fail?.(new Error("Đã dừng nhận giọng nói.")); recognition.onresult = null; recognition.onstart = null; recognition.onerror = null; recognition.onend = null; recognition.abort(); },
+    abort: () => { closed = true; starting = false; listening = false; stopping = false; fail?.(new Error("Đã dừng nhận giọng nói.")); recognition.onresult = null; recognition.onstart = null; recognition.onerror = null; recognition.onend = null; recognition.onspeechstart = null; recognition.onspeechend = null; recognition.abort(); },
     stopAndWait: (): Promise<void> => {
       if (!listening && !starting) return Promise.resolve();
       if (wait) return wait;

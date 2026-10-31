@@ -1,6 +1,7 @@
 import { createSpeechInput } from "./speechInput";
 import { StreamingSpeech, type SpeechOutput, type SpeechOutputCallbacks } from "./streamingSpeech";
 import { stripSpeechEcho } from "./speechEcho";
+import { monitorMicrophone } from "./microphoneMonitor";
 
 export interface VoiceTurnController {
   stop: () => Promise<void>;
@@ -20,6 +21,8 @@ export interface VoiceConversationOptions {
   onActive: (value: boolean) => void;
   onError: (message: string) => void;
   onUserSpeaking?: (value: boolean) => void;
+  onInputLevel?: (value: number) => void;
+  onInputActivity?: (value: boolean) => void;
   onNotice?: (message: string) => void;
   createOutput?: (callbacks: SpeechOutputCallbacks) => SpeechOutput;
 }
@@ -48,6 +51,7 @@ export class VoiceConversation implements VoiceTurnController {
   private echoUntil = 0;
   private playbackProtected = false;
   private resumeCapture: ReturnType<typeof setTimeout> | null = null;
+  private meter: ReturnType<typeof monitorMicrophone> | null = null;
 
   constructor(options: VoiceConversationOptions) {
     this.options = options;
@@ -79,10 +83,21 @@ export class VoiceConversation implements VoiceTurnController {
     return createSpeechInput(this.options.language, text => {
       const accepted = this.candidateText(text);
       if (accepted) { this.options.setDraft(`${this.options.getDraft()} ${accepted}`.trim()); this.activity(accepted); }
-    }, value => { this.options.onListening(value); }, message => this.fail(message), {
+    }, value => {
+      this.options.onListening(value);
+      if (value && this.active && !this.muted && !this.playbackProtected && this.options.onInputLevel) {
+        this.meter ??= monitorMicrophone((level, speaking) => {
+          this.options.onInputLevel?.(level); this.options.onInputActivity?.(speaking);
+          // A slow recognizer must not end a turn while the candidate is still making sound.
+          if (speaking && this.timer && !this.draining) this.scheduleSubmission(1000);
+        });
+      } else if (!value) this.stopMeter();
+    }, message => this.fail(message), {
       onInterim: text => { const accepted = this.candidateText(text); this.options.onInterim(accepted); if (accepted) this.activity(accepted); },
+      onSpeech: speaking => { if (this.active && !this.muted && !this.playbackProtected) this.options.onUserSpeaking?.(speaking); },
       onEnd: () => {
         this.inputPresent = false;
+        this.options.onUserSpeaking?.(false);
         if (this.active && !this.draining && !this.muted && !this.playbackProtected) {
           this.restart = setTimeout(() => this.listen(), 200);
         }
@@ -95,6 +110,10 @@ export class VoiceConversation implements VoiceTurnController {
     this.input?.abort();
     try { this.input = this.makeInput(); this.inputPresent = true; this.input.start(); }
     catch (error) { this.fail(error instanceof Error ? error.message : "Không mở được micro."); }
+  }
+  private stopMeter() {
+    this.meter?.stop(); this.meter = null;
+    this.options.onInputLevel?.(0); this.options.onInputActivity?.(false);
   }
   async submit() {
     if (this.draining || this.disposed) return;
@@ -141,6 +160,7 @@ export class VoiceConversation implements VoiceTurnController {
     this.clearTimers();
     // Abort instead of stop: speaker sound must never be finalized as a candidate answer.
     this.input?.abort(); this.input = null; this.inputPresent = false;
+    this.stopMeter();
     this.options.onListening(false); this.options.onInterim(""); this.options.onUserSpeaking?.(false);
   }
   private resumeInputAfterPlayback(delay = 400) {
@@ -161,14 +181,17 @@ export class VoiceConversation implements VoiceTurnController {
     if (!this.ignoreOutput) this.interrupt();
     this.options.onUserSpeaking?.(true);
     this.queued = false;
+    this.scheduleSubmission(/[.!?。！？]$/.test(text) ? 700 : 1000);
+  }
+  private scheduleSubmission(delay: number) {
     if (this.timer) clearTimeout(this.timer);
-    const delay = /[.!?。！？]$/.test(text) ? 850 : text.split(/\s+/).length >= 6 ? 1200 : 1700;
     this.speechEndsAt = Date.now() + delay;
-    this.timer = setTimeout(() => { this.options.onUserSpeaking?.(false); void this.submit(); }, delay);
+    this.timer = setTimeout(() => { this.timer = null; this.options.onUserSpeaking?.(false); void this.submit(); }, delay);
   }
   async setMuted(value: boolean) {
     this.muted = value;
     if (value) {
+      this.stopMeter();
       this.submissionEpoch++;
       this.clearTimers(); this.draining = true;
       try { await this.input?.stopAndWait(); } finally { this.inputPresent = false; this.draining = false; this.options.onInterim(""); this.options.onUserSpeaking?.(false); }
@@ -176,7 +199,7 @@ export class VoiceConversation implements VoiceTurnController {
   }
   stop(): Promise<void> {
     if (this.stopping) return this.stopping;
-    this.submissionEpoch++; this.active = false; this.clearTimers(); this.output.cancel(); this.draining = true; this.options.onActive(false);
+    this.submissionEpoch++; this.active = false; this.clearTimers(); this.stopMeter(); this.output.cancel(); this.draining = true; this.options.onActive(false);
     this.stopping = (async () => {
       try { await this.input?.stopAndWait(); this.options.onInterim(""); }
       finally { this.inputPresent = false; this.draining = false; this.stopping = null; this.options.onUserSpeaking?.(false); }
@@ -185,7 +208,8 @@ export class VoiceConversation implements VoiceTurnController {
   }
   private fail(message: string) {
     this.submissionEpoch++; this.active = false; this.processing = false; this.inputPresent = false; this.clearTimers(); this.output.cancel(); this.input?.abort();
+    this.stopMeter(); this.options.onUserSpeaking?.(false);
     this.options.onListening(false); this.options.onActive(false); this.options.onError(message);
   }
-  dispose() { this.submissionEpoch++; this.disposed = true; this.active = false; this.inputPresent = false; this.clearTimers(); this.output.dispose?.(); this.output.cancel(); this.input?.abort(); }
+  dispose() { this.submissionEpoch++; this.disposed = true; this.active = false; this.inputPresent = false; this.clearTimers(); this.stopMeter(); this.output.dispose?.(); this.output.cancel(); this.input?.abort(); }
 }

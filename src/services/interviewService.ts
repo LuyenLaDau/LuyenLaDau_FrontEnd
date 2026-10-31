@@ -1,6 +1,6 @@
 import { apiClient } from "../api";
 import { AUTH_STORAGE_KEYS } from "../constants";
-import type { InterviewAttemptPage, InterviewMemoryStatus } from "../types/interview.types";
+import type { InterviewAttemptPage, InterviewAttemptGroupPage, InterviewMemoryStatus } from "../types/interview.types";
 import type { ApiResponse, StartInterviewSessionPayload, SubmitTurnPayload, InterviewSessionDetailResponse,
   SessionMessageResponse, InterviewFeedbackResponse, PersonaResponse } from "../types";
 
@@ -60,6 +60,9 @@ async function authenticatedStream(path: string, payload: unknown, signal: Abort
 }
 
 export const interviewService = {
+  async getAttemptGroups(page: number, size: number, signal?: AbortSignal): Promise<InterviewAttemptGroupPage> {
+    return (await apiClient.get<ApiResponse<InterviewAttemptGroupPage>>("/interviews/attempt-groups", { params: { page, size }, signal })).data.result;
+  },
   async getAttempts(page: number, size: number, signal?: AbortSignal): Promise<InterviewAttemptPage> {
     return (await apiClient.get<ApiResponse<InterviewAttemptPage>>("/interviews/attempts", { params: { page, size }, signal })).data.result;
   },

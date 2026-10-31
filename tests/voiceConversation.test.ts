@@ -1,12 +1,14 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { VoiceConversation } from "../src/utils/voiceConversation";
 import { StreamingSpeech } from "../src/utils/streamingSpeech";
+import * as microphoneMonitor from "../src/utils/microphoneMonitor";
 
 class Recognition {
   static instance: Recognition;
   lang = ""; continuous = false; interimResults = false;
   onstart: (() => void) | null = null; onend: (() => void) | null = null;
   onerror: ((event: { error: string }) => void) | null = null;
+  onspeechstart: (() => void) | null = null; onspeechend: (() => void) | null = null;
   onresult: ((event: { resultIndex: number; results: Array<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null = null;
   queuedResult: Recognition["onresult"] = null;
   finalOnStop = "";
@@ -26,7 +28,7 @@ class Utterance {
   onstart: (() => void) | null = null; onend: (() => void) | null = null; onerror: (() => void) | null = null;
   constructor(text: string) { this.text = text; }
 }
-function environment(audioOutput: "speakers" | "headphones" = "headphones") {
+function environment(audioOutput: "speakers" | "headphones" = "headphones", onInputLevel?: (value: number) => void) {
   vi.useFakeTimers(); vi.stubGlobal("SpeechRecognition", Recognition); vi.stubGlobal("SpeechSynthesisUtterance", Utterance);
   const utterances: Utterance[] = [];
   const synthesis = { speak: vi.fn((value: Utterance) => { utterances.push(value); value.onstart?.(); }),
@@ -34,11 +36,37 @@ function environment(audioOutput: "speakers" | "headphones" = "headphones") {
   vi.stubGlobal("speechSynthesis", synthesis);
   let draft = "";
   const options = { language: "vi" as const, audioOutput, getDraft: () => draft, setDraft: (value: string) => { draft = value; },
-    submit: vi.fn<(_: string) => Promise<boolean>>(), onListening: vi.fn(), onPlaying: vi.fn(), onInterim: vi.fn(), onActive: vi.fn(), onError: vi.fn() };
+    submit: vi.fn<(_: string) => Promise<boolean>>(), onListening: vi.fn(), onPlaying: vi.fn(), onInterim: vi.fn(), onActive: vi.fn(), onError: vi.fn(), onInputLevel, onUserSpeaking: vi.fn() };
   const driver = new VoiceConversation(options);
   return { driver, options, synthesis, utterances, draft: () => draft };
 }
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+it("signals speech before the first word and submits promptly after a genuine quiet pause", async () => {
+  const env = environment(); env.driver.start("");
+  Recognition.instance.onspeechstart?.();
+  expect(env.options.onUserSpeaking).toHaveBeenLastCalledWith(true);
+  expect(env.options.onInterim).not.toHaveBeenCalled();
+  Recognition.instance.text("Short answer", true);
+  env.options.submit.mockImplementation(async () => { env.driver.settled(true); return true; });
+  await vi.advanceTimersByTimeAsync(999); expect(env.options.submit).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1); expect(env.options.submit).toHaveBeenCalledExactlyOnceWith("Short answer");
+  env.driver.dispose();
+});
+
+it("keeps waiting while real microphone activity continues even when recognition results lag", async () => {
+  let sample!: (level: number, speaking: boolean) => void; const stop = vi.fn();
+  vi.spyOn(microphoneMonitor, "monitorMicrophone").mockImplementation(callback => { sample = callback; return { stop }; });
+  const env = environment("headphones", vi.fn()); env.driver.start("");
+  Recognition.instance.text("The first few words", true);
+  await vi.advanceTimersByTimeAsync(900); sample(0.6, true);
+  await vi.advanceTimersByTimeAsync(900); expect(env.options.submit).not.toHaveBeenCalled();
+  Recognition.instance.text("and the rest of my answer.", true);
+  env.options.submit.mockImplementation(async () => { env.driver.settled(true); return true; });
+  await vi.advanceTimersByTimeAsync(700);
+  expect(env.options.submit).toHaveBeenCalledExactlyOnceWith("The first few words and the rest of my answer.");
+  expect(stop).toHaveBeenCalled(); env.driver.dispose();
+});
 
 it("keeps the microphone listening during the server opening and interrupts it on the user's actual words", async () => {
   const env = environment(); env.driver.start("Original server question?");

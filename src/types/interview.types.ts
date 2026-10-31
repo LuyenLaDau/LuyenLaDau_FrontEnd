@@ -94,6 +94,17 @@ export interface InterviewAttemptPage {
   totalPages: number;
 }
 
+export interface InterviewAttemptGroup {
+  original: InterviewAttempt;
+  retries: InterviewAttempt[];
+  lastPracticedAt: string | null;
+}
+export interface InterviewAttemptGroupPage {
+  content: InterviewAttemptGroup[];
+  totalElements: number;
+  totalPages: number;
+}
+
 export interface RubricItem {
   name: string;
   score: number;

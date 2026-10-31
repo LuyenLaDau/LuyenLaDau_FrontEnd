@@ -6,7 +6,7 @@ import InterviewAttemptPage from "../src/pages/interview/InterviewAttemptPage";
 import InterviewComparison from "../src/pages/interview/InterviewComparison";
 import type { InterviewFeedbackResponse } from "../src/types/interview.types";
 const { attempts, detail, feedback } = vi.hoisted(() => ({ attempts: vi.fn(), detail: vi.fn(), feedback: vi.fn() }));
-vi.mock("../src/services", () => ({ interviewService: { getAttempts: attempts, getSessionDetail: detail, getSessionFeedback: feedback } }));
+vi.mock("../src/services", () => ({ interviewService: { getAttemptGroups: attempts, getSessionDetail: detail, getSessionFeedback: feedback } }));
 vi.mock("../src/components", () => ({
   StrictPolicyModal: ({ isOpen, onProceedToCalibration }: { isOpen: boolean; onProceedToCalibration: () => void }) => isOpen ? <button onClick={onProceedToCalibration}>Đồng ý kiểm tra camera</button> : null,
   CameraCalibrationModal: ({ isOpen, onStartInterview }: { isOpen: boolean; onStartInterview: () => void }) => isOpen ? <button onClick={onStartInterview}>Camera sẵn sàng</button> : null,
@@ -16,7 +16,7 @@ const source = { sessionId: "old", targetRole: "Backend", personaName: "Tech Lea
   messages: [{ id: 1, sender: "USER", content: "My previous saved answer" }] };
 function Location() { const location = useLocation(); return <output data-testid="location">{location.pathname}:{JSON.stringify(location.state)}</output>; }
 beforeEach(() => {
-  attempts.mockReset().mockImplementation(async page => ({ content: [{ ...source, sessionId: `attempt-${page}`, targetRole: `Backend ${page}`, overallScore: 0 }], totalElements: 13, totalPages: 2 }));
+  attempts.mockReset().mockImplementation(async page => ({ content: [{ original: { ...source, sessionId: `attempt-${page}`, targetRole: `Backend ${page}`, overallScore: 0 }, retries: [], lastPracticedAt: source.startedAt }], totalElements: 13, totalPages: 2 }));
   detail.mockReset().mockResolvedValue(source); feedback.mockReset();
 });
 it("paginates persistent attempts and preserves zero score and individual result/retry links", async () => {
@@ -34,6 +34,34 @@ it("distinguishes failed history from empty and supports retry", async () => {
   render(<MemoryRouter><InterviewHistoryPage /></MemoryRouter>);
   await screen.findByRole("alert"); expect(screen.queryByText("Chưa có phiên phỏng vấn")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Thử tải lại" })); await screen.findByText("Chưa có phiên phỏng vấn");
+});
+it("collapses all retries below the original and keeps each attempt's result, transcript and continuation separate", async () => {
+  attempts.mockResolvedValue({ content: [
+    { original: { ...source, overallScore: 0 }, retries: [
+      { ...source, sessionId: "retry-1", retryOfSessionId: "old", overallScore: 70 },
+      { ...source, sessionId: "retry-2", retryOfSessionId: "retry-1", overallScore: null, status: "ABANDONED" },
+      { ...source, sessionId: "retry-3", retryOfSessionId: "retry-2", overallScore: null, status: "IN_PROGRESS" },
+    ], lastPracticedAt: source.startedAt },
+    { original: { ...source, sessionId: "independent", overallScore: 65 }, retries: [], lastPracticedAt: source.startedAt },
+  ], totalElements: 2, totalPages: 1 });
+  render(<MemoryRouter><InterviewHistoryPage /></MemoryRouter>);
+  const toggle = await screen.findByRole("button", { name: /Xem 3 lần luyện lại/ });
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  expect(toggle.textContent).toContain("1 lần chưa hoàn thành");
+  expect(screen.getAllByText("Phiên đầu tiên")).toHaveLength(2);
+  expect(screen.queryByText("Luyện lại lần 1")).toBeNull();
+  expect(screen.getAllByRole("link", { name: "Xem kết quả" })).toHaveLength(2);
+  fireEvent.click(toggle);
+  const retries = screen.getByRole("region", { name: "Các lần luyện lại của Backend" });
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  expect(within(retries).getByText("Luyện lại lần 1")).toBeTruthy();
+  expect(within(retries).getByText("Luyện lại lần 3")).toBeTruthy();
+  expect(within(retries).getByRole("link", { name: "Kết quả & so sánh" }).getAttribute("href")).toBe("/interviews/evaluation?id=retry-1");
+  expect(within(retries).getAllByRole("link", { name: "Xem hội thoại" }).map(link => link.getAttribute("href"))).toEqual(["/interviews/review?id=retry-1", "/interviews/review?id=retry-2"]);
+  expect(within(retries).getByRole("link", { name: "Tiếp tục / kết thúc" }).getAttribute("href")).toBe("/interviews/session?id=retry-3");
+  expect(within(retries).getAllByRole("link", { name: "Xem phiên đã chọn để luyện lại" })[1].getAttribute("href")).toBe("/interviews/review?id=retry-1");
+  expect(screen.getByText("0")).toBeTruthy();
+  fireEvent.click(toggle); expect(screen.queryByText("Luyện lại lần 1")).toBeNull();
 });
 it("opens a fresh retry with only source and request IDs, without posting or mutating the source on preview", async () => {
   render(<MemoryRouter initialEntries={["/interviews/retry?id=old"]}><InterviewAttemptPage mode="retry" /><Location /></MemoryRouter>);

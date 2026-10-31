@@ -23,6 +23,8 @@
 
 ## Kiểm tra
 
+Lịch sử tại `/interviews/history` lấy `GET /interviews/attempt-groups?page=0&size=12`. Mỗi mục là một phiên gốc cùng toàn bộ các lần luyện lại, kể cả luyện lại từ một lần luyện lại trước đó. Phân trang tính theo nhóm; nhóm có lần luyện gần nhất được xếp trước, các lần trong dropdown đi theo thứ tự cũ đến mới. Điểm, hội thoại, trạng thái, luyện tiếp/luyện lại và kết quả so sánh vẫn thuộc từng session riêng. Cập nhật và khởi động lại backend trước khi dùng frontend mới; không cần thay `.env` hoặc chuyển đổi dữ liệu.
+
 Chạy `npm test`, `npm run lint`, `npm run build`. Test bao gồm refresh token đồng thời/401 đến muộn, EOF/SSE lỗi, chunk audio decode sau khi dừng, nhận dạng micro cuối câu, báo cáo deep link và retry.
 
 Cần kiểm tra thêm trên browser thật với backend/AI/database đã cấu hình: camera, quyền micro, SpeechRecognition, VieNeu và nội dung PDF/DOCX thực tế. Build hiện có cảnh báo bundle lớn; cảnh báo này không làm build thất bại.
