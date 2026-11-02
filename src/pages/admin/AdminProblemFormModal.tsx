@@ -67,6 +67,7 @@ function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds =
     }
 
     const payload: CreateProblemRequest = {
+      ...(problem ? { version: problem.version ?? 0 } : { status: "DRAFT" as const }),
       code: code.trim(),
       title: title.trim(),
       difficulty,

@@ -17,6 +17,7 @@ import {
   FiCheck,
 } from "react-icons/fi";
 import adminService from "../../services/adminService";
+import ContentStatusActions from "./ContentStatusActions";
 import AdminQuestionBankFormModal from "./AdminQuestionBankFormModal";
 import AdminQuestionBankBatchModal from "./AdminQuestionBankBatchModal";
 import AdminQuestionBankDetailModal from "./AdminQuestionBankDetailModal";
@@ -185,7 +186,7 @@ export default function AdminQuestionBankManagementPage() {
     setIsDeleting(true);
     try {
       await adminService.deleteQuestion(deleteTarget.id);
-      setSuccessMessage("Đã xóa câu hỏi thành công!");
+      setSuccessMessage("Đã lưu trữ câu hỏi. Bạn có thể khôi phục bản nháp sau.");
       setDeleteTarget(null);
       refreshMetadata();
       refreshQuestions();
@@ -457,7 +458,7 @@ export default function AdminQuestionBankManagementPage() {
                   <td>
                     <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
                       <span className="admin-problems__category" style={{ color: "#1C1C1C", fontWeight: 700 }}>
-                        {q.category}
+                      {q.category}
                       </span>
                       {q.domain && (
                         <span
@@ -569,6 +570,7 @@ export default function AdminQuestionBankManagementPage() {
 
                   {/* Actions */}
                   <td style={{ textAlign: "right" }}>
+                    <div className="admin-console__actions"><ContentStatusActions kind="question-bank" id={q.id} title={q.question} status={q.status} version={q.version} onChanged={refreshQuestions} /></div>
                     <div className="admin-problems__actions" style={{ justifyContent: "flex-end" }}>
                       <button
                         className="admin-problems__action-btn"
@@ -586,7 +588,8 @@ export default function AdminQuestionBankManagementPage() {
                       </button>
                       <button
                         className="admin-problems__action-btn admin-problems__action-btn--delete"
-                        title="Xóa câu hỏi"
+                        title="Lưu trữ câu hỏi"
+                        disabled={q.status === "ARCHIVED"}
                         onClick={() => setDeleteTarget(q)}
                       >
                         <FiTrash2 size={14} />
@@ -701,10 +704,9 @@ export default function AdminQuestionBankManagementPage() {
             <div className="admin-problems__delete-icon">
               <FiAlertTriangle size={24} />
             </div>
-            <h3 className="admin-problems__delete-title">Xác nhận xóa câu hỏi</h3>
+            <h3 className="admin-problems__delete-title">Xác nhận lưu trữ câu hỏi</h3>
             <p className="admin-problems__delete-desc">
-              Bạn có chắc chắn muốn xóa câu hỏi này khỏi Question Bank? Thao tác này
-              không thể hoàn tác.
+              Câu hỏi sẽ được ẩn khỏi ngân hàng câu hỏi của người dùng. Bạn có thể khôi phục bản nháp và xuất bản lại sau.
             </p>
             <p
               style={{
@@ -733,7 +735,7 @@ export default function AdminQuestionBankManagementPage() {
                 onClick={handleDeleteConfirm}
                 disabled={isDeleting}
               >
-                {isDeleting ? "Đang xóa..." : "Xóa câu hỏi"}
+                {isDeleting ? "Đang lưu trữ..." : "Lưu trữ câu hỏi"}
               </button>
             </div>
           </div>

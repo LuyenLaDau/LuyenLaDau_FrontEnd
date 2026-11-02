@@ -98,8 +98,8 @@ it("recovers the previous page after deleting the last row on the final page", a
   await screen.findByText("Original question");
   fireEvent.click(screen.getByTitle("Trang sau"));
   await screen.findByText("Original question");
-  fireEvent.click(screen.getByTitle("Xóa câu hỏi"));
-  fireEvent.click(screen.getByText("Xóa câu hỏi"));
+  fireEvent.click(screen.getByTitle("Lưu trữ câu hỏi"));
+  fireEvent.click(screen.getByText("Lưu trữ câu hỏi"));
   await screen.findByText("Remaining question");
   expect(getQuestionBank.mock.calls.at(-1)?.[0].page).toBe(0);
   expect(getQuestionFilters).toHaveBeenCalledTimes(2);

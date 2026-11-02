@@ -170,7 +170,7 @@ export default function useCodingSession() {
    * Does NOT judge against expected output.
    */
   const handleRunCode = useCallback(async () => {
-    if (!problem || executionRequest.current) return;
+    if (!problem || problem.status === "ARCHIVED" || executionRequest.current) return;
     const controller = new AbortController();
     executionRequest.current = controller;
 
@@ -211,7 +211,7 @@ export default function useCodingSession() {
    * Returns per-test pass/fail results + overall verdict.
    */
   const handleSubmit = useCallback(async () => {
-    if (!problem || executionRequest.current) return;
+    if (!problem || problem.status === "ARCHIVED" || executionRequest.current) return;
     const controller = new AbortController();
     executionRequest.current = controller;
 

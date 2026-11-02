@@ -1,0 +1,11 @@
+.env
+.env.*
+**/.env
+**/.env.*
+**/secrets
+!.env.example
+.git
+node_modules
+dist
+coverage
+*.log

@@ -175,7 +175,7 @@ export default function AdminQuestionBankBatchModal({
               }}
             >
               <FiCheckCircle size={18} />
-              <span>Đã nhận diện hợp lệ {parsedCount} câu hỏi sẵn sàng import!</span>
+              <span>Đã nhận diện hợp lệ {parsedCount} câu hỏi. Nội dung được nhập thành bản nháp để kiểm tra trước khi xuất bản.</span>
             </div>
           )}
 
@@ -215,6 +215,7 @@ export default function AdminQuestionBankBatchModal({
               {isImporting ? "Đang import..." : `Import ${parsedCount ? `(${parsedCount} câu)` : ""}`}
             </button>
           </div>
+          {parsedCount !== null && !parseError && <details style={{ margin: "16px 0" }}><summary>Xem trước nội dung nhập</summary><ol>{parseQuestionImport(jsonText).slice(0, 10).map((item, index) => <li key={index}><strong>{item.question}</strong><p>{item.answer}</p></li>)}</ol>{parsedCount > 10 && <p>Đang xem 10 trong {parsedCount} câu hỏi.</p>}</details>}
         </form>
       </div>
     </div>

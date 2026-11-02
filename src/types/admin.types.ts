@@ -7,6 +7,12 @@
 // ── User Management ─────────────────────────────────────
 
 export interface AdminUserResponse {
+  enabled?: boolean;
+  emailVerified?: boolean;
+  registrationPending?: boolean;
+  disabledReason?: string | null;
+  disabledAt?: string | null;
+  lastLoginAt?: string | null;
   id: number;
   username: string;
   email: string;
@@ -18,10 +24,13 @@ export interface AdminUserResponse {
 }
 
 export interface UpdateRoleRequest {
+  currentPassword?: string;
+  googleIdToken?: string;
   role: "USER" | "ADMIN";
 }
 
 export interface AdminUserFilters {
+  enabled?: boolean;
   keyword?: string;
   role?: "USER" | "ADMIN" | "";
   page: number;
@@ -54,6 +63,8 @@ export interface AdminProblemTestCaseItem {
 }
 
 export interface AdminProblemResponse {
+  status?: ContentStatus;
+  version?: number;
   id: number;
   code: string;
   title: string;
@@ -73,6 +84,8 @@ export interface AdminProblemResponse {
 }
 
 export interface CreateProblemRequest {
+  status?: ContentStatus;
+  version?: number;
   code: string;
   title: string;
   difficulty: "EASY" | "MEDIUM" | "HARD";
@@ -88,6 +101,7 @@ export interface CreateProblemRequest {
 }
 
 export interface UpdateProblemRequest {
+  version?: number;
   code?: string;
   title?: string;
   difficulty?: "EASY" | "MEDIUM" | "HARD";
@@ -113,6 +127,8 @@ export interface AdminProblemFilters {
 // ── Question Bank Management ─────────────────────────────
 
 export interface AdminQuestionBankResponse {
+  status?: ContentStatus;
+  version?: number;
   id: string;
   category: string;
   domain?: string;
@@ -135,6 +151,8 @@ export interface AdminQuestionBankFilters {
 }
 
 export interface CreateAdminQuestionRequest {
+  status?: ContentStatus;
+  version?: number;
   category: string;
   domain?: string;
   level: string;
@@ -145,6 +163,7 @@ export interface CreateAdminQuestionRequest {
 }
 
 export interface UpdateAdminQuestionRequest {
+  version?: number;
   category?: string;
   domain?: string;
   level?: string;
@@ -153,4 +172,12 @@ export interface UpdateAdminQuestionRequest {
   targetRoles?: string[];
   skills?: string[];
 }
+
+export type ContentStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
+export interface AdminConfirmation { currentPassword?: string; googleIdToken?: string }
+export interface AdminUserStatistics { total: number; active: number; suspended: number; administrators: number; verified: number; awaitingVerification: number }
+export interface AdminOverview { users: AdminUserStatistics; cvEvaluations: number; interviews: number; submissions: number; problems: number; questions: number; mailPending: number; mailFailed: number; mailConfigured: boolean }
+export interface AdminAuditEvent { id: string; actorId: number; action: string; targetType: string; targetId: string; beforeState: string; afterState: string; createdAt: string }
+export interface AdminMailJob { id: number; email: string; purpose: string; attempts: number; failed: boolean; nextAttemptAt: string; lastFailure: string | null }
+export interface AdminServices { ai: { reachable: boolean; provider: string | null; model: string | null; embeddingLoaded: boolean; inferenceTested: boolean }; judgeReachable: boolean }
 

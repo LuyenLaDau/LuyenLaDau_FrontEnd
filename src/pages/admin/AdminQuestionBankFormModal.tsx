@@ -73,6 +73,7 @@ export default function AdminQuestionBankFormModal({
       .filter(Boolean);
 
     const payload: CreateAdminQuestionRequest = {
+      ...(question ? { version: question.version ?? 0 } : { status: "DRAFT" as const }),
       question: questionText.trim(),
       answer: answerText.trim(),
       category: category.trim(),

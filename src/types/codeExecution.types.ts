@@ -50,6 +50,7 @@ export interface TestCaseItem {
 }
 
 export interface ProblemResponse {
+  status?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
   id: number;
   code: string;
   title: string;

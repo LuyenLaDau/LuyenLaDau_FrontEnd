@@ -23,6 +23,7 @@ const navItems = [
 ];
 
 const adminItems = [
+  { label: "Tổng quan quản trị", icon: FiGrid, path: ROUTES.ADMIN },
   { label: "Quản lý người dùng", icon: FiUsers, path: ROUTES.ADMIN_USERS },
   { label: "Quản lý bài tập", icon: FiCode, path: ROUTES.ADMIN_PROBLEMS },
   { label: "Quản lý câu hỏi", icon: FiBook, path: ROUTES.ADMIN_QUESTIONS },
@@ -91,6 +92,7 @@ export default function Sidebar() {
               <NavLink
                 key={item.path}
                 to={item.path}
+                end={item.path === ROUTES.ADMIN}
                 className={({ isActive }) => `sidebar__nav-item ${isActive ? "sidebar__nav-item--active" : ""}`}
               >
                 <item.icon size={18} />

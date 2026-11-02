@@ -1,372 +1,77 @@
-import { useState, useEffect } from "react";
-import { getApiErrorMessage } from "../../utils/apiError";
-import { FiSearch, FiShield, FiTrash2, FiUsers, FiUserCheck, FiUserPlus, FiChevronLeft, FiChevronRight, FiAlertTriangle } from "react-icons/fi";
+import { useEffect, useState } from "react";
 import { useAuth } from "../../hooks/useAuth";
+import Pagination from "../../components/ui/Pagination";
 import adminService from "../../services/adminService";
-import type { AdminUserResponse, AdminUserFilters } from "../../types/admin.types";
+import { getApiErrorMessage } from "../../utils/apiError";
+import type { PaginatedResponse } from "../../types";
+import type { AdminUserResponse, AdminUserFilters, AdminUserStatistics } from "../../types/admin.types";
+import AdminActionModal from "./AdminActionModal";
+import "./AdminConsole.css";
 
-/**
- * AdminUserManagementPage — Quản lý người dùng
- * Bảng danh sách users với search, filter, phân trang, đổi role, xóa user.
- */
 export default function AdminUserManagementPage() {
-  const { user: currentUser } = useAuth();
-
-  // ── State ──
-  const [users, setUsers] = useState<AdminUserResponse[]>([]);
-  const [totalElements, setTotalElements] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const [filters, setFilters] = useState<AdminUserFilters>({
-    keyword: "",
-    role: "",
-    page: 0,
-    size: 10,
-  });
-
-  // Delete confirmation modal
-  const [deleteTarget, setDeleteTarget] = useState<AdminUserResponse | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  // Role change loading state
-  const [changingRoleId, setChangingRoleId] = useState<number | null>(null);
-
+  const { user: actor } = useAuth();
+  const [keyword, setKeyword] = useState("");
+  const [filters, setFilters] = useState<AdminUserFilters>({ keyword: "", role: "", page: 0, size: 12 });
   const [reload, setReload] = useState(0);
+  const key = JSON.stringify([filters, reload]);
+  const [loaded, setLoaded] = useState<{ key: string; data?: PaginatedResponse<AdminUserResponse>; error?: string }>();
+  const [statistics, setStatistics] = useState<AdminUserStatistics>();
+  const [statsError, setStatsError] = useState("");
+  const [action, setAction] = useState<{ user: AdminUserResponse; kind: "role" | "status" } | null>(null);
+  const [notice, setNotice] = useState("");
+  const current = loaded?.key === key ? loaded : undefined;
   useEffect(() => {
-    let active = true;
-    void adminService.getUsers(filters).then(data => {
-      if (!active) return;
-      setUsers(data.content); setTotalElements(data.totalElements); setTotalPages(data.totalPages); setError(null);
-    }).catch(error => { if (active) setError(getApiErrorMessage(error, "Không thể tải danh sách người dùng")); })
-      .finally(() => { if (active) setIsLoading(false); });
-    return () => { active = false; };
-  }, [filters, reload]);
-
-  // ── Handlers ──
-  const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setIsLoading(true);
-    setFilters((prev) => ({ ...prev, keyword: e.target.value, page: 0 }));
-  };
-
-  const handleRoleFilter = (role: "" | "USER" | "ADMIN") => {
-    setIsLoading(true);
-    setFilters((prev) => ({ ...prev, role, page: 0 }));
-  };
-
-  const handlePageChange = (newPage: number) => {
-    setIsLoading(true);
-    setFilters((prev) => ({ ...prev, page: newPage }));
-  };
-
-  const handleToggleRole = async (user: AdminUserResponse) => {
-    if (user.id === currentUser?.userId) return;
-    const newRole = user.role === "ADMIN" ? "USER" : "ADMIN";
-    setChangingRoleId(user.id);
-    try {
-      await adminService.updateUserRole(user.id, { role: newRole });
-      setIsLoading(true); setReload(value => value + 1);
-    } catch (err) {
-      const msg = getApiErrorMessage(err, "Không thể đổi role");
-      setError(msg);
-    } finally {
-      setChangingRoleId(null);
-    }
-  };
-
-  const handleDeleteConfirm = async () => {
-    if (!deleteTarget) return;
-    setIsDeleting(true);
-    try {
-      await adminService.deleteUser(deleteTarget.id);
-      setDeleteTarget(null);
-      setIsLoading(true); setReload(value => value + 1);
-    } catch (err) {
-      const msg = getApiErrorMessage(err, "Không thể xóa người dùng");
-      setError(msg);
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  // ── Computed stats ──
-  const totalUsers = totalElements;
-  const adminCount = users.filter((u) => u.role === "ADMIN").length;
-  const userCount = users.filter((u) => u.role === "USER").length;
-
-  // ── Helpers ──
-  const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString("vi-VN", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
-
-  const getInitials = (username: string) => {
-    return username.slice(0, 2).toUpperCase();
-  };
-
-  const getProviderLabel = (provider: string) => {
-    switch (provider) {
-      case "LOCAL": return "Email";
-      case "GOOGLE": return "Google";
-      case "BOTH": return "Email + Google";
-      default: return provider;
-    }
-  };
-
-  return (
-    <div className="admin-users">
-      {/* ── Header ── */}
-      <div className="admin-users__header">
-        <div>
-          <h1 className="admin-users__title">Quản Lý Người Dùng</h1>
-          <span className="admin-users__meta">
-            Tổng cộng {totalUsers} tài khoản trong hệ thống
-          </span>
-        </div>
-      </div>
-
-      {/* ── Stats Cards ── */}
-      <div className="admin-users__stats">
-        <div className="admin-users__stat-card">
-          <FiUsers size={20} />
-          <div>
-            <span className="admin-users__stat-value">{totalUsers}</span>
-            <span className="admin-users__stat-label">Tổng Users</span>
-          </div>
-        </div>
-        <div className="admin-users__stat-card admin-users__stat-card--admin">
-          <FiShield size={20} />
-          <div>
-            <span className="admin-users__stat-value">{adminCount}</span>
-            <span className="admin-users__stat-label">Admins (trang này)</span>
-          </div>
-        </div>
-        <div className="admin-users__stat-card admin-users__stat-card--user">
-          <FiUserCheck size={20} />
-          <div>
-            <span className="admin-users__stat-value">{userCount}</span>
-            <span className="admin-users__stat-label">Users (trang này)</span>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Search & Filter Bar ── */}
-      <div className="admin-users__toolbar">
-        <div className="admin-users__search">
-          <FiSearch size={16} />
-          <input
-            type="text"
-            placeholder="Tìm kiếm theo tên hoặc email..."
-            value={filters.keyword}
-            onChange={handleSearch}
-            className="admin-users__search-input"
-          />
-        </div>
-
-        <div className="admin-users__filters">
-          <button
-            className={`admin-users__filter-btn ${filters.role === "" ? "admin-users__filter-btn--active" : ""}`}
-            onClick={() => handleRoleFilter("")}
-          >
-            Tất cả
-          </button>
-          <button
-            className={`admin-users__filter-btn ${filters.role === "USER" ? "admin-users__filter-btn--active" : ""}`}
-            onClick={() => handleRoleFilter("USER")}
-          >
-            User
-          </button>
-          <button
-            className={`admin-users__filter-btn ${filters.role === "ADMIN" ? "admin-users__filter-btn--active" : ""}`}
-            onClick={() => handleRoleFilter("ADMIN")}
-          >
-            Admin
-          </button>
-        </div>
-      </div>
-
-      {/* ── Error Banner ── */}
-      {error && (
-        <div className="admin-users__error">
-          <FiAlertTriangle size={16} />
-          <span>{error}</span>
-          <button onClick={() => setError(null)}>✕</button>
-        </div>
-      )}
-
-      {/* ── Table ── */}
-      <div className="admin-users__table-wrapper">
-        {isLoading ? (
-          <div className="admin-users__loading">
-            <div className="route-guard-loading__spinner" />
-            <p>Đang tải danh sách...</p>
-          </div>
-        ) : users.length === 0 ? (
-          <div className="admin-users__empty">
-            <FiUserPlus size={40} />
-            <p>Không tìm thấy người dùng nào</p>
-          </div>
-        ) : (
-          <table className="admin-users__table">
-            <thead>
-              <tr>
-                <th>Người dùng</th>
-                <th>Email</th>
-                <th>Đăng nhập</th>
-                <th>Role</th>
-                <th>Ngày tạo</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((u) => {
-                const isSelf = u.id === currentUser?.userId;
-                return (
-                  <tr key={u.id} className={isSelf ? "admin-users__row--self" : ""}>
-                    {/* User info */}
-                    <td>
-                      <div className="admin-users__user-cell">
-                        {u.avatarUrl ? (
-                          <img src={u.avatarUrl} alt={u.username} className="admin-users__avatar" />
-                        ) : (
-                          <div className="admin-users__avatar-placeholder">
-                            {getInitials(u.username)}
-                          </div>
-                        )}
-                        <div>
-                          <span className="admin-users__username">
-                            {u.username}
-                            {isSelf && <span className="admin-users__you-badge">Bạn</span>}
-                          </span>
-                          <span className="admin-users__user-id">ID: {u.id}</span>
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* Email */}
-                    <td className="admin-users__email">{u.email}</td>
-
-                    {/* Auth Provider */}
-                    <td>
-                      <span className={`admin-users__provider admin-users__provider--${u.authProvider.toLowerCase()}`}>
-                        {getProviderLabel(u.authProvider)}
-                      </span>
-                    </td>
-
-                    {/* Role */}
-                    <td>
-                      <span className={`admin-users__role-badge admin-users__role-badge--${u.role.toLowerCase()}`}>
-                        {u.role === "ADMIN" && <FiShield size={12} />}
-                        {u.role}
-                      </span>
-                    </td>
-
-                    {/* Created At */}
-                    <td className="admin-users__date">{formatDate(u.createdAt)}</td>
-
-                    {/* Actions */}
-                    <td>
-                      <div className="admin-users__actions">
-                        <button
-                          className="admin-users__action-btn admin-users__action-btn--role"
-                          onClick={() => handleToggleRole(u)}
-                          disabled={isSelf || changingRoleId === u.id}
-                          title={isSelf ? "Không thể đổi role chính mình" : `Đổi thành ${u.role === "ADMIN" ? "USER" : "ADMIN"}`}
-                        >
-                          {changingRoleId === u.id ? (
-                            <div className="admin-users__btn-spinner" />
-                          ) : (
-                            <FiShield size={14} />
-                          )}
-                        </button>
-                        <button
-                          className="admin-users__action-btn admin-users__action-btn--delete"
-                          onClick={() => setDeleteTarget(u)}
-                          disabled={isSelf}
-                          title={isSelf ? "Không thể xóa chính mình" : "Xóa người dùng"}
-                        >
-                          <FiTrash2 size={14} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
-
-      {/* ── Pagination ── */}
-      {totalPages > 1 && (
-        <div className="admin-users__pagination">
-          <button
-            className="admin-users__page-btn"
-            onClick={() => handlePageChange(filters.page - 1)}
-            disabled={filters.page === 0}
-          >
-            <FiChevronLeft size={16} />
-          </button>
-          <div className="admin-users__page-info">
-            {Array.from({ length: totalPages }, (_, i) => (
-              <button
-                key={i}
-                className={`admin-users__page-num ${filters.page === i ? "admin-users__page-num--active" : ""}`}
-                onClick={() => handlePageChange(i)}
-              >
-                {i + 1}
-              </button>
-            ))}
-          </div>
-          <button
-            className="admin-users__page-btn"
-            onClick={() => handlePageChange(filters.page + 1)}
-            disabled={filters.page >= totalPages - 1}
-          >
-            <FiChevronRight size={16} />
-          </button>
-        </div>
-      )}
-
-      {/* ── Delete Confirmation Modal ── */}
-      {deleteTarget && (
-        <div className="admin-users__modal-overlay" onClick={() => !isDeleting && setDeleteTarget(null)}>
-          <div className="admin-users__modal" onClick={(e) => e.stopPropagation()}>
-            <div className="admin-users__modal-icon">
-              <FiAlertTriangle size={32} />
-            </div>
-            <h3 className="admin-users__modal-title">Xác nhận xóa</h3>
-            <p className="admin-users__modal-desc">
-              Bạn có chắc chắn muốn xóa tài khoản{" "}
-              <strong>{deleteTarget.username}</strong> ({deleteTarget.email})?
-              <br />
-              Hành động này không thể hoàn tác.
-            </p>
-            <div className="admin-users__modal-actions">
-              <button
-                className="admin-users__modal-btn admin-users__modal-btn--cancel"
-                onClick={() => setDeleteTarget(null)}
-                disabled={isDeleting}
-              >
-                Hủy
-              </button>
-              <button
-                className="admin-users__modal-btn admin-users__modal-btn--delete"
-                onClick={handleDeleteConfirm}
-                disabled={isDeleting}
-              >
-                {isDeleting ? "Đang xóa..." : "Xóa"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+    const timer = setTimeout(() => setFilters(previous => previous.keyword === keyword.trim() ? previous : { ...previous, keyword: keyword.trim(), page: 0 }), 300);
+    return () => clearTimeout(timer);
+  }, [keyword]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void adminService.getUsers(filters, controller.signal).then(data => {
+      if (controller.signal.aborted) return;
+      const last = Math.max(0, data.totalPages - 1);
+      if (filters.page > last) { setFilters(previous => ({ ...previous, page: last })); return; }
+      setLoaded({ key, data });
+    }).catch(failure => { if (!controller.signal.aborted) setLoaded({ key, error: getApiErrorMessage(failure, "Không tải được danh sách người dùng.") }); });
+    return () => controller.abort();
+  }, [filters, key]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void adminService.getUserStatistics(controller.signal).then(data => { if (!controller.signal.aborted) { setStatistics(data); setStatsError(""); } })
+      .catch(failure => { if (!controller.signal.aborted) setStatsError(getApiErrorMessage(failure, "Không tải được thống kê tài khoản.")); });
+    return () => controller.abort();
+  }, [reload]);
+  return <div className="admin-console">
+    <header className="admin-console__header"><div><h1>Quản lý người dùng</h1><p>Khóa hoặc mở khóa tài khoản, quản lý quyền và giữ nguyên lịch sử luyện tập.</p></div><button className="admin-button" onClick={() => setReload(value => value + 1)}>Tải lại</button></header>
+    {statistics && <div className="admin-console__stats">{([
+      ["Tổng tài khoản", statistics.total], ["Đang hoạt động", statistics.active], ["Đang bị khóa", statistics.suspended], ["Quản trị viên hoạt động", statistics.administrators], ["Đã xác minh email", statistics.verified], ["Chờ xác minh", statistics.awaitingVerification],
+    ] as const).map(([label, value]) => <div className="admin-console__stat" key={label}><strong>{value.toLocaleString("vi-VN")}</strong><span>{label}</span></div>)}</div>}
+    {statsError && <p role="alert" className="admin-console__notice admin-console__notice--error">{statsError}</p>}
+    <div className="admin-console__filters"><label>Tìm tài khoản<input value={keyword} maxLength={200} placeholder="Tên hoặc email…" onChange={event => setKeyword(event.target.value)} /></label>
+      <label>Quyền<select value={filters.role} onChange={event => setFilters(previous => ({ ...previous, role: event.target.value as AdminUserFilters["role"], page: 0 }))}><option value="">Tất cả</option><option value="USER">Người dùng</option><option value="ADMIN">Quản trị viên</option></select></label>
+      <label>Trạng thái<select value={filters.enabled === undefined ? "" : String(filters.enabled)} onChange={event => setFilters(previous => ({ ...previous, enabled: event.target.value === "" ? undefined : event.target.value === "true", page: 0 }))}><option value="">Tất cả</option><option value="true">Đang hoạt động</option><option value="false">Đang bị khóa</option></select></label>
     </div>
-  );
+    {notice && <p role="status" className="admin-console__notice">{notice}</p>}
+    {!current && <p role="status">Đang tải danh sách…</p>}
+    {current?.error && <div role="alert" className="admin-console__notice admin-console__notice--error">{current.error}<button className="admin-button" onClick={() => setReload(value => value + 1)}>Thử lại</button></div>}
+    {current?.data && <>
+      <p>Khớp bộ lọc: {current.data.totalElements.toLocaleString("vi-VN")} tài khoản.</p>
+      {current.data.content.length === 0 ? <p className="admin-console__notice">Không tìm thấy người dùng nào.</p> : <div className="admin-console__table"><table><thead><tr><th>Tài khoản</th><th>Quyền và xác minh</th><th>Trạng thái</th><th>Hoạt động gần nhất</th><th>Thao tác</th></tr></thead><tbody>
+        {current.data.content.map(user => <tr key={user.id}><td><strong>{user.username || "Chưa đặt tên"}</strong><small>{user.email}</small><small>Mã: {user.id} · {user.authProvider === "BOTH" ? "Email + Google" : user.authProvider === "GOOGLE" ? "Google" : "Email"}</small></td>
+          <td>{user.role === "ADMIN" ? "Quản trị viên" : "Người dùng"}<small>{user.emailVerified ? "Email đã xác minh" : user.registrationPending ? "Chờ xác minh email" : "Email chưa xác minh"}</small></td>
+          <td><span className={`admin-tag ${user.enabled === false ? "admin-tag--warning" : "admin-tag--good"}`}>{user.enabled === false ? "Đang bị khóa" : "Đang hoạt động"}</span>{user.disabledReason && <small>{user.disabledReason}</small>}</td>
+          <td>{user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString("vi-VN") : "Chưa ghi nhận"}</td>
+          <td><div className="admin-console__actions"><button className="admin-button" disabled={user.id === actor?.userId} onClick={() => setAction({ user, kind: "role" })}>Đổi quyền</button><button className="admin-button" disabled={user.id === actor?.userId} onClick={() => setAction({ user, kind: "status" })}>{user.enabled === false ? "Mở khóa" : "Khóa tài khoản"}</button></div>{user.id === actor?.userId && <small>Tài khoản của bạn</small>}</td>
+        </tr>)}
+      </tbody></table></div>}
+      <Pagination page={filters.page} pageSize={filters.size} totalElements={current.data.totalElements} totalPages={current.data.totalPages} onPageChange={page => setFilters(previous => ({ ...previous, page }))} onPageSizeChange={size => setFilters(previous => ({ ...previous, size, page: 0 }))} />
+    </>}
+    {action && <AdminActionModal key={`${action.kind}:${action.user.id}`} title={action.kind === "role" ? "Xác nhận đổi quyền" : action.user.enabled === false ? "Xác nhận mở khóa" : "Xác nhận khóa tài khoản"}
+      description={action.kind === "role" ? `${action.user.email}: ${action.user.role === "ADMIN" ? "Quản trị viên → Người dùng" : "Người dùng → Quản trị viên"}. Các phiên đăng nhập cũ sẽ bị thu hồi.` : `${action.user.email}. Lịch sử CV, phỏng vấn và lập trình được giữ nguyên. ${action.user.enabled === false ? "Người dùng có thể đăng nhập lại sau khi mở khóa." : "Các phiên đăng nhập và mã OTP đang chờ sẽ bị thu hồi."}`}
+      confirmLabel={action.kind === "role" ? "Xác nhận đổi quyền" : action.user.enabled === false ? "Mở khóa" : "Khóa tài khoản"} requireReason={action.kind === "status" && action.user.enabled !== false} onClose={() => setAction(null)}
+      onConfirm={async (confirmation, reason) => {
+        if (action.kind === "role") await adminService.updateUserRole(action.user.id, { role: action.user.role === "ADMIN" ? "USER" : "ADMIN", ...confirmation });
+        else await adminService.setUserStatus(action.user.id, action.user.enabled === false, reason, confirmation);
+        setAction(null); setNotice("Đã cập nhật tài khoản và ghi nhật ký quản trị."); setReload(value => value + 1);
+      }} />}
+  </div>;
 }

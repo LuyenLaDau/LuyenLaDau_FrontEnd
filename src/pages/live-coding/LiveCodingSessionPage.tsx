@@ -76,12 +76,13 @@ function CodingSession() {
         title={`${problem.code} ${problem.title}`}
         difficulty={problem.difficulty}
         isRunning={isRunning || isSubmitting}
+        archived={problem.status === "ARCHIVED"}
         onBack={handleBack}
         onReset={handleReset}
         onRunCode={handleRunCode}
         onSubmit={handleSubmit}
       />
-
+      {problem.status === "ARCHIVED" && <p role="status" style={{ padding: "12px 24px", color: "#755b17", background: "#f4edcf" }}>Bài đã được lưu trữ. Bạn vẫn xem được nội dung và lịch sử bài làm, nhưng không thể chạy hoặc nộp lượt mới.</p>}
       <main className="live-coding-session__workspace">
         {/* Left Column: Problem Description / Submission History */}
         <div className="live-coding-session__left-col">

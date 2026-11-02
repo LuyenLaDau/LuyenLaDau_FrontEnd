@@ -5,6 +5,7 @@ interface SessionHeaderProps {
   title: string;
   difficulty: string;
   isRunning: boolean;
+  archived?: boolean;
   onBack: () => void;
   onReset: () => void;
   onRunCode: () => void;
@@ -15,6 +16,7 @@ export default function SessionHeader({
   title,
   difficulty,
   isRunning,
+  archived = false,
   onBack,
   onReset,
   onRunCode,
@@ -41,7 +43,7 @@ export default function SessionHeader({
         <button
           onClick={onReset}
           className="live-coding-session__btn-secondary"
-          disabled={isRunning}
+          disabled={isRunning || archived}
           title="Khôi phục mã ban đầu"
         >
           <FiRefreshCw size={14} />
@@ -50,7 +52,7 @@ export default function SessionHeader({
         <button
           onClick={onRunCode}
           className="live-coding-session__btn-run"
-          disabled={isRunning}
+          disabled={isRunning || archived}
         >
           <FiPlay size={14} />
           <span>{isRunning ? "Đang chạy..." : "Chạy thử"}</span>
@@ -58,7 +60,7 @@ export default function SessionHeader({
         <button
           onClick={onSubmit}
           className="live-coding-session__btn-submit"
-          disabled={isRunning}
+          disabled={isRunning || archived}
         >
           <FiSend size={14} />
           <span>Nộp bài</span>

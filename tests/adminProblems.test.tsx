@@ -119,8 +119,8 @@ it("returns to the previous valid page after deleting the last row on the last p
   fireEvent.click(screen.getByRole("button", { name: "2" }));
   await waitFor(() => expect(getProblems).toHaveBeenCalledTimes(2));
   await screen.findByText("Two Sum");
-  fireEvent.click(screen.getByTitle("Xóa bài"));
-  fireEvent.click(screen.getByRole("button", { name: "Xóa" }));
+  fireEvent.click(screen.getByTitle("Lưu trữ bài"));
+  fireEvent.click(screen.getByRole("button", { name: "Lưu trữ" }));
   await waitFor(() => expect(getProblems.mock.calls.at(-1)?.[0].page).toBe(0));
   await screen.findByText("Two Sum");
   expect(screen.queryByText("Không tìm thấy bài nào")).toBeNull();

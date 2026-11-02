@@ -6,6 +6,7 @@ import {
   FiEye, FiEyeOff,
 } from "react-icons/fi";
 import adminService from "../../services/adminService";
+import ContentStatusActions from "./ContentStatusActions";
 import AdminProblemFormModal from "./AdminProblemFormModal";
 import type {
   AdminProblemResponse, AdminProblemFilters, CreateProblemRequest,
@@ -324,6 +325,7 @@ export default function AdminProblemManagementPage() {
                   </td>
                   <td>
                     <span className="admin-problems__problem-title">{p.title}</span>
+                    <div className="admin-console__actions"><ContentStatusActions kind="problems" id={p.id} title={p.title} status={p.status} version={p.version} onChanged={refreshProblems} /></div>
                   </td>
                   <td>
                     <span className={`admin-problems__diff ${getDifficultyClass(p.difficulty)}`}>
@@ -355,7 +357,8 @@ export default function AdminProblemManagementPage() {
                       <button
                         className="admin-problems__action-btn admin-problems__action-btn--delete"
                         onClick={() => setDeleteTarget(p)}
-                        title="Xóa bài"
+                        title="Lưu trữ bài"
+                        disabled={p.status === "ARCHIVED"}
                       >
                         <FiTrash2 size={14} />
                       </button>
@@ -417,12 +420,12 @@ export default function AdminProblemManagementPage() {
             <div className="admin-problems__delete-icon">
               <FiAlertTriangle size={32} />
             </div>
-            <h3 className="admin-problems__delete-title">Xác nhận xóa</h3>
+            <h3 className="admin-problems__delete-title">Xác nhận lưu trữ</h3>
             <p className="admin-problems__delete-desc">
-              Bạn có chắc chắn muốn xóa bài{" "}
+              Bạn có chắc chắn muốn lưu trữ bài{" "}
               <strong>{deleteTarget.code} — {deleteTarget.title}</strong>?
               <br />
-              Tất cả submissions liên quan cũng sẽ bị xóa. Hành động này không thể hoàn tác.
+              Bài được ẩn khỏi danh sách luyện tập. Lịch sử bài làm và kết quả của người dùng được giữ nguyên, bạn có thể khôi phục bản nháp sau.
             </p>
             <div className="admin-problems__delete-actions">
               <button
@@ -437,7 +440,7 @@ export default function AdminProblemManagementPage() {
                 onClick={handleDeleteConfirm}
                 disabled={isDeleting}
               >
-                {isDeleting ? "Đang xóa..." : "Xóa"}
+                {isDeleting ? "Đang lưu trữ..." : "Lưu trữ"}
               </button>
             </div>
           </div>

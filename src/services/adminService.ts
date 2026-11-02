@@ -6,6 +6,7 @@ import type {
   AdminQuestionBankResponse, AdminQuestionBankFilters, CreateAdminQuestionRequest, UpdateAdminQuestionRequest,
 } from "../types/admin.types";
 import type { QuestionBankFilters } from "../types";
+import type { AdminConfirmation, AdminUserStatistics, AdminOverview, AdminAuditEvent, AdminMailJob, ContentStatus, AdminServices } from "../types/admin.types";
 
 /**
  * Admin Service
@@ -21,7 +22,7 @@ const adminService = {
    * GET /admin/users?keyword=...&role=...&page=0&size=10
    * Paginated list of users with optional search and role filter.
    */
-  async getUsers(filters: AdminUserFilters): Promise<PaginatedResponse<AdminUserResponse>> {
+  async getUsers(filters: AdminUserFilters, signal?: AbortSignal): Promise<PaginatedResponse<AdminUserResponse>> {
     const params: Record<string, string | number> = {
       page: filters.page,
       size: filters.size,
@@ -32,10 +33,11 @@ const adminService = {
     if (filters.role) {
       params.role = filters.role;
     }
+    if (filters.enabled !== undefined) params.enabled = String(filters.enabled);
 
     const { data } = await apiClient.get<ApiResponse<PaginatedResponse<AdminUserResponse>>>(
       "/admin/users",
-      { params }
+      { params, signal }
     );
     return data.result;
   },
@@ -63,10 +65,35 @@ const adminService = {
 
   /**
    * DELETE /admin/users/:id
-   * Delete a user account.
+   * Retired: suspend the account with setUserStatus to preserve its history.
    */
   async deleteUser(id: number): Promise<void> {
-    await apiClient.delete(`/admin/users/${id}`);
+    void id;
+    throw new Error("Tài khoản được khóa để giữ lịch sử. Hãy dùng thao tác Khóa tài khoản.");
+  },
+  async setUserStatus(id: number, enabled: boolean, reason: string, confirmation: AdminConfirmation): Promise<AdminUserResponse> {
+    return (await apiClient.put<ApiResponse<AdminUserResponse>>(`/admin/users/${id}/status`, { enabled, reason, ...confirmation })).data.result;
+  },
+  async getUserStatistics(signal?: AbortSignal): Promise<AdminUserStatistics> {
+    return (await apiClient.get<ApiResponse<AdminUserStatistics>>("/admin/users/statistics", { signal })).data.result;
+  },
+  async getOverview(signal?: AbortSignal): Promise<AdminOverview> {
+    return (await apiClient.get<ApiResponse<AdminOverview>>("/admin/overview", { signal })).data.result;
+  },
+  async getServices(signal?: AbortSignal): Promise<AdminServices> {
+    return (await apiClient.get<ApiResponse<AdminServices>>("/admin/services", { signal })).data.result;
+  },
+  async getAudit(page: number, size: number, filters: { actorId?: number; action?: string; targetType?: string }, signal?: AbortSignal): Promise<PaginatedResponse<AdminAuditEvent>> {
+    return (await apiClient.get<ApiResponse<PaginatedResponse<AdminAuditEvent>>>("/admin/audit", { params: { page, size, ...filters }, signal })).data.result;
+  },
+  async getMailJobs(page: number, size: number, signal?: AbortSignal): Promise<PaginatedResponse<AdminMailJob>> {
+    return (await apiClient.get<ApiResponse<PaginatedResponse<AdminMailJob>>>("/admin/mail-jobs", { params: { page, size }, signal })).data.result;
+  },
+  async retryMail(id: number, confirmation: AdminConfirmation): Promise<void> {
+    await apiClient.post(`/admin/mail-jobs/${id}/retry`, confirmation);
+  },
+  async setContentStatus(kind: "problems" | "question-bank", id: number | string, status: ContentStatus, version: number): Promise<void> {
+    await apiClient.put(`/admin/${kind}/${id}/status`, { status, version });
   },
 
   // ══════════════════════════════════════════════════════
@@ -139,7 +166,7 @@ const adminService = {
 
   /**
    * DELETE /admin/problems/:id
-   * Delete a problem and cascade delete submissions.
+   * Archive a problem while preserving existing submissions.
    */
   async deleteProblem(id: number): Promise<void> {
     await apiClient.delete(`/admin/problems/${id}`);
