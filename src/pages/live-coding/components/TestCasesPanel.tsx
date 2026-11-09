@@ -1,5 +1,6 @@
 import { FiCheck, FiX, FiTerminal, FiChevronDown } from "react-icons/fi";
 import type { TestCaseItem, SubmissionResponse } from "../../../types";
+import { getVerdictLabel } from "../../../utils/liveCodingLabels";
 
 interface TestCasesPanelProps {
   testCases: TestCaseItem[];
@@ -122,7 +123,7 @@ export default function TestCasesPanel({
                   <label className="tc-panel__label">
                     Đầu ra thực tế:
                     <span className={`tc-panel__badge ${result.passed ? "tc-panel__badge--pass" : "tc-panel__badge--fail"}`}>
-                      {result.passed ? "✅ Đạt" : "❌ Sai kết quả"}
+                      {result.passed ? "✅ Đạt" : `❌ ${result.verdict ? getVerdictLabel(result.verdict) : "Không đạt"}`}
                     </span>
                   </label>
                   <pre className={`tc-panel__pre ${result.passed ? "tc-panel__pre--pass" : "tc-panel__pre--fail"}`}>

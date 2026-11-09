@@ -51,3 +51,25 @@ export interface UpdateQuestionBankRequest {
   targetRoles?: string[];
   skills?: string[];
 }
+
+export type QuestionStudyStatus = "TO_REVIEW" | "REVIEWING" | "MASTERED";
+export interface SavedQuestion {
+  id: string;
+  question: QuestionBankItem;
+  notes: string;
+  studyStatus: QuestionStudyStatus;
+  version: number;
+  savedAt: string;
+  updatedAt: string;
+}
+export interface SavedQuestionPage {
+  content: SavedQuestion[];
+  totalElements: number;
+  totalPages: number;
+}
+export interface SavedQuestionSummary {
+  total: number;
+  toReview: number;
+  reviewing: number;
+  mastered: number;
+}

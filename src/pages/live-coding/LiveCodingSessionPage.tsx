@@ -6,6 +6,7 @@ import TestCasesPanel from "./components/TestCasesPanel";
 import SubmissionHistoryPanel from "./components/SubmissionHistoryPanel";
 import { FiFileText, FiClock } from "react-icons/fi";
 import { useParams } from "react-router-dom";
+import "./LiveCodingSessionPage.css";
 
 export default function LiveCodingSessionPage() {
   const { id } = useParams();

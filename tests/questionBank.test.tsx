@@ -2,9 +2,12 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import QuestionBankPage from "../src/pages/library/QuestionBankPage";
 import type { QuestionBankItem } from "../src/types/questionBank.types";
+import type { SavedQuestion } from "../src/types/questionBank.types";
 
-const { getQuestions, getFilters } = vi.hoisted(() => ({ getQuestions: vi.fn(), getFilters: vi.fn() }));
-vi.mock("../src/services", () => ({ questionBankService: { getQuestions, getFilters } }));
+const { getQuestions, getFilters, getSavedIds, getSavedSummary, getSavedQuestions, getSavedQuestion, saveQuestion, unsaveQuestion } = vi.hoisted(() => ({
+  getQuestions: vi.fn(), getFilters: vi.fn(), getSavedIds: vi.fn(), getSavedSummary: vi.fn(), getSavedQuestions: vi.fn(), getSavedQuestion: vi.fn(), saveQuestion: vi.fn(), unsaveQuestion: vi.fn(),
+}));
+vi.mock("../src/services", () => ({ questionBankService: { getQuestions, getFilters, getSavedIds, getSavedSummary, getSavedQuestions, getSavedQuestion, saveQuestion, unsaveQuestion } }));
 vi.mock("../src/components", async () => ({ Badge: (await import("../src/components/ui/Badge")).default }));
 const item: QuestionBankItem = {
   id: "question-1", category: "Technical", domain: "General Tech", level: "Junior",
@@ -12,13 +15,55 @@ const item: QuestionBankItem = {
   createdAt: "", updatedAt: "",
 };
 const page = (question: string) => ({ content: [{ ...item, question }], totalElements: 1, totalPages: 1 });
+let collection: SavedQuestion[] = [];
 
 beforeEach(() => {
   vi.resetAllMocks();
   getFilters.mockResolvedValue({ categories: ["Technical", "Behavioral"], levels: ["Junior", "Senior"], domains: ["General Tech"] });
   getQuestions.mockResolvedValue(page("Initial question"));
+  collection = [];
+  getSavedIds.mockImplementation(async (ids: string[]) => collection.map(record => record.question.id).filter(id => ids.includes(id)));
+  getSavedSummary.mockImplementation(async () => ({ total: collection.length, toReview: collection.filter(record => record.studyStatus === "TO_REVIEW").length,
+    reviewing: collection.filter(record => record.studyStatus === "REVIEWING").length, mastered: collection.filter(record => record.studyStatus === "MASTERED").length }));
+  getSavedQuestions.mockImplementation(async () => ({ content: collection, totalElements: collection.length, totalPages: collection.length ? 1 : 0 }));
+  getSavedQuestion.mockImplementation(async (id: string) => collection.find(record => record.question.id === id));
+  saveQuestion.mockImplementation(async (id: string, body = {}) => {
+    const existing = collection.find(record => record.question.id === id);
+    const record = { id: "saved-1", question: item, notes: "", studyStatus: "TO_REVIEW", version: 0, savedAt: "", updatedAt: "", ...existing, ...body } as SavedQuestion;
+    collection = [...collection.filter(record => record.question.id !== id), record]; return record;
+  });
+  unsaveQuestion.mockImplementation(async (id: string) => { collection = collection.filter(record => record.question.id !== id); });
 });
 afterEach(() => vi.useRealTimers());
+
+it("saves a question, reads the collection, edits private notes and status, and removes it", async () => {
+  render(<QuestionBankPage />);
+  const bookmark = await screen.findByRole("button", { name: "Lưu câu hỏi: Initial question" });
+  await waitFor(() => expect((bookmark as HTMLButtonElement).disabled).toBe(false)); fireEvent.click(bookmark);
+  await screen.findByRole("button", { name: "Bỏ lưu: Initial question" });
+  fireEvent.click(screen.getByRole("button", { name: /Câu hỏi đã lưu/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Ghi chú" }));
+  const notes = await screen.findByLabelText("Ghi chú riêng");
+  fireEvent.change(notes, { target: { value: "Ví dụ của riêng tôi" } });
+  fireEvent.change(screen.getByLabelText("Mức độ ghi nhớ"), { target: { value: "MASTERED" } });
+  fireEvent.click(screen.getByRole("button", { name: "Lưu ghi chú" }));
+  await waitFor(() => expect(collection[0].notes).toBe("Ví dụ của riêng tôi"));
+  expect(collection[0].studyStatus).toBe("MASTERED");
+  await screen.findByRole("button", { name: "Bỏ lưu: Initial question" });
+  fireEvent.click(screen.getByRole("button", { name: "Bỏ lưu: Initial question" }));
+  expect(await screen.findByText("Để dành những câu hỏi bạn muốn quay lại")).toBeTruthy();
+  expect(unsaveQuestion).toHaveBeenCalledWith("question-1");
+});
+
+it("keeps the bookmark unsaved and reports an error when the server rejects saving", async () => {
+  saveQuestion.mockRejectedValueOnce(new Error("Chưa lưu được"));
+  render(<QuestionBankPage />);
+  const bookmark = await screen.findByRole("button", { name: "Lưu câu hỏi: Initial question" });
+  await waitFor(() => expect((bookmark as HTMLButtonElement).disabled).toBe(false)); fireEvent.click(bookmark);
+  expect((await screen.findByRole("alert")).textContent).toContain("Chưa lưu được");
+  expect(screen.queryByRole("button", { name: "Bỏ lưu: Initial question" })).toBeNull();
+  expect(collection).toHaveLength(0);
+});
 
 it("ignores old responses after the user changes category again", async () => {
   let resolveOld!: (data: object) => void;
