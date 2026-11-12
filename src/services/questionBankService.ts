@@ -7,11 +7,36 @@ import type {
   CreateQuestionBankRequest,
   UpdateQuestionBankRequest,
 } from "../types";
+import type { SavedQuestion, SavedQuestionPage, SavedQuestionSummary, QuestionStudyStatus } from "../types/questionBank.types";
 
 /**
  * Question Bank Service — connects to Spring Boot /question-bank endpoints.
  */
 export const questionBankService = {
+  async getSavedQuestions(params: { category?: string; level?: string; keyword?: string; studyStatus?: QuestionStudyStatus; page?: number; size?: number }, signal?: AbortSignal): Promise<SavedQuestionPage> {
+    const { data } = await apiClient.get<ApiResponse<SavedQuestionPage>>("/me/saved-questions", { params, signal });
+    return data.result;
+  },
+  async getSavedSummary(signal?: AbortSignal): Promise<SavedQuestionSummary> {
+    const { data } = await apiClient.get<ApiResponse<SavedQuestionSummary>>("/me/saved-questions/summary", { signal });
+    return data.result;
+  },
+  async getSavedIds(ids: string[], signal?: AbortSignal): Promise<string[]> {
+    if (ids.length === 0) return [];
+    const { data } = await apiClient.get<ApiResponse<string[]>>("/me/saved-questions/ids", { params: { ids: ids.join(",") }, signal });
+    return data.result;
+  },
+  async getSavedQuestion(questionId: string, signal?: AbortSignal): Promise<SavedQuestion> {
+    const { data } = await apiClient.get<ApiResponse<SavedQuestion>>(`/me/saved-questions/${questionId}`, { signal });
+    return data.result;
+  },
+  async saveQuestion(questionId: string, body: { notes?: string; studyStatus?: QuestionStudyStatus; version?: number } = {}): Promise<SavedQuestion> {
+    const { data } = await apiClient.put<ApiResponse<SavedQuestion>>(`/me/saved-questions/${questionId}`, body);
+    return data.result;
+  },
+  async unsaveQuestion(questionId: string): Promise<void> {
+    await apiClient.delete(`/me/saved-questions/${questionId}`);
+  },
   /**
    * Fetch paginated questions with optional filters.
    */

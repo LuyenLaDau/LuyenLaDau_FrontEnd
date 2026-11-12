@@ -69,6 +69,7 @@ export default function useCodingSession() {
   const problemId = Number(id);
   const validProblemId = Number.isSafeInteger(problemId) && problemId > 0;
   const executionRequest = useRef<AbortController | null>(null);
+  const editorVersion = useRef(0);
 
   // ── Problem data (fetched from API) ─────────────────────
   const [problem, setProblem] = useState<ProblemResponse | null>(null);
@@ -148,6 +149,7 @@ export default function useCodingSession() {
   const handleLanguageChange = useCallback(
     (langKey: string) => {
       if (problem?.languages?.[langKey]) {
+        editorVersion.current++;
         setSelectedLangKey(langKey);
         setSubmitResult(null);
         setConsoleOutput(null);
@@ -159,6 +161,7 @@ export default function useCodingSession() {
   /** Reset code to boilerplate */
   const handleReset = useCallback(() => {
     if (currentLang) {
+      editorVersion.current++;
       setDrafts((previous) => ({ ...previous, [selectedLangKey]: currentLang.code }));
       setConsoleOutput(null);
       setSubmitResult(null);
@@ -171,6 +174,7 @@ export default function useCodingSession() {
    */
   const handleRunCode = useCallback(async () => {
     if (!problem || problem.status === "ARCHIVED" || executionRequest.current) return;
+    const version = editorVersion.current;
     const controller = new AbortController();
     executionRequest.current = controller;
 
@@ -192,9 +196,9 @@ export default function useCodingSession() {
         stdin,
       }, controller.signal);
 
-      if (!controller.signal.aborted) setConsoleOutput(formatRunOutput(result));
+      if (!controller.signal.aborted && editorVersion.current === version) setConsoleOutput(formatRunOutput(result));
     } catch (err: unknown) {
-      if (!controller.signal.aborted) {
+      if (!controller.signal.aborted && editorVersion.current === version) {
         const fallback = "Không thể thực thi mã nguồn. Vui lòng kiểm tra lại.";
         const rawMsg = getApiErrorMessage(err, fallback);
         const isClean = rawMsg.trim().length > 0 && !rawMsg.includes("http") && !rawMsg.includes("Exception") && !rawMsg.includes("{");
@@ -212,6 +216,7 @@ export default function useCodingSession() {
    */
   const handleSubmit = useCallback(async () => {
     if (!problem || problem.status === "ARCHIVED" || executionRequest.current) return;
+    const version = editorVersion.current;
     const controller = new AbortController();
     executionRequest.current = controller;
 
@@ -229,6 +234,9 @@ export default function useCodingSession() {
         code,
       }, controller.signal);
       if (controller.signal.aborted) return;
+      // The saved submission still belongs in history if the editor has changed.
+      setSubmissionRefreshKey((k) => k + 1);
+      if (editorVersion.current !== version) return;
 
       setSubmitResult(result);
 
@@ -239,11 +247,8 @@ export default function useCodingSession() {
         `Tổng thời gian chạy: ${result.executionTimeMs}ms`,
       ];
       setConsoleOutput(lines.join("\n"));
-
-      // Trigger submission history refresh
-      setSubmissionRefreshKey((k) => k + 1);
     } catch (err: unknown) {
-      if (!controller.signal.aborted) {
+      if (!controller.signal.aborted && editorVersion.current === version) {
         const fallback = "Nộp bài thất bại. Vui lòng thử lại.";
         const rawMsg = getApiErrorMessage(err, fallback);
         const isClean = rawMsg.trim().length > 0 && !rawMsg.includes("http") && !rawMsg.includes("Exception") && !rawMsg.includes("{");
@@ -265,8 +270,10 @@ export default function useCodingSession() {
 
   const handleEditorChange = useCallback(
     (val: string | undefined) => {
+      editorVersion.current++;
       setDrafts((previous) => ({ ...previous, [selectedLangKey]: val ?? "" }));
       setSubmitResult(null);
+      setConsoleOutput(null);
     },
     [selectedLangKey]
   );
@@ -285,6 +292,7 @@ export default function useCodingSession() {
       });
 
       if (matchKey) {
+        editorVersion.current++;
         setSelectedLangKey(matchKey);
         setDrafts((previous) => ({ ...previous, [matchKey]: submittedCode }));
         setSubmitResult(null);

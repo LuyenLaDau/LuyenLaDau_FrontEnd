@@ -92,6 +92,7 @@ export interface TestCaseResult {
   testCaseId: number;
   orderIndex: number;
   passed: boolean;
+  verdict?: Verdict;
   input: string;
   expectedOutput: string;
   actualOutput: string;

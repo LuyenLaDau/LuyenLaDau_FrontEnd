@@ -234,7 +234,7 @@ function CodingResult() {
                       >
                         {tc.passed
                           ? `Đạt${tc.executionTimeMs != null ? ` (${tc.executionTimeMs}ms)` : ""}`
-                          : tc.errorMessage || "Sai kết quả"}
+                          : tc.verdict ? getVerdictLabel(tc.verdict) : tc.errorMessage || "Không đạt"}
                       </span>
                     </div>
                   ))
@@ -250,12 +250,15 @@ function CodingResult() {
                 <div className="live-coding-result__card">
                   <h2 className="live-coding-result__card-title">Lịch sử bài nộp</h2>
                   {submissions.map((s, idx) => (
-                    <div
+                    <button
+                      type="button"
                       key={s.id}
                       className="live-coding-result__metric-row"
+                      aria-pressed={s.id === selectedSubmissionId}
                       style={{
                         cursor: "pointer",
-                        background: s.id === sub.id ? "rgba(138, 109, 31, 0.06)" : undefined,
+                        width: "100%", textAlign: "left", borderTop: 0, borderLeft: 0, borderRight: 0,
+                        background: s.id === sub.id ? "rgba(138, 109, 31, 0.06)" : "transparent",
                       }}
                       onClick={() => setSelectedSubmissionId(s.id)}
                     >
@@ -271,7 +274,7 @@ function CodingResult() {
                       >
                         {formatVerdict(s.verdict) || s.status}
                       </span>
-                    </div>
+                    </button>
                   ))}
                 </div>
               )}

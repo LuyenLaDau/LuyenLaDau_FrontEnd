@@ -38,6 +38,34 @@ beforeEach(() => {
 });
 
 describe("coding session", () => {
+  it("does not attach an old submission result to another language draft", async () => {
+    let finish!: (submission: SubmissionResponse) => void;
+    submitCode.mockReturnValue(new Promise<SubmissionResponse>((resolve) => { finish = resolve; }));
+    const { result } = renderHook(useCodingSession, { wrapper });
+    await waitFor(() => expect(result.current.isLoadingProblem).toBe(false));
+    act(() => { void result.current.handleSubmit(); });
+    act(() => { result.current.handleLanguageChange("java"); });
+    await act(async () => { finish({ id: "python-submit", language: "python", status: "SUCCESS", verdict: "ACCEPTED" }); });
+    expect(result.current.selectedLangKey).toBe("java");
+    expect(result.current.submitResult).toBeNull();
+    expect(result.current.consoleOutput).toBeNull();
+    expect(result.current.submissionRefreshKey).toBe(1);
+    expect(result.current.isSubmitting).toBe(false);
+  });
+
+  it("discards a delayed Run response after the source is edited", async () => {
+    let finish!: (submission: SubmissionResponse) => void;
+    runCode.mockReturnValue(new Promise<SubmissionResponse>((resolve) => { finish = resolve; }));
+    const { result } = renderHook(useCodingSession, { wrapper });
+    await waitFor(() => expect(result.current.isLoadingProblem).toBe(false));
+    act(() => { void result.current.handleRunCode(); });
+    act(() => { result.current.handleEditorChange("new source"); });
+    await act(async () => { finish({ id: "old-run", language: "python", status: "SUCCESS", stdout: "old output" }); });
+    expect(result.current.code).toBe("new source");
+    expect(result.current.consoleOutput).toBeNull();
+    expect(result.current.isRunning).toBe(false);
+  });
+
   it("keeps a separate draft per language, including an intentionally empty draft", async () => {
     const { result } = renderHook(useCodingSession, { wrapper });
     await waitFor(() => expect(result.current.isLoadingProblem).toBe(false));
@@ -115,9 +143,20 @@ describe("submission result", () => {
     </MemoryRouter>);
     expect(await screen.findByText("print('latest code')")).toBeTruthy();
     expect(screen.getByText("Đạt (8ms)")).toBeTruthy();
-    fireEvent.click(screen.getByText(/#2 — java/));
+    fireEvent.click(screen.getByRole("button", { name: /#2 — java/ }));
     expect(await screen.findByText("class OlderSolution {}")).toBeTruthy();
     expect(getSubmission.mock.calls.map(([id]) => id)).toEqual(["latest", "older"]);
+  });
+
+  it("labels a failed test with its actual timeout verdict", async () => {
+    getSubmissions.mockResolvedValue([summaries[0]]);
+    getSubmission.mockResolvedValue({ ...summaries[0], verdict: "TIME_LIMIT_EXCEEDED", testsPassed: 0,
+      testCaseResults: [{ testCaseId: 1, orderIndex: 1, passed: false, verdict: "TIME_LIMIT_EXCEEDED" }] });
+    render(<MemoryRouter initialEntries={["/live-coding/1/result"]}>
+      <Routes><Route path="/live-coding/:id/result" element={<LiveCodingResultPage />} /></Routes>
+    </MemoryRouter>);
+    expect(await screen.findByText("Quá thời gian", { selector: ".live-coding-result__metric-val" })).toBeTruthy();
+    expect(screen.queryByText("Sai kết quả")).toBeNull();
   });
 
   it("ignores stale detail responses when another history item is expanded", async () => {
