@@ -1,57 +1,109 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createSpeechInput } from "../src/utils/speechInput";
 
-class FakeRecognition {
-  static instance: FakeRecognition;
-  lang = ""; continuous = false; interimResults = false;
-  onstart: (() => void) | null = null;
-  onend: (() => void) | null = null;
-  onerror: ((event: { error: string }) => void) | null = null;
-  onresult: ((event: { resultIndex: number; results: Array<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null = null;
-  stop = vi.fn(); abort = vi.fn();
-  constructor() { FakeRecognition.instance = this; }
-  start() { this.onstart?.(); }
+class Recorder {
+  static instances: Recorder[] = [];
+  static isTypeSupported = (type: string) => type.startsWith("audio/webm");
+  state = "inactive"; mimeType = "audio/webm";
+  ondataavailable: ((event: { data: Blob }) => void) | null = null;
+  onstop: (() => void) | null = null; onerror: (() => void) | null = null;
+  constructor() { Recorder.instances.push(this); }
+  start() { this.state = "recording"; }
+  stop() {
+    this.state = "inactive";
+    setTimeout(() => { this.ondataavailable?.({ data: new Blob(["final audio"]) }); this.onstop?.(); }, 0);
+  }
 }
-afterEach(() => vi.unstubAllGlobals());
-it("waits for final recognition text before completing microphone stop", async () => {
-  vi.stubGlobal("SpeechRecognition", FakeRecognition);
-  const text = vi.fn();
-  const input = createSpeechInput("en", text, vi.fn(), vi.fn());
-  input.start();
-  const stopped = input.stopAndWait();
-  const recognition = FakeRecognition.instance;
-  expect(recognition.lang).toBe("en-US");
-  expect(recognition.stop).toHaveBeenCalledTimes(1);
-  recognition.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: "The final spoken words" } }] });
-  recognition.onend?.();
-  await stopped;
-  expect(text).toHaveBeenCalledWith("The final spoken words");
+const trackStop = vi.fn();
+let volume = 0;
+const stream = { getTracks: () => [{ stop: trackStop }] } as unknown as MediaStream;
+class Context {
+  createAnalyser() { return { fftSize: 1024, getFloatTimeDomainData: (samples: Float32Array) => samples.fill(volume) }; }
+  createMediaStreamSource() { return { connect: vi.fn(), disconnect: vi.fn() }; }
+  resume = vi.fn().mockResolvedValue(undefined);
+  close = vi.fn().mockResolvedValue(undefined);
+}
+beforeEach(() => {
+  vi.useFakeTimers(); Recorder.instances = []; volume = 0; trackStop.mockClear();
+  vi.stubGlobal("MediaRecorder", Recorder); vi.stubGlobal("AudioContext", Context);
+  vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: vi.fn().mockResolvedValue(stream) } });
 });
-it("does not silently continue submission when recognition fails during stop", async () => {
-  vi.stubGlobal("SpeechRecognition", FakeRecognition);
-  const input = createSpeechInput("vi", vi.fn(), vi.fn(), vi.fn());
-  input.start();
-  const stopped = input.stopAndWait();
-  const assertion = expect(stopped).rejects.toThrow("not-allowed");
-  FakeRecognition.instance.onerror?.({ error: "not-allowed" });
-  await assertion;
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+function setup(transcribe = vi.fn<(_: Blob, signal: AbortSignal) => Promise<string>>().mockResolvedValue("Final words")) {
+  const text = vi.fn(), error = vi.fn(), recording = vi.fn(), onSpeech = vi.fn(), onTranscribing = vi.fn();
+  const input = createSpeechInput("vi", text, recording, error, { transcribe, onSpeech, onTranscribing });
+  return { input, text, error, recording, transcribe, onSpeech, onTranscribing };
+}
+it("flushes the final recorder event and waits for transcription before completing stop", async () => {
+  let complete!: (text: string) => void;
+  const env = setup(vi.fn(() => new Promise(resolve => { complete = resolve; })));
+  env.input.start(); await vi.advanceTimersByTimeAsync(0);
+  let settled = false;
+  const stopping = env.input.stopAndWait().then(() => { settled = true; });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(env.transcribe).toHaveBeenCalledTimes(1);
+  expect((env.transcribe.mock.calls[0][0] as Blob).size).toBeGreaterThan(0);
+  expect(settled).toBe(false);
+  complete("Last answer"); await stopping;
+  expect(env.text).toHaveBeenCalledExactlyOnceWith("Last answer");
+  expect(trackStop).toHaveBeenCalled(); expect(env.onTranscribing).toHaveBeenLastCalledWith(false);
 });
-it("waits for a microphone that has been requested but has not started yet", async () => {
-  class DeferredRecognition extends FakeRecognition { start() {} }
-  vi.stubGlobal("SpeechRecognition", DeferredRecognition);
-  const text = vi.fn(); const input = createSpeechInput("vi", text, vi.fn(), vi.fn());
-  input.start(); let settled = false;
-  const stopped = input.stopAndWait().then(() => { settled = true; });
-  await Promise.resolve(); expect(settled).toBe(false);
-  FakeRecognition.instance.onstart?.(); expect(FakeRecognition.instance.stop).toHaveBeenCalledTimes(1);
-  FakeRecognition.instance.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: "Final words after delayed microphone start" } }] });
-  FakeRecognition.instance.onend?.(); await stopped;
-  expect(text).toHaveBeenCalledWith("Final words after delayed microphone start");
+it("serializes independent segments and delivers each exactly once", async () => {
+  const completions: Array<(text: string) => void> = [];
+  const env = setup(vi.fn(() => new Promise(resolve => { completions.push(resolve); })));
+  env.input.start(); await vi.advanceTimersByTimeAsync(40000);
+  expect(Recorder.instances.length).toBeGreaterThanOrEqual(2);
+  expect(env.transcribe).toHaveBeenCalledTimes(1);
+  const stopping = env.input.stopAndWait(); await vi.advanceTimersByTimeAsync(0);
+  completions[0]("First"); await vi.advanceTimersByTimeAsync(0);
+  expect(env.transcribe).toHaveBeenCalledTimes(2);
+  completions[1]("Second"); await vi.advanceTimersByTimeAsync(0);
+  if (completions[2]) completions[2]("Third");
+  await stopping;
+  expect(env.text.mock.calls.map(call => call[0]).slice(0, 2)).toEqual(["First", "Second"]);
 });
-it("cannot deliver a queued echo or wait for final text after aborting a recognizer", async () => {
-  vi.stubGlobal("SpeechRecognition", FakeRecognition);
-  const text = vi.fn(); const input = createSpeechInput("vi", text, vi.fn(), vi.fn()); input.start();
-  const queued = FakeRecognition.instance.onresult; input.abort();
-  queued?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: "Delayed loudspeaker echo" } }] });
-  await input.stopAndWait(); expect(text).not.toHaveBeenCalled();
+it("rejects drain after an upload failure instead of permitting partial answer submission", async () => {
+  const env = setup(vi.fn().mockRejectedValue(new Error("PhoWhisper unavailable")));
+  env.input.start(); await vi.advanceTimersByTimeAsync(0);
+  const stopping = env.input.stopAndWait();
+  const assertion = expect(stopping).rejects.toThrow("PhoWhisper unavailable");
+  await vi.advanceTimersByTimeAsync(0); await assertion;
+  expect(env.error).toHaveBeenCalledOnce(); expect(env.text).not.toHaveBeenCalled();
+  await expect(env.input.stopAndWait()).rejects.toThrow("PhoWhisper unavailable");
+});
+it("cancels the upload and ignores a late transcript after abort", async () => {
+  let complete!: (text: string) => void;
+  const env = setup(vi.fn(() => new Promise(resolve => { complete = resolve; })));
+  env.input.start(); await vi.advanceTimersByTimeAsync(20001);
+  const signal = env.transcribe.mock.calls[0][1] as AbortSignal;
+  env.input.abort(); expect(signal.aborted).toBe(true);
+  complete("Delayed speaker echo"); await vi.advanceTimersByTimeAsync(0);
+  expect(env.text).not.toHaveBeenCalled();
+});
+it("waits for pending microphone permission and flushes after it starts", async () => {
+  let grant!: (stream: MediaStream) => void;
+  vi.spyOn(navigator.mediaDevices, "getUserMedia").mockReturnValue(new Promise(resolve => { grant = resolve; }));
+  const env = setup(); env.input.start(); const stopping = env.input.stopAndWait();
+  grant(stream); await vi.advanceTimersByTimeAsync(0); await stopping;
+  expect(env.text).toHaveBeenCalledWith("Final words");
+});
+it("releases a microphone acquired after cancellation without uploading audio", async () => {
+  let grant!: (stream: MediaStream) => void;
+  vi.spyOn(navigator.mediaDevices, "getUserMedia").mockReturnValue(new Promise(resolve => { grant = resolve; }));
+  const env = setup(); env.input.start(); env.input.abort(); grant(stream);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(trackStop).toHaveBeenCalled(); expect(env.transcribe).not.toHaveBeenCalled();
+});
+it("reports permission denial and rejects subsequent submission", async () => {
+  vi.spyOn(navigator.mediaDevices, "getUserMedia").mockRejectedValue(new Error("Microphone denied"));
+  const env = setup(); env.input.start(); await vi.advanceTimersByTimeAsync(0);
+  expect(env.error).toHaveBeenCalledWith("Microphone denied");
+  await expect(env.input.stopAndWait()).rejects.toThrow("Microphone denied");
+});
+it("detects speech and silence before any transcript is available", async () => {
+  const env = setup(); volume = 0.1; env.input.start(); await vi.advanceTimersByTimeAsync(0);
+  expect(env.onSpeech).toHaveBeenLastCalledWith(true);
+  volume = 0; await vi.advanceTimersByTimeAsync(300);
+  expect(env.onSpeech).toHaveBeenLastCalledWith(false);
+  expect(env.text).not.toHaveBeenCalled(); env.input.abort();
 });

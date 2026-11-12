@@ -1,67 +1,136 @@
-interface RecognitionResult { isFinal: boolean; 0: { transcript: string } }
-interface RecognitionEvent { resultIndex: number; results: ArrayLike<RecognitionResult> }
-interface Recognition {
-  lang: string; continuous: boolean; interimResults: boolean;
-  onresult: ((event: RecognitionEvent) => void) | null;
-  onstart: (() => void) | null; onend: (() => void) | null;
-  onerror: ((event: { error: string }) => void) | null;
-  onspeechstart: (() => void) | null; onspeechend: (() => void) | null;
-  start(): void; stop(): void; abort(): void;
+interface SpeechInputOptions {
+  transcribe: (audio: Blob, signal: AbortSignal) => Promise<string>;
+  onInterim?: (text: string) => void;
+  onActivity?: () => void;
+  onSpeech?: (speaking: boolean) => void;
+  onLevel?: (level: number, speaking: boolean) => void;
+  onTranscribing?: (value: boolean) => void;
+  onEnd?: () => void;
+  recoverNoSpeech?: boolean;
 }
-type SpeechWindow = Window & { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
-interface SpeechInputOptions { onInterim?: (text: string) => void; onActivity?: () => void; onSpeech?: (speaking: boolean) => void; onEnd?: () => void; recoverNoSpeech?: boolean }
 
-export function createSpeechInput(language: "vi" | "en", onText: (text: string) => void,
-                                  onRecording: (recording: boolean) => void, onError: (message: string) => void,
-                                  options: SpeechInputOptions = {}) {
-  const browser = window as SpeechWindow;
-  const Constructor = browser.SpeechRecognition || browser.webkitSpeechRecognition;
-  if (!Constructor) throw new Error("Trình duyệt chưa hỗ trợ nhập giọng nói. Bạn có thể nhập câu trả lời bằng bàn phím.");
-  const recognition = new Constructor();
-  recognition.lang = language === "en" ? "en-US" : "vi-VN";
-  recognition.continuous = true;
-  recognition.interimResults = !!options.onInterim;
-  let listening = false, stopping = false, starting = false, closed = false;
-  const delivered = new Set<number>();
-  let finish: (() => void) | null = null;
-  let fail: ((error: Error) => void) | null = null;
-  let wait: Promise<void> | null = null;
-  recognition.onspeechstart = () => { if (!closed) options.onSpeech?.(true); };
-  recognition.onspeechend = () => { if (!closed) options.onSpeech?.(false); };
-  recognition.onstart = () => { if (closed) return; starting = false; listening = true; onRecording(true); if (stopping) recognition.stop(); };
-  recognition.onend = () => { starting = false; listening = false; stopping = false; onRecording(false); finish?.(); if (!closed) options.onEnd?.(); };
-  recognition.onerror = event => {
-    starting = false; listening = false; stopping = false; onRecording(false);
-    if (closed) return;
-    if (event.error === "no-speech" && options.recoverNoSpeech) { finish?.(); return; }
-    const message = `Không thể nhận dạng giọng nói (${event.error}). Vui lòng nhập văn bản hoặc thử lại.`;
-    fail?.(new Error(message)); onError(message);
+/** Independent audio segments; stopAndWait flushes final recorder data and uploads. */
+export function createSpeechInput(_language: "vi" | "en", onText: (text: string) => void,
+  onRecording: (recording: boolean) => void, onError: (message: string) => void, options: SpeechInputOptions) {
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder || !window.AudioContext)
+    throw new Error("Trình duyệt chưa hỗ trợ thu âm. Bạn có thể nhập câu trả lời bằng bàn phím.");
+  let stream: MediaStream | null = null;
+  let context: AudioContext | null = null;
+  let source: MediaStreamAudioSourceNode | null = null;
+  let recorder: MediaRecorder | null = null;
+  let segmentTimer: ReturnType<typeof setTimeout> | null = null;
+  let sampleTimer: ReturnType<typeof setTimeout> | null = null;
+  let startup: Promise<void> | null = null;
+  let drain: Promise<void> | null = null;
+  let segmentDone: Promise<void> = Promise.resolve();
+  let queue: Promise<void> = Promise.resolve();
+  let closed = false, stopping = false, started = false, speaking = false;
+  let lastSound = -Infinity, pending = 0;
+  let failure: Error | null = null;
+  const controller = new AbortController();
+  const release = () => {
+    if (segmentTimer) clearTimeout(segmentTimer);
+    if (sampleTimer) clearTimeout(sampleTimer);
+    source?.disconnect(); source = null;
+    stream?.getTracks().forEach(track => track.stop()); stream = null;
+    if (context) void context.close().catch(() => {});
+    context = null;
+    options.onSpeech?.(false); options.onLevel?.(0, false); onRecording(false);
   };
-  recognition.onresult = event => {
+  const fail = (error: unknown) => {
     if (closed) return;
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      if (event.results[i][0].transcript.trim()) options.onActivity?.();
-      if (event.results[i].isFinal && !delivered.has(i)) { delivered.add(i); onText(event.results[i][0].transcript); }
-    }
-    options.onInterim?.(Array.from(event.results).filter(result => !result.isFinal).map(result => result[0].transcript).join(" ").trim());
+    failure = error instanceof Error ? error : new Error("Không thể chuyển giọng nói thành văn bản.");
+    closed = true; controller.abort();
+    if (recorder?.state === "recording") recorder.stop();
+    release(); options.onTranscribing?.(false); onError(failure.message);
   };
-  const stop = () => { if ((listening || starting) && !stopping) { stopping = true; if (listening) recognition.stop(); } };
+  const upload = (audio: Blob) => {
+    if (!audio.size || closed) return;
+    if (++pending > 3) { fail(new Error("Nhận dạng chưa theo kịp. Hãy tạm dừng và kiểm tra văn bản đã nhận.")); return; }
+    options.onTranscribing?.(true);
+    queue = queue.then(async () => {
+      if (closed) return;
+      const text = await options.transcribe(audio, controller.signal);
+      if (!closed && text.trim()) { onText(text.trim()); options.onActivity?.(); }
+    }).catch(fail).finally(() => {
+      pending--; if (!pending && !closed) options.onTranscribing?.(false);
+    });
+  };
+  const beginSegment = () => {
+    if (closed || stopping || !stream) return;
+    const mimeType = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"]
+      .find(type => MediaRecorder.isTypeSupported(type));
+    const current = new MediaRecorder(stream, mimeType ? { mimeType, audioBitsPerSecond: 64000 } : undefined);
+    recorder = current;
+    const chunks: Blob[] = [];
+    segmentDone = new Promise<void>(resolve => {
+      current.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+      current.onerror = () => { fail(new Error("Thu âm bị gián đoạn. Hãy kiểm tra micro và thử lại.")); resolve(); };
+      current.onstop = () => {
+        upload(new Blob(chunks, { type: current.mimeType }));
+        resolve();
+        if (!closed && !stopping) {
+          try { beginSegment(); } catch (error) { fail(error); }
+        }
+      };
+    });
+    current.start();
+    segmentTimer = setTimeout(() => { if (current.state === "recording") current.stop(); }, 20000);
+  };
+  const start = () => {
+    if (started || closed) return;
+    started = true;
+    startup = (async () => {
+      const captured = await navigator.mediaDevices.getUserMedia({ audio: {
+        echoCancellation: true, noiseSuppression: true, autoGainControl: true,
+      } });
+      if (closed) { captured.getTracks().forEach(track => track.stop()); return; }
+      stream = captured;
+      context = new AudioContext();
+      const analyser = context.createAnalyser(); analyser.fftSize = 1024;
+      source = context.createMediaStreamSource(stream); source.connect(analyser);
+      await context.resume();
+      if (closed) return;
+      beginSegment();
+      onRecording(true);
+      const samples = new Float32Array(analyser.fftSize);
+      const sample = () => {
+        if (closed || stopping) return;
+        analyser.getFloatTimeDomainData(samples);
+        const rms = Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length);
+        if (rms > 0.018) lastSound = performance.now();
+        const active = performance.now() - lastSound < 180;
+        if (active !== speaking) { speaking = active; options.onSpeech?.(active); }
+        options.onLevel?.(Math.min(1, rms * 7), active);
+        sampleTimer = setTimeout(sample, 60);
+      };
+      sample();
+    })().catch(fail);
+  };
+  const stopAndWait = (): Promise<void> => {
+    if (drain) return drain;
+    drain = (async () => {
+      await startup;
+      if (failure) throw failure;
+      if (closed || !started) return;
+      stopping = true;
+      if (segmentTimer) clearTimeout(segmentTimer);
+      if (sampleTimer) clearTimeout(sampleTimer);
+      if (recorder?.state === "recording") recorder.stop();
+      await segmentDone;
+      release();
+      await queue;
+      if (failure) throw failure;
+      if (!closed) { closed = true; options.onInterim?.(""); options.onEnd?.(); }
+    })();
+    return drain;
+  };
   return {
-    start: () => { starting = true; try { recognition.start(); } catch (error) { starting = false; throw error; } }, stop,
-    abort: () => { closed = true; starting = false; listening = false; stopping = false; fail?.(new Error("Đã dừng nhận giọng nói.")); recognition.onresult = null; recognition.onstart = null; recognition.onerror = null; recognition.onend = null; recognition.onspeechstart = null; recognition.onspeechend = null; recognition.abort(); },
-    stopAndWait: (): Promise<void> => {
-      if (!listening && !starting) return Promise.resolve();
-      if (wait) return wait;
-      wait = new Promise<void>((resolve, reject) => {
-        const timer = window.setTimeout(() => {
-          listening = false; stopping = false; recognition.abort(); onRecording(false);
-          reject(new Error("Chưa nhận được bản ghi giọng nói cuối. Vui lòng kiểm tra phần văn bản trước khi gửi."));
-        }, 3000);
-        finish = () => { clearTimeout(timer); resolve(); };
-        fail = error => { clearTimeout(timer); reject(error); };
-        stop();
-      }).finally(() => { wait = null; finish = null; fail = null; });
-      return wait;
+    start, stop: () => { void stopAndWait().catch(() => {}); }, stopAndWait,
+    abort: () => {
+      closed = true; controller.abort();
+      if (recorder?.state === "recording") recorder.stop();
+      release(); options.onTranscribing?.(false);
     },
   };
 }

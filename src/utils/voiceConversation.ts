@@ -1,7 +1,6 @@
 import { createSpeechInput } from "./speechInput";
 import { StreamingSpeech, type SpeechOutput, type SpeechOutputCallbacks } from "./streamingSpeech";
 import { stripSpeechEcho } from "./speechEcho";
-import { monitorMicrophone } from "./microphoneMonitor";
 
 export interface VoiceTurnController {
   stop: () => Promise<void>;
@@ -10,6 +9,8 @@ export interface VoiceTurnController {
   settled?: (committed: boolean) => void;
 }
 export interface VoiceConversationOptions {
+  transcribe: (audio: Blob, signal: AbortSignal) => Promise<string>;
+  onTranscribing?: (value: boolean) => void;
   language: "vi" | "en";
   audioOutput?: "speakers" | "headphones";
   getDraft: () => string;
@@ -51,7 +52,6 @@ export class VoiceConversation implements VoiceTurnController {
   private echoUntil = 0;
   private playbackProtected = false;
   private resumeCapture: ReturnType<typeof setTimeout> | null = null;
-  private meter: ReturnType<typeof monitorMicrophone> | null = null;
 
   constructor(options: VoiceConversationOptions) {
     this.options = options;
@@ -65,7 +65,7 @@ export class VoiceConversation implements VoiceTurnController {
   }
   start(question: string) {
     if (this.disposed) return;
-    // Verify recognition before speaking, so unsupported browsers get a useful failure immediately.
+    // Verify capture support before speaking.
     this.makeInput().abort();
     this.active = true; this.muted = false; this.options.onActive(true);
     this.listen();
@@ -85,16 +85,20 @@ export class VoiceConversation implements VoiceTurnController {
       if (accepted) { this.options.setDraft(`${this.options.getDraft()} ${accepted}`.trim()); this.activity(accepted); }
     }, value => {
       this.options.onListening(value);
-      if (value && this.active && !this.muted && !this.playbackProtected && this.options.onInputLevel) {
-        this.meter ??= monitorMicrophone((level, speaking) => {
-          this.options.onInputLevel?.(level); this.options.onInputActivity?.(speaking);
-          // A slow recognizer must not end a turn while the candidate is still making sound.
-          if (speaking && this.timer && !this.draining) this.scheduleSubmission(1000);
-        });
-      } else if (!value) this.stopMeter();
+      if (!value) this.stopMeter();
     }, message => this.fail(message), {
       onInterim: text => { const accepted = this.candidateText(text); this.options.onInterim(accepted); if (accepted) this.activity(accepted); },
-      onSpeech: speaking => { if (this.active && !this.muted && !this.playbackProtected) this.options.onUserSpeaking?.(speaking); },
+      transcribe: this.options.transcribe, onTranscribing: this.options.onTranscribing,
+      onLevel: (level, speaking) => {
+        this.options.onInputLevel?.(level); this.options.onInputActivity?.(speaking);
+        if (speaking && this.timer && !this.draining) this.scheduleSubmission(1000);
+      },
+      onSpeech: speaking => {
+        if (!this.active || this.muted || this.playbackProtected || this.draining) return;
+        this.options.onUserSpeaking?.(speaking);
+        if (speaking) { if (!this.ignoreOutput) this.interrupt(); }
+        else this.scheduleSubmission(1000);
+      },
       onEnd: () => {
         this.inputPresent = false;
         this.options.onUserSpeaking?.(false);
@@ -112,7 +116,6 @@ export class VoiceConversation implements VoiceTurnController {
     catch (error) { this.fail(error instanceof Error ? error.message : "Không mở được micro."); }
   }
   private stopMeter() {
-    this.meter?.stop(); this.meter = null;
     this.options.onInputLevel?.(0); this.options.onInputActivity?.(false);
   }
   async submit() {
@@ -208,6 +211,7 @@ export class VoiceConversation implements VoiceTurnController {
   }
   private fail(message: string) {
     this.submissionEpoch++; this.active = false; this.processing = false; this.inputPresent = false; this.clearTimers(); this.output.cancel(); this.input?.abort();
+    this.input = null;
     this.stopMeter(); this.options.onUserSpeaking?.(false);
     this.options.onListening(false); this.options.onActive(false); this.options.onError(message);
   }

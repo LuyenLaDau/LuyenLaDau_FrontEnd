@@ -1,5 +1,6 @@
 import { apiClient } from "../api";
 import { AUTH_STORAGE_KEYS } from "../constants";
+import { getApiErrorMessage } from "../utils/apiError";
 import type { InterviewAttemptPage, InterviewAttemptGroupPage, InterviewMemoryStatus } from "../types/interview.types";
 import type { ApiResponse, StartInterviewSessionPayload, SubmitTurnPayload, InterviewSessionDetailResponse,
   SessionMessageResponse, InterviewFeedbackResponse, PersonaResponse } from "../types";
@@ -60,6 +61,17 @@ async function authenticatedStream(path: string, payload: unknown, signal: Abort
 }
 
 export const interviewService = {
+  async transcribeAudio(id: string, audio: Blob, signal?: AbortSignal): Promise<string> {
+    const form = new FormData();
+    form.append("file", audio, "recording.audio");
+    try {
+      const response = await apiClient.post<ApiResponse<{ text: string }>>(`/interviews/${id}/transcriptions`, form,
+        { headers: { "Content-Type": "multipart/form-data" }, timeout: 300000, signal });
+      return response.data.result.text;
+    } catch (error) {
+      throw new Error(getApiErrorMessage(error, "Chưa thể chuyển giọng nói thành chữ. Hãy thử lại hoặc nhập bằng bàn phím."), { cause: error });
+    }
+  },
   async getAttemptGroups(page: number, size: number, signal?: AbortSignal): Promise<InterviewAttemptGroupPage> {
     return (await apiClient.get<ApiResponse<InterviewAttemptGroupPage>>("/interviews/attempt-groups", { params: { page, size }, signal })).data.result;
   },

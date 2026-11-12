@@ -9,7 +9,7 @@ export default function MockInterviewSessionPage() {
     isSubmitting, isStreaming, isFinishing, isInterviewCompleted, isStrictMode, currentSessionId, sessionId,
     targetRole, personaName, durationMinutes, remainingSeconds, isTimeUp, isCriticalTime, isWarningTime,
     progressPercent, isRecording, hasAskedLastQuestion, redirectCountdown, showExitModal, setShowExitModal,
-    isMicActive, handleToggleMic, isTtsMuted, isTtsSpeaking, activeTtsAbortRef, audioQueueRef, rollEndRef,
+    isMicActive, isTranscribing, handleToggleMic, isTtsMuted, isTtsSpeaking, activeTtsAbortRef, audioQueueRef, rollEndRef,
     onIntegrityUpdate, setMonitoringAvailable, toggleTtsMute, handleReplayMessage,
     handleSubmitResponse, handleStopGenerating, handleFinishInterview, handleExitToNewSession, formatTimer,
     secondsElapsed, hybridMemoryInfo } = room;
@@ -464,7 +464,7 @@ export default function MockInterviewSessionPage() {
                     >
                       <FiMic size={14} />
                       <span className="live-session__mic-text">
-                        {isMicActive ? "REC ON" : "VOICE"}
+                        {isTranscribing ? "Đang chuyển thành chữ…" : isMicActive ? "REC ON" : "VOICE"}
                       </span>
                     </button>
                     <span className="live-session__hint-tag">Markdown supported</span>
