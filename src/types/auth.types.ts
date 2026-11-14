@@ -24,7 +24,7 @@ export interface RegistrationResponse {
  */
 export interface AuthResponse {
   accessToken: string;
-  refreshToken: string;
+  refreshToken?: string;
   userId: number;
   username: string;
   email: string;

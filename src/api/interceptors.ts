@@ -1,31 +1,18 @@
 import axios, { AxiosHeaders, type InternalAxiosRequestConfig } from "axios";
 import apiClient from "./apiClient";
 import { AUTH_STORAGE_KEYS } from "../constants";
-import { getRefreshTokenCookie, setRefreshTokenCookie, removeRefreshTokenCookie } from "../utils/cookie";
+import { clearAccessToken, getAccessToken } from "../utils/tokenStore";
+import { refreshAccessToken } from "./refreshAccessToken";
 
 type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 let refreshInFlight: Promise<string> | null = null;
 
 async function rotateToken(previousAccess: string | null): Promise<string> {
-  const rotate = async () => {
-    // Another tab may have rotated the cookie while this tab waited for the lock.
-    const latest = localStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN);
-    if (latest && latest !== previousAccess) return latest;
-    const refreshToken = getRefreshTokenCookie();
-    if (!refreshToken) throw new Error("Session expired");
-    const { data } = await axios.post(`${apiClient.defaults.baseURL}/auth/refresh`, { refreshToken }, { timeout: 30000 });
-    if (getRefreshTokenCookie() !== refreshToken) throw new Error("Authentication changed while refreshing");
-    const { accessToken, refreshToken: nextRefresh } = data.result as { accessToken: string; refreshToken: string };
-    if (!accessToken || !nextRefresh) throw new Error("Invalid token response");
-    localStorage.setItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN, accessToken);
-    setRefreshTokenCookie(nextRefresh);
-    return accessToken;
-  };
-  return navigator.locks ? navigator.locks.request("lld-token-refresh", rotate) : rotate();
+  return (await refreshAccessToken(previousAccess)).accessToken;
 }
 
 apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN);
+  const token = getAccessToken();
   if (token) config.headers.set("Authorization", `Bearer ${token}`);
   return config;
 });
@@ -48,11 +35,9 @@ apiClient.interceptors.response.use(response => response, async (error: unknown)
     original.headers.set("Authorization", `Bearer ${token}`);
     return apiClient(original);
   } catch (refreshError) {
-    // A temporary network/server error must not destroy a still-valid refresh cookie.
-    if (!getRefreshTokenCookie() || (axios.isAxiosError(refreshError) && refreshError.response?.status === 401)) {
-      localStorage.removeItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN);
+    if (axios.isAxiosError(refreshError) && refreshError.response?.status === 401) {
+      clearAccessToken();
       localStorage.removeItem(AUTH_STORAGE_KEYS.USER);
-      removeRefreshTokenCookie();
       window.location.assign("/login");
     }
     return Promise.reject(refreshError);

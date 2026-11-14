@@ -1,5 +1,5 @@
 import { apiClient } from "../api";
-import { AUTH_STORAGE_KEYS } from "../constants";
+import { getAccessToken } from "../utils/tokenStore";
 import { getApiErrorMessage } from "../utils/apiError";
 import type { InterviewAttemptPage, InterviewAttemptGroupPage, InterviewMemoryStatus } from "../types/interview.types";
 import type { ApiResponse, StartInterviewSessionPayload, SubmitTurnPayload, InterviewSessionDetailResponse,
@@ -49,7 +49,7 @@ export async function readEventStream(response: Response, onEvent: (event: Strea
 async function authenticatedStream(path: string, payload: unknown, signal: AbortSignal): Promise<Response> {
   const request = () => fetch(`${apiClient.defaults.baseURL}${path}`, {
     method: "POST", headers: { "Content-Type": "application/json",
-      Authorization: `Bearer ${localStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN) || ""}` },
+      Authorization: `Bearer ${getAccessToken() || ""}` },
     body: JSON.stringify(payload), signal,
   });
   let response = await request();
@@ -123,7 +123,10 @@ export const interviewService = {
   async getPersonaVoicePreviewUrl(persona: string): Promise<string> {
     const token = await this.getAiAccess();
     const base = import.meta.env.VITE_AI_URL || "http://localhost:8000";
-    return `${base}/mock-interview/voice-preview?persona=${encodeURIComponent(persona.toLowerCase())}&token=${encodeURIComponent(token)}`;
+    const response = await fetch(`${base}/mock-interview/voice-preview?persona=${encodeURIComponent(persona.toLowerCase())}`,
+      { headers: { Authorization: `Bearer ${token}` } });
+    if (!response.ok) throw new Error("Could not load voice preview");
+    return URL.createObjectURL(await response.blob());
   },
   async streamTts(text: string, persona: string, onAudio: (chunk: { audio_base64: string; text: string; sentence_id: number; duration: number }) => void,
                   signal?: AbortSignal, onError?: (error: unknown) => void): Promise<() => void> {

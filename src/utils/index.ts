@@ -49,4 +49,3 @@ export function getPersonaAvatar(avatarUrl?: string | null, code?: string): stri
 }
 
 export { toUserProfile } from "./authMapper";
-export { setRefreshTokenCookie, getRefreshTokenCookie, removeRefreshTokenCookie } from "./cookie";

@@ -137,6 +137,8 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvail
           );
         }, 100);
       } catch (err: unknown) {
+        streamRef.current?.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
         if (!isMounted) return;
         console.error("Camera access error in ProctorCameraBox:", err);
         onAvailabilityChange?.(false);

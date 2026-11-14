@@ -1,20 +1,23 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { AxiosError, AxiosHeaders } from "axios";
+import axios, { AxiosError, AxiosHeaders } from "axios";
 import apiClient from "../src/api/apiClient";
 import "../src/api/interceptors";
 import { AuthProvider } from "../src/hooks/AuthProvider";
 import GoogleAuthButton from "../src/components/auth/GoogleAuthButton";
-import { removeRefreshTokenCookie } from "../src/utils/cookie";
+import { clearAccessToken, getAccessToken } from "../src/utils/tokenStore";
 vi.mock("@react-oauth/google", () => ({
   useGoogleOAuth: () => ({ clientId: "fixture", scriptLoadedSuccessfully: true }),
   GoogleLogin: ({ onSuccess }: { onSuccess: (response: { credential: string }) => void }) => <button onClick={() => onSuccess({ credential: "google-credential-fixture" })}>Choose Google</button>,
 }));
 const original = apiClient.defaults.adapter;
-afterEach(() => { apiClient.defaults.adapter = original; localStorage.clear(); removeRefreshTokenCookie(); });
+afterEach(() => { vi.restoreAllMocks(); apiClient.defaults.adapter = original; localStorage.clear(); clearAccessToken(); });
 it("carries the password proof through the real auth provider and HTTP service without persisting the Google credential", async () => {
-  localStorage.clear(); removeRefreshTokenCookie(); const requests: { idToken: string; currentPassword?: string }[] = [];
+  localStorage.clear(); clearAccessToken();
+  vi.spyOn(axios, "post").mockRejectedValue(new AxiosError("No session", "ERR_BAD_REQUEST", undefined, undefined,
+    { status: 401, statusText: "Unauthorized", data: {}, config: { headers: new AxiosHeaders() }, headers: new AxiosHeaders() }));
+  const requests: { idToken: string; currentPassword?: string }[] = [];
   apiClient.defaults.adapter = async config => {
     if (config.url !== "/auth/google") throw new Error("Unexpected request");
     const data = JSON.parse(config.data); requests.push(data);
@@ -39,7 +42,8 @@ it("carries the password proof through the real auth provider and HTTP service w
   fireEvent.change(screen.getByLabelText("Mật khẩu hiện tại"), { target: { value: "Password123!" } });
   fireEvent.click(screen.getByRole("button", { name: "Xác nhận liên kết" })); await screen.findByText("Linked account");
   expect(requests).toHaveLength(3); expect(requests[2]).toEqual({ idToken: "google-credential-fixture", currentPassword: "Password123!" });
-  expect(localStorage.getItem("accessToken")).toBe("fixture-access");
+  expect(getAccessToken()).toBe("fixture-access");
+  expect(localStorage.getItem("accessToken")).toBeNull();
   expect(localStorage.getItem("lld_auth_user")).not.toContain("google-credential-fixture");
   expect(localStorage.getItem("lld_auth_user")).not.toContain("Password123!");
 });

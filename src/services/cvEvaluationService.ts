@@ -88,16 +88,6 @@ export interface CvStructuredData {
   certifications?: CvCertificationItemData[];
 }
 
-export interface CvPresignUploadResponse {
-  cloudName: string;
-  apiKey: string;
-  timestamp: number;
-  signature: string;
-  folder: string;
-  uploadUrl: string;
-  configured: boolean;
-}
-
 export interface CvEvaluationDetailResponse {
   id: string;
   fileName: string;
@@ -118,16 +108,6 @@ export interface CvEvaluationDetailResponse {
 }
 
 export const cvEvaluationService = {
-  /**
-   * Get direct upload parameters from backend.
-   */
-  async getPresignUpload(): Promise<CvPresignUploadResponse> {
-    const res = await apiClient.get<ApiResponse<CvPresignUploadResponse>>(
-      "/evaluations/cv/presign-upload"
-    );
-    return res.data.result;
-  },
-
   /**
    * Upload and evaluate CV against target role and optional JD text.
    */

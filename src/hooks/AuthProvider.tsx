@@ -6,6 +6,7 @@ import { toUserProfile } from "../utils";
 import type { AuthResponse, UserProfile } from "../types";
 import { AuthContext } from "./authContext";
 import { getApiErrorMessage } from "../utils/apiError";
+import { clearCvDrafts } from "../utils/cvDraftStore";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -13,41 +14,65 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const generation = useRef(0);
   const syncUser = useCallback((profile: UserProfile) => {
     const stored = localStorage.getItem(AUTH_STORAGE_KEYS.USER);
-    if (!stored || !localStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN)) return;
+    if (!stored || !authService.isAuthenticated()) return;
     try { if ((JSON.parse(stored) as UserProfile).userId !== profile.userId) return; } catch { return; }
     setUser(profile); localStorage.setItem(AUTH_STORAGE_KEYS.USER, JSON.stringify(profile));
   }, []);
   const commitSession = useCallback((response: AuthResponse) => {
+    const previous = localStorage.getItem(AUTH_STORAGE_KEYS.USER);
+    if (previous) {
+      try {
+        if ((JSON.parse(previous) as UserProfile).userId !== response.userId) void clearCvDrafts().catch(() => undefined);
+      } catch { void clearCvDrafts().catch(() => undefined); }
+    }
     generation.current++; authService.storeSession(response);
     const profile = toUserProfile(response); setUser(profile); localStorage.setItem(AUTH_STORAGE_KEYS.USER, JSON.stringify(profile));
   }, []);
   const applySession = useCallback((response: AuthResponse) => {
     const stored = localStorage.getItem(AUTH_STORAGE_KEYS.USER);
-    if (!stored || !localStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN)) return;
+    if (!stored || !authService.isAuthenticated()) return;
     try { if ((JSON.parse(stored) as UserProfile).userId !== response.userId) return; } catch { return; }
     commitSession(response);
   }, [commitSession]);
-  const clearSession = useCallback(() => { generation.current++; authService.clearSession(); setUser(null); }, []);
+  const clearSession = useCallback(() => {
+    generation.current++; authService.clearSession(); setUser(null);
+    void clearCvDrafts().catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     const changed = (event: StorageEvent) => {
       if (event.key !== AUTH_STORAGE_KEYS.USER) return;
-      generation.current++;
-      try { setUser(event.newValue ? JSON.parse(event.newValue) as UserProfile : null); } catch { setUser(null); }
+      if (event.newValue === null) {
+        clearSession();
+        return;
+      }
+      // Each tab has its own in-memory access token. Restore from the shared
+      // HttpOnly refresh cookie when another tab changes the session.
+      try {
+        const before = event.oldValue ? JSON.parse(event.oldValue) as UserProfile : null;
+        const after = event.newValue ? JSON.parse(event.newValue) as UserProfile : null;
+        if (before?.userId === after?.userId && authService.isAuthenticated()) return;
+      } catch { /* Reload if either stored profile is malformed. */ }
+      window.location.reload();
     };
     window.addEventListener("storage", changed); return () => window.removeEventListener("storage", changed);
-  }, []);
+  }, [clearSession]);
   useEffect(() => {
     let active = true; const attempt = generation.current;
     const current = () => active && attempt === generation.current;
     void (async () => {
-      const stored = localStorage.getItem(AUTH_STORAGE_KEYS.USER);
-      if (!stored || !localStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN)) return;
-      try { const response = await authService.getCurrentUser(); if (current()) syncUser(toUserProfile(response)); }
+      try {
+        const response = await authService.refreshToken();
+        if (current()) {
+          const profile = toUserProfile(response);
+          setUser(profile);
+          localStorage.setItem(AUTH_STORAGE_KEYS.USER, JSON.stringify(profile));
+        }
+      }
       catch (error) {
         if (!current()) return;
         if (axios.isAxiosError(error) && error.response?.status === 401) clearSession();
-        else { try { setUser(JSON.parse(stored) as UserProfile); } catch { clearSession(); } }
+        else setUser(null);
       }
     })().finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
@@ -75,8 +100,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   const googleLogin = useCallback((idToken: string, currentPassword?: string) => authenticate(() => authService.googleLogin(idToken, currentPassword), "Đăng nhập Google thất bại."), [authenticate]);
   const logout = useCallback(async () => {
-    const request = authService.logout(); clearSession();
-    try { await request; } catch { /* Browser credentials have already been removed. */ }
+    try { await authService.logout(); } catch { /* Clear local access even if the server is unavailable. */ }
+    finally { clearSession(); }
   }, [clearSession]);
 
   return <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, register, googleLogin, logout, clearSession, applySession, syncUser }}>{children}</AuthContext.Provider>;

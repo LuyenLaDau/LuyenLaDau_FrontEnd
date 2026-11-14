@@ -3,11 +3,11 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { AuthProvider } from "../src/hooks/AuthProvider";
 import { useAuth } from "../src/hooks/useAuth";
 import type { AuthResponse } from "../src/types";
-const { service } = vi.hoisted(() => ({ service: { getCurrentUser: vi.fn(), login: vi.fn(), register: vi.fn(), googleLogin: vi.fn(), logout: vi.fn(), storeSession: vi.fn(), clearSession: vi.fn() } }));
+const { service } = vi.hoisted(() => ({ service: { getCurrentUser: vi.fn(), refreshToken: vi.fn(), isAuthenticated: vi.fn(), login: vi.fn(), register: vi.fn(), googleLogin: vi.fn(), logout: vi.fn(), storeSession: vi.fn(), clearSession: vi.fn() } }));
 vi.mock("../src/services", () => ({ authService: service }));
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>(done => { resolve = done; }); return { promise, resolve }; }
 const profile: AuthResponse = { userId: 42, username: "owner", email: "owner@example.test", avatarUrl: null, createdAt: "", role: "USER", accessToken: "new-access", refreshToken: "new-refresh" };
-beforeEach(() => { vi.resetAllMocks(); localStorage.clear(); service.clearSession.mockImplementation(() => localStorage.clear()); });
+beforeEach(() => { vi.resetAllMocks(); localStorage.clear(); service.refreshToken.mockRejectedValue(new Error("No session")); service.isAuthenticated.mockReturnValue(false); service.clearSession.mockImplementation(() => localStorage.clear()); });
 it("does not restore an account after the user has cleared the session", async () => {
   localStorage.setItem("lld_auth_user", JSON.stringify(profile)); localStorage.setItem("accessToken", "old-access");
   const pending = deferred<AuthResponse>(); service.getCurrentUser.mockReturnValue(pending.promise);

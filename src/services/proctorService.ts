@@ -104,7 +104,7 @@ export const proctorService = {
       try {
         const ticket = await interviewService.getAiAccess(callbacks.mode === "calibration" ? undefined : callbacks.sessionId);
         if (isClosed) return;
-        socket = new WebSocket(`${wsUrl}${queryString ? "&" : "?"}token=${encodeURIComponent(ticket)}`);
+        socket = new WebSocket(wsUrl, ["ai-ticket", ticket]);
         socket.binaryType = "blob";
         socket.onmessage = event => {
           if (isClosed) return;

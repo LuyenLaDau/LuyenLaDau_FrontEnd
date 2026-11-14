@@ -63,3 +63,7 @@ export function loadCvDraft(id: string): Promise<CvDraft | null> {
 export function deleteCvDraft(id: string): Promise<void> {
   return transaction((store, result) => { store.delete(id); result(undefined); });
 }
+
+export function clearCvDrafts(): Promise<void> {
+  return transaction((store, result) => { store.clear(); result(undefined); });
+}

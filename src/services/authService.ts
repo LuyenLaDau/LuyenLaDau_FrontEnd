@@ -1,10 +1,7 @@
 import { apiClient } from "../api";
 import { AUTH_STORAGE_KEYS } from "../constants";
-import {
-  setRefreshTokenCookie,
-  getRefreshTokenCookie,
-  removeRefreshTokenCookie,
-} from "../utils";
+import { clearAccessToken, getAccessToken, setAccessToken } from "../utils/tokenStore";
+import { refreshAccessToken } from "../api/refreshAccessToken";
 import type { ApiResponse, AuthResponse, LoginCredentials, RegisterCredentials, RegistrationResponse } from "../types";
 
 /**
@@ -12,21 +9,19 @@ import type { ApiResponse, AuthResponse, LoginCredentials, RegisterCredentials, 
  * Calls real backend endpoints: /auth/login, /auth/register, /auth/logout, /auth/me, /auth/refresh
  *
  * Token storage strategy:
- *  - Access token  → localStorage (short-lived, 15 min)
- *  - Refresh token → Cookie with SameSite=Strict + 7-day TTL (more secure than localStorage)
+ *  - Access token  → memory (short-lived)
+ *  - Refresh token → server-managed HttpOnly cookie
  *
  * Backend wraps all responses in ApiResponse<T> = { code, message, result: T }
  */
 const authService = {
   storeSession(response: AuthResponse) {
-    if (!response.accessToken || !response.refreshToken) throw new Error("Không nhận được phiên đăng nhập hợp lệ.");
-    localStorage.setItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN, response.accessToken);
-    setRefreshTokenCookie(response.refreshToken);
+    if (!response.accessToken) throw new Error("Không nhận được phiên đăng nhập hợp lệ.");
+    setAccessToken(response.accessToken);
   },
   clearSession() {
-    localStorage.removeItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN);
+    clearAccessToken();
     localStorage.removeItem(AUTH_STORAGE_KEYS.USER);
-    removeRefreshTokenCookie();
   },
   /** POST /auth/login */
   async login(credentials: LoginCredentials): Promise<AuthResponse> {
@@ -44,18 +39,13 @@ const authService = {
     return authData;
   },
 
-  /** POST /auth/logout — backend requires refreshToken in body */
+  /** POST /auth/logout — backend reads the HttpOnly cookie */
   async logout(): Promise<void> {
-    const refreshToken = getRefreshTokenCookie();
     try {
-      if (refreshToken) {
-        await apiClient.post("/auth/logout", { refreshToken });
-      }
+      await apiClient.post("/auth/logout", {});
     } finally {
-      if (getRefreshTokenCookie() === refreshToken || !getRefreshTokenCookie()) {
-        localStorage.removeItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN);
-        removeRefreshTokenCookie();
-      }
+      clearAccessToken();
+      localStorage.removeItem(AUTH_STORAGE_KEYS.USER);
     }
   },
 
@@ -67,20 +57,7 @@ const authService = {
 
   /** POST /auth/refresh */
   async refreshToken(): Promise<AuthResponse> {
-    const refreshToken = getRefreshTokenCookie();
-    if (!refreshToken) {
-      throw new Error("No refresh token available");
-    }
-
-    const { data } = await apiClient.post<ApiResponse<AuthResponse>>("/auth/refresh", {
-      refreshToken,
-    });
-    const authData = data.result;
-
-    localStorage.setItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN, authData.accessToken);
-    setRefreshTokenCookie(authData.refreshToken);
-
-    return authData;
+    return refreshAccessToken(getAccessToken());
   },
 
   /** POST /auth/google — send Google ID token, backend verifies and returns JWT */
@@ -95,11 +72,11 @@ const authService = {
   },
 
   getAccessToken(): string | null {
-    return localStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN);
+    return getAccessToken();
   },
 
   isAuthenticated(): boolean {
-    return !!localStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN);
+    return !!getAccessToken();
   },
 };
 

@@ -145,6 +145,8 @@ export default function CameraCalibrationModal({
           );
         }, 160);
       } catch (err: unknown) {
+        streamRef.current?.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
         if (!isMounted) return;
         setHasCameraPermission(false);
         setErrorMessage(

@@ -68,6 +68,7 @@ export default function MockInterviewSetupPage() {
     return () => {
       if (audioPreviewRef.current) {
         audioPreviewRef.current.pause();
+        URL.revokeObjectURL(audioPreviewRef.current.src);
         audioPreviewRef.current = null;
       }
     };
@@ -80,6 +81,7 @@ export default function MockInterviewSetupPage() {
       if (audioPreviewRef.current) {
         audioPreviewRef.current.pause();
         audioPreviewRef.current.currentTime = 0;
+        URL.revokeObjectURL(audioPreviewRef.current.src);
         audioPreviewRef.current = null;
       }
       setPlayingPersonaCode(null);
@@ -89,6 +91,7 @@ export default function MockInterviewSetupPage() {
     if (audioPreviewRef.current) {
       audioPreviewRef.current.pause();
       audioPreviewRef.current.currentTime = 0;
+      URL.revokeObjectURL(audioPreviewRef.current.src);
       audioPreviewRef.current = null;
     }
 
@@ -100,17 +103,20 @@ export default function MockInterviewSetupPage() {
     setPlayingPersonaCode(personaCode);
 
     audio.onended = () => {
+      URL.revokeObjectURL(previewUrl);
       setPlayingPersonaCode(null);
       audioPreviewRef.current = null;
     };
 
     audio.onerror = () => {
+      URL.revokeObjectURL(previewUrl);
       console.warn("Could not play voice preview for", personaCode);
       setPlayingPersonaCode(null);
       audioPreviewRef.current = null;
     };
 
     audio.play().catch((err) => {
+      URL.revokeObjectURL(previewUrl);
       console.warn("Voice preview audio play error:", err);
       setPlayingPersonaCode(null);
       audioPreviewRef.current = null;
