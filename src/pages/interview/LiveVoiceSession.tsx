@@ -13,6 +13,7 @@ export default function LiveVoiceSession({ room }: Props) {
     isSubmitting, isInterviewCompleted, isTimeUp, handleFinishInterview, handleExitToNewSession, isStrictMode, onIntegrityUpdate, setMonitoringAvailable } = room;
   const [active, setActive] = useState(false);
   const [listening, setListening] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const [error, setError] = useState("");
   const [muted, setMuted] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -48,6 +49,8 @@ export default function LiveVoiceSession({ room }: Props) {
     try {
       const driver = new VoiceConversation({
         language: room.language, audioOutput,
+        transcribe: (audio, signal) => roomRef.current.transcribeAudio(audio, signal),
+        onTranscribing: setTranscribing,
         getDraft: () => roomRef.current.getResponseDraft(),
         setDraft: text => roomRef.current.setInputResponse(text),
         submit: text => roomRef.current.handleVoiceAnswer(text),
@@ -73,6 +76,7 @@ export default function LiveVoiceSession({ room }: Props) {
     <div className={`voice-room__layout ${showTranscript ? "" : "voice-room__layout--focused"}`}><section className="voice-call" aria-label="Cuộc phỏng vấn">
       <div className={`voice-call__avatar ${playing ? "voice-call__avatar--speaking" : ""}`}><FiVolume2 size={42} /></div>
       <h2>{personaName}</h2>
+      {transcribing && <p role="status">Đang chuyển giọng nói thành văn bản…</p>}
       <p className="voice-call__status" role="status">{isFinishing ? "Đang lưu câu trả lời và chấm điểm…" : speaking ? "Đang nghe bạn nói…" : playing ? "Người phỏng vấn đang nói" : isSubmitting ? "Đang suy nghĩ…" : active ? muted ? "Micro đang tắt" : listening ? "Bạn có thể trả lời" : "Đang mở micro…" : "Sẵn sàng trò chuyện"}</p>
       <div className="voice-participants"><div className={`voice-participant ${playing ? "voice-participant--speaking" : ""}`}><FiVolume2 /><strong>{personaName}</strong><span>{playing ? "Đang nói" : "Người phỏng vấn"}</span></div><div className={`voice-participant ${speaking ? "voice-participant--speaking" : ""}`}><span className={`voice-mic-icon ${micOpen ? "voice-mic-icon--open" : ""}`} aria-hidden="true">{muted ? <FiMicOff /> : <FiMic />}</span><strong>Bạn</strong><span>{speaking ? "Đang nhận giọng nói" : micOpen ? "Mic đang bật" : active && !muted && audioOutput === "speakers" ? "Mic tự mở sau khi AI nói" : "Mic đang tắt"}</span></div></div>
       <div className={`voice-input ${micOpen ? "voice-input--open" : ""} ${speaking ? "voice-input--speaking" : ""}`}>
@@ -80,11 +84,11 @@ export default function LiveVoiceSession({ room }: Props) {
           <div className="voice-input__levels" role="meter" aria-label="Âm lượng micro" aria-valuemin={0} aria-valuemax={100} aria-valuenow={micOpen ? Math.round(inputLevel * 100) : 0}>{Array.from({ length: 16 }, (_, index) => <i key={index} className={micOpen && inputLevel * 16 > index ? "is-lit" : ""} />)}</div>
         </div>
         <section className="voice-input__transcript" aria-label="Lời nói chuyển thành văn bản" aria-live="polite" aria-atomic="true">
-          <span className="voice-input__label">{hasDraft ? "Câu trả lời của bạn" : lastAnswer ? "Câu trả lời vừa gửi" : "Văn bản trực tiếp"}</span>
+          <span className="voice-input__label">{hasDraft ? "Câu trả lời của bạn" : lastAnswer ? "Câu trả lời vừa gửi" : "Bản chép lời"}</span>
           {hasDraft ? <p ref={liveText}><span>{room.inputResponse}</span>{room.inputResponse && interim ? " " : ""}<span className="voice-input__interim">{interim}</span>{micOpen && <span className="voice-input__cursor" aria-hidden="true" />}</p>
-            : lastAnswer ? <p>{lastAnswer}</p> : <p className="voice-input__placeholder">{micOpen ? "Bạn cứ nói, lời nói sẽ hiện dần ở đây…" : "Bản chép lời sẽ hiện ở đây khi bạn trả lời."}</p>}
+            : lastAnswer ? <p>{lastAnswer}</p> : <p className="voice-input__placeholder">{micOpen ? "Bạn cứ nói, bản chép lời sẽ hiện sau khi nhận dạng…" : "Bản chép lời sẽ hiện ở đây khi bạn trả lời."}</p>}
         </section>
-        {micOpen && <p className="voice-input__hint">{speaking && !hasDraft ? "Đã nhận âm thanh, đang chuyển thành chữ…" : "Chữ hiện dần khi nhận dạng, tự gửi sau khi bạn ngừng nói."}</p>}
+        {micOpen && <p className="voice-input__hint">{speaking && !hasDraft ? "Đã nhận âm thanh, đang chuyển thành chữ…" : "Câu trả lời được chép và tự gửi sau khi bạn ngừng nói."}</p>}
         {isSubmitting && !playing && <p className="voice-input__pending"><span aria-hidden="true" />Đã gửi câu trả lời · AI đang chuẩn bị phản hồi…</p>}
       </div>
       <label className="voice-output-choice">Thiết bị nghe<select aria-label="Thiết bị nghe" value={audioOutput} disabled={active || busy || isSubmitting} onChange={event => setAudioOutput(event.target.value as "speakers" | "headphones")}><option value="speakers">Loa laptop / loa ngoài</option><option value="headphones">Tai nghe</option></select></label>

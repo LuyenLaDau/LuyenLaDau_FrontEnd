@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { VoiceConversation } from "../src/utils/voiceConversation";
 import { StreamingSpeech } from "../src/utils/streamingSpeech";
-import * as microphoneMonitor from "../src/utils/microphoneMonitor";
+import type { createSpeechInput } from "../src/utils/speechInput";
 
 class Recognition {
   static instance: Recognition;
@@ -10,6 +10,7 @@ class Recognition {
   onerror: ((event: { error: string }) => void) | null = null;
   onspeechstart: (() => void) | null = null; onspeechend: (() => void) | null = null;
   onresult: ((event: { resultIndex: number; results: Array<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null = null;
+  onlevel: ((level: number, speaking: boolean) => void) | null = null;
   queuedResult: Recognition["onresult"] = null;
   finalOnStop = "";
   results: Array<{ isFinal: boolean; 0: { transcript: string } }> = [];
@@ -23,24 +24,74 @@ class Recognition {
     this.onresult?.({ resultIndex: index, results: [...this.results] });
   }
 }
+// Controller tests exercise the capture adapter contract; recorder/upload tests live in speechInput.test.ts.
+vi.mock("../src/utils/speechInput", () => ({
+  createSpeechInput: (...args: Parameters<typeof createSpeechInput>) => {
+    const [language, onText, onRecording, onError, options] = args;
+    const input = new Recognition();
+    input.lang = language === "vi" ? "vi-VN" : "en-US";
+    input.interimResults = !!options.onInterim;
+    input.onstart = () => onRecording(true);
+    input.onend = () => { onRecording(false); options.onEnd?.(); };
+    input.onspeechstart = () => options.onSpeech?.(true);
+    input.onspeechend = () => options.onSpeech?.(false);
+    input.onlevel = options.onLevel || null;
+    const delivered = new Set<number>();
+    input.onresult = event => {
+      if (!input.onresult) return;
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        if (event.results[i].isFinal && !delivered.has(i)) { delivered.add(i); onText(event.results[i][0].transcript); }
+      }
+      options.onInterim?.(event.results.filter(item => !item.isFinal).map(item => item[0].transcript).join(" "));
+    };
+    input.onerror = event => onError(event.error);
+    let drained: Promise<void> | null = null;
+    return {
+      start: () => input.start(), stop: () => input.stop(),
+      stopAndWait: () => drained ??= Promise.resolve().then(() => input.stop()),
+      abort: () => { input.abort(); input.onresult = null; input.onstart = null; input.onend = null; input.onerror = null; },
+    };
+  },
+}));
 class Utterance {
   text: string; lang = ""; rate = 1; voice?: unknown;
   onstart: (() => void) | null = null; onend: (() => void) | null = null; onerror: (() => void) | null = null;
   constructor(text: string) { this.text = text; }
 }
 function environment(audioOutput: "speakers" | "headphones" = "headphones", onInputLevel?: (value: number) => void) {
-  vi.useFakeTimers(); vi.stubGlobal("SpeechRecognition", Recognition); vi.stubGlobal("SpeechSynthesisUtterance", Utterance);
+  vi.useFakeTimers(); vi.stubGlobal("SpeechSynthesisUtterance", Utterance);
   const utterances: Utterance[] = [];
   const synthesis = { speak: vi.fn((value: Utterance) => { utterances.push(value); value.onstart?.(); }),
     cancel: vi.fn(), resume: vi.fn(), getVoices: () => [{ lang: "vi-VN" }] };
   vi.stubGlobal("speechSynthesis", synthesis);
   let draft = "";
-  const options = { language: "vi" as const, audioOutput, getDraft: () => draft, setDraft: (value: string) => { draft = value; },
+  const options = { transcribe: vi.fn().mockResolvedValue(""), language: "vi" as const, audioOutput, getDraft: () => draft, setDraft: (value: string) => { draft = value; },
     submit: vi.fn<(_: string) => Promise<boolean>>(), onListening: vi.fn(), onPlaying: vi.fn(), onInterim: vi.fn(), onActive: vi.fn(), onError: vi.fn(), onInputLevel, onUserSpeaking: vi.fn() };
   const driver = new VoiceConversation(options);
   return { driver, options, synthesis, utterances, draft: () => draft };
 }
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+it("ends a voice turn from microphone silence even before PhoWhisper returns any words", async () => {
+  const env = environment(); env.driver.start("");
+  Recognition.instance.onspeechstart?.();
+  Recognition.instance.finalOnStop = "Final PhoWhisper transcript";
+  Recognition.instance.onspeechend?.();
+  env.options.submit.mockImplementation(async () => { env.driver.settled(true); return true; });
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(env.options.submit).toHaveBeenCalledExactlyOnceWith("Final PhoWhisper transcript");
+  env.driver.dispose();
+});
+
+it("allows a typed answer after a transcription failure has paused voice capture", async () => {
+  const env = environment(); env.driver.start("");
+  Recognition.instance.onerror?.({ error: "PhoWhisper unavailable" });
+  env.options.setDraft("Typed answer after failure");
+  env.options.submit.mockImplementation(async () => { env.driver.settled(true); return true; });
+  await env.driver.submit();
+  expect(env.options.submit).toHaveBeenCalledExactlyOnceWith("Typed answer after failure");
+  env.driver.dispose();
+});
 
 it("signals speech before the first word and submits promptly after a genuine quiet pause", async () => {
   const env = environment(); env.driver.start("");
@@ -55,17 +106,15 @@ it("signals speech before the first word and submits promptly after a genuine qu
 });
 
 it("keeps waiting while real microphone activity continues even when recognition results lag", async () => {
-  let sample!: (level: number, speaking: boolean) => void; const stop = vi.fn();
-  vi.spyOn(microphoneMonitor, "monitorMicrophone").mockImplementation(callback => { sample = callback; return { stop }; });
   const env = environment("headphones", vi.fn()); env.driver.start("");
   Recognition.instance.text("The first few words", true);
-  await vi.advanceTimersByTimeAsync(900); sample(0.6, true);
+  await vi.advanceTimersByTimeAsync(900); Recognition.instance.onlevel?.(0.6, true);
   await vi.advanceTimersByTimeAsync(900); expect(env.options.submit).not.toHaveBeenCalled();
   Recognition.instance.text("and the rest of my answer.", true);
   env.options.submit.mockImplementation(async () => { env.driver.settled(true); return true; });
   await vi.advanceTimersByTimeAsync(700);
   expect(env.options.submit).toHaveBeenCalledExactlyOnceWith("The first few words and the rest of my answer.");
-  expect(stop).toHaveBeenCalled(); env.driver.dispose();
+  expect(env.options.onInputLevel).toHaveBeenCalledWith(0.6); env.driver.dispose();
 });
 
 it("keeps the microphone listening during the server opening and interrupts it on the user's actual words", async () => {

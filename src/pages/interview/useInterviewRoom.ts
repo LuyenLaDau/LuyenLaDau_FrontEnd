@@ -35,6 +35,7 @@ export default function useInterviewRoom() {
   }, []);
   const [showExitModal, setShowExitModal] = useState(false);
   const [isMicActive, setIsMicActive] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
   const [isTtsMuted, setIsTtsMuted] = useState(false);
   const [isTtsSpeaking, setIsTtsSpeaking] = useState(false);
   const [integrityScore, setIntegrityScore] = useState<number | null>(null);
@@ -248,10 +249,15 @@ export default function useInterviewRoom() {
   }, [redirectAt, handleFinishInterview]);
 
   const handleToggleMic = () => {
+    if (isTranscribing && !isMicActive) return;
     if (isMicActive) { speech.current?.stop(); return; }
     stopSpeech();
     try {
-      speech.current = createSpeechInput(detail?.language || "vi", text => setInputResponse(previous => `${previous} ${text}`.trim()), setIsMicActive, setErrorMessage);
+      if (!id) return;
+      speech.current?.abort();
+      speech.current = createSpeechInput(detail?.language || "vi", text => setInputResponse(previous => `${previous} ${text}`.trim()), setIsMicActive,
+        message => { speech.current = null; setErrorMessage(message); },
+        { transcribe: (audio, signal) => interviewService.transcribeAudio(id, audio, signal), onTranscribing: setIsTranscribing });
       speech.current.start();
     } catch (error) { setErrorMessage(getApiErrorMessage(error, "Nhập giọng nói chưa được hỗ trợ.")); }
   };
@@ -260,6 +266,10 @@ export default function useInterviewRoom() {
   }, []);
 
   return { navigate, messages, inputResponse, setInputResponse, errorMessage, isLoading, hybridMemoryInfo,
+    transcribeAudio: (audio: Blob, signal: AbortSignal) => {
+      if (!id) return Promise.reject(new Error("Chưa có phiên phỏng vấn."));
+      return interviewService.transcribeAudio(id, audio, signal);
+    },
     interviewMode: detail?.interviewMode || setup.interviewMode || "chat", voiceController,
     language: detail?.language || "vi", getResponseDraft: () => draft.current, handleVoiceAnswer: runTurn,
     isInitializing: isLoading, isSubmitting: isSubmitting || !!detail?.pendingTurnId,
@@ -268,7 +278,7 @@ export default function useInterviewRoom() {
     personaName: detail?.personaName || setup.personaName || "AI Coach", personaCode: detail?.personaCode || "STRICT_TECH_LEAD", durationMinutes, secondsElapsed,
     remainingSeconds, isTimeUp, isCriticalTime: remainingSeconds > 0 && remainingSeconds <= 60,
     isWarningTime: remainingSeconds > 60 && remainingSeconds <= 180,
-    progressPercent: Math.min(100, secondsElapsed / totalDurationSeconds * 100), isRecording: isMicActive,
+    progressPercent: Math.min(100, secondsElapsed / totalDurationSeconds * 100), isRecording: isMicActive, isTranscribing,
     hasAskedLastQuestion: detail?.lastQuestionAsked || false,
     redirectCountdown: redirectAt ? Math.max(0, Math.ceil((redirectAt - now) / 1000)) : null,
     showExitModal, setShowExitModal, isMicActive, handleToggleMic, isTtsMuted, isTtsSpeaking,
