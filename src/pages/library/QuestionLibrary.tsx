@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FiArrowRight, FiBookmark, FiBookOpen, FiCheck, FiChevronDown, FiChevronUp, FiEdit3, FiLayers, FiLoader, FiSearch } from "react-icons/fi";
+import { FiArrowRight, FiBookmark, FiBookOpen, FiCheck, FiChevronDown, FiChevronUp, FiEdit3, FiLoader, FiSearch } from "react-icons/fi";
 import Pagination from "../../components/ui/Pagination";
 import { questionBankService } from "../../services";
 import type { QuestionBankFilters, QuestionBankPageResponse } from "../../types";
@@ -113,15 +113,8 @@ export default function QuestionLibrary() {
 
   return <div className="question-library">
     <header className="question-library__hero">
-      <div className="question-library__hero-copy"><span className="question-library__eyebrow"><FiLayers size={14} /> THƯ VIỆN KIẾN THỨC</span>
-        <h1>Ngân hàng câu hỏi<span>Hiểu sâu hơn. Trả lời tự tin hơn.</span></h1>
-        <p>Một chút mỗi ngày, vững vàng hơn mỗi buổi phỏng vấn.<br />Khám phá câu hỏi, ghi lại cách hiểu của riêng bạn.</p>
-        <button className="question-library__text-link" onClick={() => { changeScope("saved"); scrollToResults(); }}>Mở góc ôn tập của tôi <FiArrowRight size={16} /></button>
-      </div>
-      <div className="question-library__notebook" aria-label="Thói quen học tập"><div className="question-library__notebook-rule" />
-        <span className="question-library__eyebrow">HỌC THEO CÁCH CỦA BẠN</span><FiBookOpen size={36} strokeWidth={1.2} />
-        <p>Đọc để hiểu.<br />Ghi để nhớ.</p><span>Lưu câu hỏi hay, quay lại khi cần.</span>
-      </div>
+      <h1>Ngân hàng câu hỏi</h1>
+      <button className="question-library__text-link" onClick={() => { changeScope("saved"); scrollToResults(); }}>Mở góc ôn tập của tôi <FiArrowRight size={16} /></button>
     </header>
 
     <div className="question-library__workspace">

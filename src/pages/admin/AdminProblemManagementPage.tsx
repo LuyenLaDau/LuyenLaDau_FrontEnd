@@ -2,12 +2,15 @@ import { useState, useEffect, useRef } from "react";
 import { getApiErrorMessage } from "../../utils/apiError";
 import {
   FiSearch, FiPlus, FiEdit2, FiTrash2, FiCode,
-  FiChevronLeft, FiChevronRight, FiAlertTriangle,
+  FiAlertTriangle,
   FiEye, FiEyeOff,
 } from "react-icons/fi";
 import adminService from "../../services/adminService";
 import ContentStatusActions from "./ContentStatusActions";
 import AdminProblemFormModal from "./AdminProblemFormModal";
+import Pagination from "../../components/ui/Pagination";
+import type { PaginatedResponse } from "../../types";
+import "./AdminContent.css";
 import type {
   AdminProblemResponse, AdminProblemFilters, CreateProblemRequest,
 } from "../../types/admin.types";
@@ -19,10 +22,6 @@ import type {
  */
 export default function AdminProblemManagementPage() {
   // ── State ──
-  const [problems, setProblems] = useState<AdminProblemResponse[]>([]);
-  const [totalElements, setTotalElements] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [maxTimeLimitSeconds, setMaxTimeLimitSeconds] = useState<number | null>(null);
@@ -37,8 +36,16 @@ export default function AdminProblemManagementPage() {
     difficulty: "",
     category: "",
     page: 0,
-    size: 10,
+    size: 12,
   });
+  const queryKey = JSON.stringify([filters, refreshKey]);
+  const [result, setResult] = useState<{ key: string; data?: PaginatedResponse<AdminProblemResponse>; error?: string }>();
+  const current = result?.key === queryKey ? result : undefined;
+  const problems = current?.data?.content ?? [];
+  const totalElements = current?.data?.totalElements ?? 0;
+  const totalPages = current?.data?.totalPages ?? 0;
+  const isLoading = !current;
+  const listError = current?.error;
 
   // Modal state
   const [showForm, setShowForm] = useState(false);
@@ -51,36 +58,27 @@ export default function AdminProblemManagementPage() {
 
   // ── Fetch problems ──
   const refreshProblems = () => {
-    setIsLoading(true);
     setError(null);
     setRefreshKey((previous) => previous + 1);
   };
 
   useEffect(() => {
     const controller = new AbortController();
-    let movingToValidPage = false;
     adminService.getProblems(filters, controller.signal)
       .then((data) => {
         if (controller.signal.aborted) return;
         const lastPage = Math.max(0, data.totalPages - 1);
         if (filters.page > lastPage) {
-          movingToValidPage = true;
           setFilters((previous) => ({ ...previous, page: lastPage }));
           return;
         }
-        setProblems(data.content);
-        setTotalElements(data.totalElements);
-        setTotalPages(data.totalPages);
-        setError(null);
+        setResult({ key: queryKey, data });
       })
       .catch((err: unknown) => {
-        if (!controller.signal.aborted) setError(getApiErrorMessage(err, "Không thể tải danh sách bài"));
-      })
-      .finally(() => {
-        if (!controller.signal.aborted && !movingToValidPage) setIsLoading(false);
+        if (!controller.signal.aborted) setResult({ key: queryKey, error: getApiErrorMessage(err, "Không thể tải danh sách bài") });
       });
     return () => controller.abort();
-  }, [filters, refreshKey]);
+  }, [filters, queryKey]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -103,19 +101,16 @@ export default function AdminProblemManagementPage() {
 
   // ── Handlers ──
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setIsLoading(true);
     setFilters((prev) => ({ ...prev, keyword: e.target.value, page: 0 }));
   };
 
   const handleDifficultyFilter = (diff: "" | "EASY" | "MEDIUM" | "HARD") => {
     if (filters.difficulty === diff) return;
-    setIsLoading(true);
     setFilters((prev) => ({ ...prev, difficulty: diff, page: 0 }));
   };
 
   const handlePageChange = (newPage: number) => {
     if (filters.page === newPage) return;
-    setIsLoading(true);
     setFilters((prev) => ({ ...prev, page: newPage }));
   };
 
@@ -203,7 +198,7 @@ export default function AdminProblemManagementPage() {
         <div>
           <h1 className="admin-problems__title">Quản Lý Bài Code</h1>
           <span className="admin-problems__meta">
-            Tổng cộng {totalElements} bài trong hệ thống
+            {totalElements} bài khớp bộ lọc
           </span>
         </div>
         <button className="admin-problems__create-btn" onClick={handleCreate} disabled={maxTimeLimitSeconds === null}>
@@ -218,7 +213,7 @@ export default function AdminProblemManagementPage() {
           <FiCode size={20} />
           <div>
             <span className="admin-problems__stat-value">{totalElements}</span>
-            <span className="admin-problems__stat-label">Tổng Bài</span>
+            <span className="admin-problems__stat-label">Bài khớp bộ lọc</span>
           </div>
         </div>
         <div className="admin-problems__stat-card admin-problems__stat-card--easy">
@@ -283,11 +278,11 @@ export default function AdminProblemManagementPage() {
           <button onClick={() => setLimitsRefreshKey((previous) => previous + 1)}>Thử lại</button>
         </div>
       )}
-      {error && (
-        <div className="admin-problems__error">
+      {(listError || error) && (
+        <div className="admin-problems__error" role="alert">
           <FiAlertTriangle size={16} />
-          <span>{error}</span>
-          <button onClick={() => setError(null)}>✕</button>
+          <span>{listError || error}</span>
+          {listError ? <button onClick={refreshProblems}>Thử lại</button> : <button aria-label="Đóng thông báo lỗi" onClick={() => setError(null)}>✕</button>}
         </div>
       )}
 
@@ -298,6 +293,8 @@ export default function AdminProblemManagementPage() {
             <div className="route-guard-loading__spinner" />
             <p>Đang tải danh sách...</p>
           </div>
+        ) : listError ? (
+          <div className="admin-problems__empty"><p>Chưa tải được danh sách bài. Vui lòng thử lại.</p></div>
         ) : problems.length === 0 ? (
           <div className="admin-problems__empty">
             <FiCode size={40} />
@@ -372,35 +369,8 @@ export default function AdminProblemManagementPage() {
       </div>
 
       {/* ── Pagination ── */}
-      {totalPages > 1 && (
-        <div className="admin-problems__pagination">
-          <button
-            className="admin-problems__page-btn"
-            onClick={() => handlePageChange(filters.page - 1)}
-            disabled={filters.page === 0}
-          >
-            <FiChevronLeft size={16} />
-          </button>
-          <div className="admin-problems__page-info">
-            {Array.from({ length: totalPages }, (_, i) => (
-              <button
-                key={i}
-                className={`admin-problems__page-num ${filters.page === i ? "admin-problems__page-num--active" : ""}`}
-                onClick={() => handlePageChange(i)}
-              >
-                {i + 1}
-              </button>
-            ))}
-          </div>
-          <button
-            className="admin-problems__page-btn"
-            onClick={() => handlePageChange(filters.page + 1)}
-            disabled={filters.page >= totalPages - 1}
-          >
-            <FiChevronRight size={16} />
-          </button>
-        </div>
-      )}
+      {!isLoading && !listError && <Pagination page={filters.page} pageSize={filters.size} totalElements={totalElements} totalPages={totalPages}
+        onPageChange={handlePageChange} onPageSizeChange={size => setFilters(previous => ({ ...previous, size, page: 0 }))} />}
 
       {/* ── Create/Edit Form Modal ── */}
       {showForm && (

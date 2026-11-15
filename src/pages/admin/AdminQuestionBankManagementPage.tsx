@@ -6,8 +6,6 @@ import {
   FiEdit2,
   FiTrash2,
   FiEye,
-  FiChevronLeft,
-  FiChevronRight,
   FiAlertTriangle,
   FiBookOpen,
   FiUploadCloud,
@@ -21,6 +19,8 @@ import ContentStatusActions from "./ContentStatusActions";
 import AdminQuestionBankFormModal from "./AdminQuestionBankFormModal";
 import AdminQuestionBankBatchModal from "./AdminQuestionBankBatchModal";
 import AdminQuestionBankDetailModal from "./AdminQuestionBankDetailModal";
+import Pagination from "../../components/ui/Pagination";
+import "./AdminContent.css";
 import type {
   AdminQuestionBankResponse,
   AdminQuestionBankFilters,
@@ -52,7 +52,7 @@ export default function AdminQuestionBankManagementPage() {
     level: "",
     domain: "",
     page: 0,
-    size: 10,
+    size: 12,
   });
   const queryKey = JSON.stringify([filters, revision]);
   const currentResult = result?.key === queryKey ? result : null;
@@ -219,7 +219,7 @@ export default function AdminQuestionBankManagementPage() {
         <div>
           <h1 className="admin-problems__title">Ngân Hàng Câu Hỏi</h1>
           <span className="admin-problems__meta">
-            Tổng cộng {totalElements} câu hỏi trong cơ sở dữ liệu
+            {totalElements} câu hỏi khớp bộ lọc
           </span>
         </div>
         <div style={{ display: "flex", gap: "0.75rem" }}>
@@ -268,7 +268,7 @@ export default function AdminQuestionBankManagementPage() {
           <FiBookOpen size={20} />
           <div>
             <span className="admin-problems__stat-value">{totalElements}</span>
-            <span className="admin-problems__stat-label">Tổng Số Câu</span>
+            <span className="admin-problems__stat-label">Câu hỏi khớp bộ lọc</span>
           </div>
         </div>
 
@@ -604,57 +604,8 @@ export default function AdminQuestionBankManagementPage() {
       </div>
 
       {/* ── Pagination (Consistent with Admin Problems & Users) ── */}
-      {totalPages > 1 && (
-        <div className="admin-problems__pagination" style={{ marginTop: "1.5rem" }}>
-          <button
-            className="admin-problems__page-btn"
-            disabled={filters.page === 0}
-            onClick={() => handlePageChange(filters.page - 1)}
-            title="Trang trước"
-          >
-            <FiChevronLeft size={16} />
-          </button>
-          <div className="admin-problems__page-info">
-            {Array.from({ length: totalPages }, (_, i) => (
-              <button
-                key={i}
-                className={`admin-problems__page-num ${filters.page === i ? "admin-problems__page-num--active" : ""}`}
-                onClick={() => handlePageChange(i)}
-              >
-                {i + 1}
-              </button>
-            ))}
-          </div>
-          <button
-            className="admin-problems__page-btn"
-            disabled={filters.page >= totalPages - 1}
-            onClick={() => handlePageChange(filters.page + 1)}
-            title="Trang sau"
-          >
-            <FiChevronRight size={16} />
-          </button>
-        </div>
-      )}
-
-      {/* ── Summary Counter ── */}
-      {totalElements > 0 && (
-        <div
-          style={{
-            textAlign: "center",
-            marginTop: "0.75rem",
-            fontFamily: "var(--font-label)",
-            fontSize: "0.6875rem",
-            fontWeight: 700,
-            color: "rgba(28, 28, 28, 0.5)",
-            textTransform: "uppercase",
-            letterSpacing: "0.06em",
-          }}
-        >
-          Hiển thị {filters.page * filters.size + 1} –{" "}
-          {Math.min((filters.page + 1) * filters.size, totalElements)} trên tổng số{" "}
-          {totalElements} câu hỏi
-        </div>
-      )}
+      {!isLoading && !listError && <Pagination page={filters.page} pageSize={filters.size} totalElements={totalElements} totalPages={totalPages}
+        onPageChange={handlePageChange} onPageSizeChange={size => setFilters(previous => ({ ...previous, size, page: 0 }))} />}
 
       {/* ── Create / Edit Modal ── */}
       {showFormModal && (

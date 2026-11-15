@@ -89,20 +89,30 @@ it("ignores late responses from an earlier search and aborts obsolete requests",
 });
 
 it("recovers the previous page after deleting the last row on the final page", async () => {
-  getQuestionBank.mockResolvedValueOnce(page([question], 11, 2))
-    .mockResolvedValueOnce(page([question], 11, 2))
-    .mockResolvedValueOnce(page([], 10, 1))
-    .mockResolvedValueOnce(page([{ ...question, question: "Remaining question" }], 10, 1));
+  getQuestionBank.mockResolvedValueOnce(page([question], 13, 2))
+    .mockResolvedValueOnce(page([question], 13, 2))
+    .mockResolvedValueOnce(page([], 12, 1))
+    .mockResolvedValueOnce(page([{ ...question, question: "Remaining question" }], 12, 1));
   deleteQuestion.mockResolvedValue(undefined);
   render(<AdminQuestionBankManagementPage />);
   await screen.findByText("Original question");
-  fireEvent.click(screen.getByTitle("Trang sau"));
+  fireEvent.click(screen.getByRole("button", { name: "Sau", exact: true }));
   await screen.findByText("Original question");
   fireEvent.click(screen.getByTitle("Lưu trữ câu hỏi"));
   fireEvent.click(screen.getByText("Lưu trữ câu hỏi"));
   await screen.findByText("Remaining question");
   expect(getQuestionBank.mock.calls.at(-1)?.[0].page).toBe(0);
   expect(getQuestionFilters).toHaveBeenCalledTimes(2);
+});
+
+it("keeps pagination bounded when there are thousands of question pages", async () => {
+  getQuestionBank.mockResolvedValue(page([question], 12000, 1000));
+  render(<AdminQuestionBankManagementPage />);
+  await screen.findByText("Original question");
+  const pagination = screen.getByRole("navigation", { name: "Phân trang" });
+  expect(within(pagination).getAllByRole("button").length).toBeLessThanOrEqual(7);
+  fireEvent.click(within(pagination).getByRole("button", { name: "Trang 1000", exact: true }));
+  await waitFor(() => expect(getQuestionBank.mock.calls.at(-1)?.[0].page).toBe(999));
 });
 
 it("shows save errors inside the form and retains the draft", async () => {

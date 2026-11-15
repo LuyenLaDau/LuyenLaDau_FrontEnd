@@ -111,12 +111,12 @@ it("ignores stale search responses and aborts the previous request", async () =>
 it("returns to the previous valid page after deleting the last row on the last page", async () => {
   let deleted = false;
   getProblems.mockImplementation(async ({ page }: { page: number }) => ({
-    content: deleted && page === 1 ? [] : [problem], totalElements: deleted ? 10 : 11, totalPages: deleted ? 1 : 2,
+    content: deleted && page === 1 ? [] : [problem], totalElements: deleted ? 12 : 13, totalPages: deleted ? 1 : 2,
   }));
   deleteProblem.mockImplementation(async () => { deleted = true; });
   render(<AdminProblemManagementPage />);
   await screen.findByText("Two Sum");
-  fireEvent.click(screen.getByRole("button", { name: "2" }));
+  fireEvent.click(screen.getByRole("button", { name: "Trang 2", exact: true }));
   await waitFor(() => expect(getProblems).toHaveBeenCalledTimes(2));
   await screen.findByText("Two Sum");
   fireEvent.click(screen.getByTitle("Lưu trữ bài"));
@@ -124,6 +124,30 @@ it("returns to the previous valid page after deleting the last row on the last p
   await waitFor(() => expect(getProblems.mock.calls.at(-1)?.[0].page).toBe(0));
   await screen.findByText("Two Sum");
   expect(screen.queryByText("Không tìm thấy bài nào")).toBeNull();
+});
+
+it("hides stale results after a failed filter request and can retry the current filter", async () => {
+  getProblems.mockResolvedValueOnce({ content: [problem], totalElements: 1, totalPages: 1 })
+    .mockRejectedValueOnce(new Error("Filter API unavailable"))
+    .mockResolvedValueOnce({ content: [{ ...problem, title: "Recovered result" }], totalElements: 1, totalPages: 1 });
+  render(<AdminProblemManagementPage />);
+  await screen.findByText("Two Sum");
+  fireEvent.click(screen.getByRole("button", { name: "HARD", exact: true }));
+  await screen.findByText("Filter API unavailable");
+  expect(screen.queryByText("Two Sum")).toBeNull();
+  fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Thử lại" }));
+  expect(await screen.findByText("Recovered result")).toBeTruthy();
+  expect(getProblems.mock.calls.at(-1)?.[0].difficulty).toBe("HARD");
+});
+
+it("keeps pagination bounded when there are thousands of problem pages", async () => {
+  getProblems.mockResolvedValue({ content: [problem], totalElements: 12000, totalPages: 1000 });
+  render(<AdminProblemManagementPage />);
+  await screen.findByText("Two Sum");
+  const pagination = screen.getByRole("navigation", { name: "Phân trang" });
+  expect(within(pagination).getAllByRole("button").length).toBeLessThanOrEqual(7);
+  fireEvent.click(within(pagination).getByRole("button", { name: "Trang 1000", exact: true }));
+  await waitFor(() => expect(getProblems.mock.calls.at(-1)?.[0].page).toBe(999));
 });
 
 it("can retry loading execution limits before enabling create", async () => {
