@@ -60,10 +60,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (attempt !== generation.current) return { success: false, error: "Phiên đăng nhập đã thay đổi. Vui lòng thử lại." };
       commitSession(response); return { success: true };
     } catch (error) {
-      return { success: false, error: getApiErrorMessage(error, fallback), code: axios.isAxiosError<{ code?: number }>(error) ? error.response?.data?.code : undefined };
+      const data = axios.isAxiosError<{ code?: number; result?: { email?: string } }>(error) ? error.response?.data : undefined;
+      return { success: false, error: getApiErrorMessage(error, fallback), code: data?.code,
+        email: data?.code === 1024 ? data.result?.email : undefined };
     }
   }, [commitSession]);
-  const login = useCallback((email: string, password: string) => authenticate(() => authService.login({ email, password }), "Email hoặc mật khẩu không đúng."), [authenticate]);
+  const login = useCallback((identifier: string, password: string) => authenticate(() => authService.login({ identifier, password }), "Email, tên đăng nhập hoặc mật khẩu không đúng."), [authenticate]);
   const register = useCallback(async (username: string, email: string, password: string) => {
     const attempt = ++generation.current;
     try {

@@ -145,7 +145,7 @@ export default function RegisterPage() {
             id="register-username"
             label="Tên đăng nhập"
             type="text"
-            placeholder="ten_dang_nhap"
+            placeholder="Tên đăng nhập"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             error={errors.username}

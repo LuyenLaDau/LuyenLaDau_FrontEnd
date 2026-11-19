@@ -123,6 +123,18 @@ describe("coding session", () => {
     await act(async () => { await result.current.handleRunCode(); });
     expect(runCode.mock.calls[1][1].stdin).toBe("custom\n");
   });
+
+  it.each([0, null, undefined])("formats a completed run with exit code %s without exposing missing values", async exitCode => {
+    runCode.mockResolvedValue({ id: "run", status: "SUCCESS", language: "python", stdout: "Hello", executionTimeMs: 52, exitCode });
+    const { result } = renderHook(useCodingSession, { wrapper });
+    await waitFor(() => expect(result.current.isLoadingProblem).toBe(false));
+    await act(async () => { await result.current.handleRunCode(); });
+    expect(result.current.consoleOutput).toContain("Hello");
+    expect(result.current.consoleOutput).toContain("52ms");
+    expect(result.current.consoleOutput).not.toMatch(/undefined|null/);
+    if (exitCode === 0) expect(result.current.consoleOutput).toContain("Mã thoát: 0");
+    else expect(result.current.consoleOutput).not.toContain("Mã thoát:");
+  });
 });
 
 describe("submission result", () => {

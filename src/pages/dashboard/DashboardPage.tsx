@@ -6,6 +6,7 @@ import "./DashboardPage.css";
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
   const { data, error, isLoading, retry } = useDashboardOverview();
   const metrics = data ? [
     { label: "CV đã đánh giá", value: data.cvEvaluations, icon: FiFileText },
@@ -18,10 +19,10 @@ export default function DashboardPage() {
     <header className="dashboard__header">
       <div>
         <h1 className="dashboard__title">Xin chào, {user?.username || "bạn"}</h1>
-        <p className="dashboard__intro">Theo dõi các lần luyện tập và kết quả của bạn.</p><Link to="/profile" className="dashboard__link">Tài khoản và bảo mật</Link></div>
+        <p className="dashboard__intro">Theo dõi các lần luyện tập và kết quả của bạn.</p>{!isAdmin && <Link to="/profile" className="dashboard__link">Tài khoản và bảo mật</Link>}</div>
       <Link to="/interviews" className="dashboard__btn dashboard__btn--primary">Luyện phỏng vấn <FiArrowRight size={16} /></Link>
     </header>
-    {user?.emailVerified === false && <p className="dashboard__notice">Email của bạn chưa được xác minh. <Link className="dashboard__link" to="/profile">Xác minh email</Link></p>}
+    {!isAdmin && user?.emailVerified === false && <p className="dashboard__notice">Email của bạn chưa được xác minh. <Link className="dashboard__link" to="/profile">Xác minh email</Link></p>}
 
     <nav className="dashboard__actions dashboard__quick-actions" aria-label="Truy cập nhanh">
       <Link to="/rubrics" className="dashboard__action-card"><FiFileText size={20} /><span>Đánh giá CV</span><FiArrowRight size={15} /></Link>

@@ -181,3 +181,11 @@ export interface AdminAuditEvent { id: string; actorId: number; action: string; 
 export interface AdminMailJob { id: number; email: string; purpose: string; attempts: number; failed: boolean; nextAttemptAt: string; lastFailure: string | null }
 export interface AdminServices { ai: { reachable: boolean; provider: string | null; model: string | null; embeddingLoaded: boolean; inferenceTested: boolean }; judgeReachable: boolean }
 
+export interface AdminAiStatus {
+  reachable: boolean; provider: string | null; model: string | null; embeddingModel: string | null;
+  embeddingLoaded: boolean | null; contextWindow: number | null; hybridMemoryEnabled: boolean | null; recentTurns: number | null;
+}
+export interface AdminAiTestResult { provider: string; model: string; response: string; durationMs: number }
+export interface KnowledgeDocument { id: number; content: string; metadata: Record<string, unknown>; version: string }
+export interface KnowledgeDocumentInput { content: string; metadata: Record<string, unknown> }
+

@@ -7,6 +7,7 @@ import type {
 } from "../types/admin.types";
 import type { QuestionBankFilters } from "../types";
 import type { AdminConfirmation, AdminUserStatistics, AdminOverview, AdminAuditEvent, AdminMailJob, ContentStatus, AdminServices } from "../types/admin.types";
+import type { AdminAiStatus, AdminAiTestResult, KnowledgeDocument, KnowledgeDocumentInput } from "../types/admin.types";
 
 /**
  * Admin Service
@@ -82,6 +83,24 @@ const adminService = {
   },
   async getServices(signal?: AbortSignal): Promise<AdminServices> {
     return (await apiClient.get<ApiResponse<AdminServices>>("/admin/services", { signal })).data.result;
+  },
+  async getAiStatus(signal?: AbortSignal): Promise<AdminAiStatus> {
+    return (await apiClient.get<ApiResponse<AdminAiStatus>>("/admin/ai", { signal })).data.result;
+  },
+  async testAi(prompt: string, signal?: AbortSignal): Promise<AdminAiTestResult> {
+    return (await apiClient.post<ApiResponse<AdminAiTestResult>>("/admin/ai/test", { prompt }, { signal, timeout: 150000 })).data.result;
+  },
+  async getKnowledge(page: number, size: number, keyword: string, signal?: AbortSignal): Promise<PaginatedResponse<KnowledgeDocument>> {
+    return (await apiClient.get<ApiResponse<PaginatedResponse<KnowledgeDocument>>>("/admin/ai/knowledge", { params: { page, size, keyword }, signal })).data.result;
+  },
+  async createKnowledge(input: KnowledgeDocumentInput, signal?: AbortSignal): Promise<KnowledgeDocument> {
+    return (await apiClient.post<ApiResponse<KnowledgeDocument>>("/admin/ai/knowledge", input, { signal, timeout: 150000 })).data.result;
+  },
+  async updateKnowledge(document: KnowledgeDocument, input: KnowledgeDocumentInput, signal?: AbortSignal): Promise<KnowledgeDocument> {
+    return (await apiClient.put<ApiResponse<KnowledgeDocument>>(`/admin/ai/knowledge/${document.id}`, { ...input, version: document.version }, { signal, timeout: 150000 })).data.result;
+  },
+  async deleteKnowledge(document: KnowledgeDocument): Promise<void> {
+    await apiClient.delete(`/admin/ai/knowledge/${document.id}`, { params: { version: document.version } });
   },
   async getAudit(page: number, size: number, filters: { actorId?: number; action?: string; targetType?: string }, signal?: AbortSignal): Promise<PaginatedResponse<AdminAuditEvent>> {
     return (await apiClient.get<ApiResponse<PaginatedResponse<AdminAuditEvent>>>("/admin/audit", { params: { page, size, ...filters }, signal })).data.result;

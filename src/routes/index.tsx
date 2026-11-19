@@ -7,6 +7,7 @@ import AccountPage from "../pages/account/AccountPage";
 import InterviewHistoryPage from "../pages/interview/InterviewHistoryPage";
 import InterviewAttemptPage from "../pages/interview/InterviewAttemptPage";
 import AdminOperationsPage from "../pages/admin/AdminOperationsPage";
+import AdminAiManagementPage from "../pages/admin/AdminAiManagementPage";
 import {
   LoginPage,
   RegisterPage,
@@ -111,6 +112,9 @@ const router = createBrowserRouter([
             children: [
               { path: ROUTES.ADMIN_USERS, element: <AdminUserManagementPage /> },
               { path: ROUTES.ADMIN, element: <AdminOperationsPage /> },
+              { path: ROUTES.ADMIN_AI, element: <AdminAiManagementPage /> },
+              { path: ROUTES.ADMIN_AUDIT, element: <AdminOperationsPage section="audit" /> },
+              { path: ROUTES.ADMIN_MAIL_JOBS, element: <AdminOperationsPage section="mail" /> },
               { path: ROUTES.ADMIN_PROBLEMS, element: <AdminProblemManagementPage /> },
               { path: ROUTES.ADMIN_QUESTIONS, element: <AdminQuestionBankManagementPage /> },
             ],

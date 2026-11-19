@@ -104,7 +104,8 @@ export default function QuestionLibrary() {
     try {
       if (wasSaved) await questionBankService.unsaveQuestion(id); else await questionBankService.saveQuestion(id);
       if (wasSaved && notesId === id) setNotesId(null);
-      setNotice(wasSaved ? "Đã bỏ lưu câu hỏi." : "Đã lưu câu hỏi vào góc ôn tập của bạn.");
+      if (!wasSaved) setNotesId(id);
+      setNotice(wasSaved ? "Đã bỏ lưu câu hỏi." : "Đã lưu câu hỏi. Chọn trạng thái ôn tập bên dưới rồi bấm Lưu thay đổi.");
       setRevision(previous => previous + 1);
     } catch (error) { setMutationError(getApiErrorMessage(error, "Chưa cập nhật được câu hỏi đã lưu. Vui lòng thử lại.")); }
     finally { mutations.current.delete(id); setPending(previous => previous.filter(value => value !== id)); }
@@ -146,6 +147,7 @@ export default function QuestionLibrary() {
       <section className="question-library__content" aria-label="Danh sách câu hỏi" ref={results}>
         <div className="question-library__content-heading"><div><span className="question-library__eyebrow">{scope === "all" ? "KIẾN THỨC CHO BUỔI PHỎNG VẤN" : "BỘ SƯU TẬP CÁ NHÂN"}</span>
           <h2>{scope === "all" ? "Chọn một câu hỏi để bắt đầu" : "Những điều bạn muốn ghi nhớ"}</h2></div><span className="question-library__result-count">{loading ? "…" : totalElements} câu hỏi</span></div>
+        <p className="question-library__study-help">Lưu câu hỏi, sau đó chọn <strong>Ôn tập & ghi chú</strong> để đánh dấu Muốn ôn tập, Đang ôn tập hoặc Đã nắm vững.</p>
         <div className="question-library__search"><FiSearch size={19} /><input type="search" placeholder="Tìm kiếm câu hỏi..." aria-label="Tìm câu hỏi" value={searchQuery}
           onChange={event => { setSearchQuery(event.target.value); setExpandedId(null); setNotesId(null); }} /><kbd aria-hidden="true">TÌM KIẾM</kbd></div>
         <div className="question-library__filter-row"><div className="question-library__levels" aria-label="Lọc theo cấp độ">
@@ -167,7 +169,7 @@ export default function QuestionLibrary() {
                 <h3>{question.question}</h3><div className="question-library__skills">{question.skills?.map(skill => <span key={skill}>{skill}</span>)}</div>
                 <div className="question-library__card-actions"><button className="question-library__answer-toggle" aria-expanded={isOpen} aria-controls={`answer-${question.id}`} onClick={() => setExpandedId(isOpen ? null : question.id)}>
                   {isOpen ? "Ẩn câu trả lời" : "Xem câu trả lời"}{isOpen ? <FiChevronUp size={16} /> : <FiChevronDown size={16} />}</button>
-                  <div>{isSaved && <button onClick={() => setNotesId(notesId === question.id ? null : question.id)} aria-expanded={notesId === question.id}><FiEdit3 size={15} />Ghi chú</button>}
+                  <div>{isSaved && <button onClick={() => setNotesId(notesId === question.id ? null : question.id)} aria-expanded={notesId === question.id} aria-controls={`study-${question.id}`}><FiEdit3 size={15} />Ôn tập & ghi chú</button>}
                     <button disabled={isPending || !personalReady} aria-pressed={isSaved} aria-label={`${isSaved ? "Bỏ lưu" : "Lưu câu hỏi"}: ${question.question}`} onClick={() => void toggleSave(question.id)} className={isSaved ? "question-library__saved" : ""}>
                       {isPending ? <FiLoader size={16} className="animate-spin" /> : <FiBookmark size={16} fill={isSaved ? "currentColor" : "none"} />}<span>{isPending ? "Đang lưu..." : isSaved ? "Đã lưu" : "Lưu câu hỏi"}</span></button></div>
                 </div>

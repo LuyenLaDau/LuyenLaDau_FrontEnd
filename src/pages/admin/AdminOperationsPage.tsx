@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { ROUTES } from "../../constants";
 import Pagination from "../../components/ui/Pagination";
 import adminService from "../../services/adminService";
 import { getApiErrorMessage } from "../../utils/apiError";
@@ -12,8 +13,23 @@ const actions: Record<string, string> = { USER_ROLE_CHANGED: "Đổi quyền", U
 const date = (value: string) => new Date(value).toLocaleString("vi-VN");
 function pretty(value: string) { try { return JSON.stringify(JSON.parse(value), null, 2); } catch { return value; } }
 
-export default function AdminOperationsPage() {
-  const [params, setParams] = useSearchParams(); const tab = params.get("tab") === "audit" ? "audit" : params.get("tab") === "mail" ? "mail" : "overview";
+type Section = "overview" | "audit" | "mail";
+const sections = {
+  overview: { title: "Tổng quan quản trị", description: "Thống kê dữ liệu và trạng thái dịch vụ của hệ thống." },
+  audit: { title: "Nhật ký hoạt động", description: "Theo dõi thao tác quản trị và các thay đổi dữ liệu." },
+  mail: { title: "Hàng đợi email", description: "Theo dõi email đang chờ, email thất bại và gửi lại." },
+};
+
+export default function AdminOperationsPage({ section = "overview" }: { section?: Section }) {
+  const [params] = useSearchParams();
+  if (section === "overview") {
+    if (params.get("tab") === "audit") return <Navigate to={ROUTES.ADMIN_AUDIT} replace />;
+    if (params.get("tab") === "mail") return <Navigate to={ROUTES.ADMIN_MAIL_JOBS} replace />;
+  }
+  return <AdminOperationsContent key={section} section={section} />;
+}
+
+function AdminOperationsContent({ section: tab }: { section: Section }) {
   const [page, setPage] = useState(0); const [size, setSize] = useState(12); const [reload, setReload] = useState(0);
   const [targetType, setTargetType] = useState("");
   const [retry, setRetry] = useState<AdminMailJob | null>(null); const [notice, setNotice] = useState("");
@@ -23,11 +39,12 @@ export default function AdminOperationsPage() {
   const [services, setServices] = useState<AdminServices>();
   const [servicesError, setServicesError] = useState("");
   useEffect(() => {
+    if (tab !== "overview") return;
     const controller = new AbortController();
     void adminService.getServices(controller.signal).then(data => { if (!controller.signal.aborted) { setServices(data); setServicesError(""); } })
       .catch(error => { if (!controller.signal.aborted) setServicesError(getApiErrorMessage(error, "Chưa kiểm tra được dịch vụ.")); });
     return () => controller.abort();
-  }, [reload]);
+  }, [tab, reload]);
   useEffect(() => {
     const controller = new AbortController();
     const load = async () => {
@@ -45,8 +62,7 @@ export default function AdminOperationsPage() {
   }, [tab, page, size, key, targetType]);
   const overview = current?.overview;
   const paginated = current?.audit || current?.mail;
-  return <div className="admin-console"><header className="admin-console__header"><div><h1>Quản trị hệ thống</h1><p>Theo dõi dữ liệu, thao tác quản trị và hàng đợi email.</p></div><button className="admin-button" onClick={() => setReload(value => value + 1)}>Tải lại</button></header>
-    <nav className="admin-console__actions" aria-label="Chức năng quản trị">{([ ["overview", "Tổng quan"], ["audit", "Nhật ký quản trị"], ["mail", "Hàng đợi email"] ] as const).map(([value, label]) => <button key={value} className={`admin-button ${tab === value ? "admin-button--gold" : ""}`} aria-current={tab === value ? "page" : undefined} onClick={() => { setPage(0); setParams(value === "overview" ? {} : { tab: value }); }}>{label}</button>)}</nav>
+  return <div className="admin-console"><header className="admin-console__header"><div><h1>{sections[tab].title}</h1><p>{sections[tab].description}</p></div><button className="admin-button" onClick={() => setReload(value => value + 1)}>Tải lại</button></header>
     {notice && <p className="admin-console__notice" role="status">{notice}</p>}
     {!current && <p role="status">Đang tải dữ liệu…</p>}
     {current?.error && <div className="admin-console__notice admin-console__notice--error" role="alert">{current.error}<button className="admin-button" onClick={() => setReload(value => value + 1)}>Thử lại</button></div>}
