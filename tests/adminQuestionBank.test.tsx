@@ -11,6 +11,7 @@ const { getQuestionBank, getQuestionFilters, updateQuestion, deleteQuestion, bat
 vi.mock("../src/services/adminService", () => ({ default: {
   getQuestionBank, getQuestionFilters, updateQuestion, deleteQuestion, batchCreateQuestions,
 } }));
+vi.mock("../src/hooks/useAuth", () => ({ useAuth: () => ({ user: { userId: 10, role: "ADMIN", hasPassword: true } }) }));
 
 const question: AdminQuestionBankResponse = {
   id: "id", question: "Original question", answer: "Original answer", category: "Technical", domain: "General Tech",
@@ -149,4 +150,48 @@ it("shows and retries filter metadata failures", async () => {
   fireEvent.click(screen.getByText("Tải lại bộ lọc"));
   await screen.findByRole("button", { name: "Mid", exact: true });
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("combines category, domain and level filters and clears them back to page zero", async () => {
+  getQuestionBank.mockResolvedValue(page([question], 13, 2));
+  render(<AdminQuestionBankManagementPage />); await screen.findByText("Original question");
+  fireEvent.click(screen.getByRole("button", { name: "Sau", exact: true }));
+  await waitFor(() => expect(getQuestionBank.mock.calls.at(-1)?.[0].page).toBe(1));
+  fireEvent.change(screen.getByLabelText("Danh mục", { exact: true }), { target: { value: "Technical" } });
+  fireEvent.change(screen.getByLabelText("Lĩnh vực", { exact: true }), { target: { value: "General Tech" } });
+  fireEvent.click(screen.getByRole("button", { name: "Mid", exact: true }));
+  await waitFor(() => expect(getQuestionBank.mock.calls.at(-1)?.[0]).toMatchObject({ category: "Technical", domain: "General Tech", level: "Mid", page: 0 }));
+  fireEvent.click(screen.getByRole("button", { name: "Xóa bộ lọc", exact: true }));
+  await waitFor(() => expect(getQuestionBank.mock.calls.at(-1)?.[0]).toMatchObject({ keyword: "", category: "", domain: "", level: "", page: 0 }));
+});
+
+it("labels page-only status counts separately from the total matching questions", async () => {
+  getQuestionBank.mockResolvedValue(page([{ ...question, id: "published", status: "PUBLISHED" }, { ...question, id: "draft", status: "DRAFT" }, { ...question, id: "archived", status: "ARCHIVED" }], 120, 10));
+  render(<AdminQuestionBankManagementPage />);
+  const metrics = await screen.findByRole("region", { name: "Thống kê câu hỏi" });
+  await waitFor(() => expect(within(metrics).getByText("120", { exact: true })).toBeTruthy());
+  expect(within(metrics).getAllByText("1", { exact: true })).toHaveLength(3);
+  expect(within(metrics).getAllByText("Trong trang hiện tại")).toHaveLength(3);
+});
+
+it("keeps archive errors inside the confirmation dialog and leaves the question intact", async () => {
+  deleteQuestion.mockRejectedValue(new Error("Archive failed"));
+  render(<AdminQuestionBankManagementPage />); await screen.findByText("Original question");
+  fireEvent.click(screen.getByTitle("Lưu trữ câu hỏi"));
+  const dialog = screen.getByRole("dialog", { name: "Xác nhận lưu trữ câu hỏi" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Lưu trữ câu hỏi", exact: true }));
+  expect((await within(dialog).findByRole("alert")).textContent).toContain("Archive failed");
+  expect(getQuestionBank).toHaveBeenCalledOnce();
+});
+
+it("opens full question details with keyboard focus and closes them using Escape", async () => {
+  render(<AdminQuestionBankManagementPage />); await screen.findByText("Original question");
+  const opener = screen.getByTitle("Xem chi tiết câu hỏi"); opener.focus(); fireEvent.click(opener);
+  const dialog = screen.getByRole("dialog", { name: "Chi tiết câu hỏi" });
+  expect(within(dialog).getByText("Original answer")).toBeTruthy();
+  expect(within(dialog).getByText("Engineer, Backend")).toBeTruthy();
+  fireEvent.keyDown(dialog, { key: "Tab" });
+  expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Đóng chi tiết" }));
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull(); expect(document.activeElement).toBe(opener);
 });

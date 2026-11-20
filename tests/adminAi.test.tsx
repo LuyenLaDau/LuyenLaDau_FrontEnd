@@ -6,7 +6,7 @@ import AdminRoute from "../src/components/guards/AdminRoute";
 import AdminAiManagementPage from "../src/pages/admin/AdminAiManagementPage";
 
 const { api, auth } = vi.hoisted(() => ({
-  api: { getAiStatus: vi.fn(), testAi: vi.fn(), getKnowledge: vi.fn(), createKnowledge: vi.fn(), updateKnowledge: vi.fn(), deleteKnowledge: vi.fn() },
+  api: { getAiStatus: vi.fn(), getAiSystemAccess: vi.fn(), setAiSystemAccess: vi.fn(), testAi: vi.fn(), getKnowledge: vi.fn(), createKnowledge: vi.fn(), updateKnowledge: vi.fn(), deleteKnowledge: vi.fn() },
   auth: { user: { userId: 1, username: "admin", email: "admin@example.test", role: "ADMIN", hasPassword: true }, isLoading: false, logout: vi.fn() },
 }));
 vi.mock("../src/services/adminService", () => ({ default: api }));
@@ -19,7 +19,7 @@ const open = () => render(<MemoryRouter initialEntries={["/admin/ai"]}><Sidebar 
 </Routes></MemoryRouter>);
 
 beforeEach(() => {
-  vi.resetAllMocks(); auth.user.role = "ADMIN";
+  vi.resetAllMocks(); api.getAiSystemAccess.mockResolvedValue({ enabled: true }); auth.user.role = "ADMIN";
   api.getAiStatus.mockResolvedValue({ reachable: true, provider: "local", model: "fixture-model", embeddingModel: "multilingual", embeddingLoaded: false, contextWindow: 8192, hybridMemoryEnabled: true, recentTurns: 4 });
   api.getKnowledge.mockResolvedValue({ content: [document], totalElements: 1, totalPages: 1, currentPage: 0, pageSize: 12 });
   api.createKnowledge.mockResolvedValue(document); api.updateKnowledge.mockResolvedValue(document); api.deleteKnowledge.mockResolvedValue(undefined);
@@ -126,4 +126,43 @@ it("keeps unavailable knowledge distinct from an empty database and allows retry
   expect(await screen.findByText("Không kết nối được dịch vụ AI")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Tải lại kho tri thức" }));
   expect(await screen.findByText(document.content, { selector: "p" })).toBeTruthy();
+});
+
+it("can submit the same search again after a failed request", async () => {
+  open(); await screen.findByText(document.content, { selector: "p" });
+  api.getKnowledge.mockRejectedValueOnce(new Error("Temporary pooler failure"));
+  fireEvent.change(screen.getByLabelText("Tìm tài liệu"), { target: { value: "indexes" } });
+  fireEvent.click(screen.getByRole("button", { name: "Tìm kiếm", exact: true }));
+  await screen.findByText("Temporary pooler failure");
+  expect(screen.queryByText(document.content, { selector: "p" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Tìm kiếm", exact: true }));
+  expect(await screen.findByText(document.content, { selector: "p" })).toBeTruthy();
+  expect(api.getKnowledge.mock.calls.at(-1)?.slice(0, 3)).toEqual([0, 12, "indexes"]);
+});
+
+it("hides a previous model after status refresh fails and retries independently of knowledge", async () => {
+  open(); await screen.findByText("fixture-model");
+  api.getAiStatus.mockRejectedValueOnce(new Error("Status unavailable"));
+  fireEvent.click(screen.getByRole("button", { name: "Kiểm tra kết nối", exact: true }));
+  await screen.findByText("Status unavailable");
+  expect(screen.queryByText("fixture-model")).toBeNull();
+  expect(screen.getByText(document.content, { selector: "p" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Thử lại kết nối", exact: true }));
+  expect(await screen.findByText("fixture-model")).toBeTruthy();
+  expect(api.getKnowledge).toHaveBeenCalledOnce();
+});
+
+it("clears a search and resets pagination without changing any documents", async () => {
+  api.getKnowledge.mockResolvedValue({ content: [document], totalElements: 13, totalPages: 2 });
+  open(); await screen.findByText(document.content, { selector: "p" });
+  fireEvent.change(screen.getByLabelText("Tìm tài liệu"), { target: { value: "indexes" } });
+  fireEvent.click(screen.getByRole("button", { name: "Tìm kiếm", exact: true }));
+  await screen.findByText(document.content, { selector: "p" });
+  fireEvent.click(screen.getByRole("button", { name: "Sau", exact: true }));
+  await waitFor(() => expect(api.getKnowledge.mock.calls.at(-1)?.[0]).toBe(1));
+  fireEvent.click(screen.getByRole("button", { name: "Xóa tìm kiếm", exact: true }));
+  await waitFor(() => expect(api.getKnowledge.mock.calls.at(-1)?.slice(0, 3)).toEqual([0, 12, ""]));
+  expect((screen.getByLabelText("Tìm tài liệu") as HTMLInputElement).value).toBe("");
+  expect(api.updateKnowledge).not.toHaveBeenCalled();
+  expect(api.deleteKnowledge).not.toHaveBeenCalled();
 });

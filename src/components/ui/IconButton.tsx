@@ -12,13 +12,13 @@ interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<IconButtonVariant, string> = {
   default:
-    "bg-neutral-50 text-primary border border-neutral-200 hover:bg-neutral-100 active:bg-neutral-200",
+    "bg-neutral-50 text-primary border border-neutral-200 hover:bg-neutral-100 hover:text-primary-50 active:bg-neutral-200 active:text-primary",
   primary:
     "bg-primary text-white border border-primary hover:bg-primary-600 active:bg-primary-700",
   secondary:
     "bg-secondary-50 text-secondary-700 border border-secondary-200 hover:bg-secondary-100 active:bg-secondary-200",
   tertiary:
-    "bg-tertiary-50 text-tertiary-700 border border-tertiary-200 hover:bg-tertiary-100 active:bg-tertiary-200",
+    "bg-[#edf4e9] text-[#4C6B4F] border border-[#b6c5b1] hover:bg-[#e0ebdb] active:bg-[#d2e1cc]",
   error:
     "bg-red-50 text-error border border-red-200 hover:bg-red-100 active:bg-red-200",
   ghost:
@@ -26,7 +26,7 @@ const variantClasses: Record<IconButtonVariant, string> = {
 };
 
 const sizeClasses: Record<IconButtonSize, string> = {
-  sm: "w-8 h-8 text-sm",
+  sm: "w-8 h-8 text-base",
   md: "w-10 h-10 text-base",
   lg: "w-12 h-12 text-lg",
 };
@@ -43,6 +43,7 @@ export default function IconButton({
   return (
     <button
       className={`
+        ui-icon-button
         inline-flex items-center justify-center
         rounded-sm
         transition-all duration-200 ease-in-out

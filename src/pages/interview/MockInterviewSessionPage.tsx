@@ -2,8 +2,11 @@ import { Skeleton, ProctorCameraBox } from "../../components";
 import { FiLogOut, FiMic, FiSend, FiCheckCircle, FiLoader, FiAlertCircle, FiStopCircle, FiVolume2, FiVolumeX } from "react-icons/fi";
 import useInterviewRoom from "./useInterviewRoom";
 import LiveVoiceSession from "./LiveVoiceSession";
+import { AiAccessNotice } from "../../hooks/AiAccessProvider";
+import { useAiAccess } from "../../hooks/aiAccessContext";
 
 export default function MockInterviewSessionPage() {
+  const { allowed: aiAllowed } = useAiAccess();
   const room = useInterviewRoom();
   const { navigate, messages, inputResponse, setInputResponse, errorMessage, isLoading, isInitializing,
     isSubmitting, isStreaming, isFinishing, isInterviewCompleted, isStrictMode, currentSessionId, sessionId,
@@ -20,6 +23,7 @@ export default function MockInterviewSessionPage() {
       <div className="live-session__canvas">
         {/* Left Transcript Area */}
         <div className="live-session__transcript-area">
+          <AiAccessNotice />
           {/* Document Header Info */}
           <div className="live-session__doc-header">
             <div>
@@ -42,14 +46,14 @@ export default function MockInterviewSessionPage() {
                 {isStrictMode && (
                   <>
                     <span>•</span>
-                    <span className="font-label text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 bg-secondary/15 text-secondary border border-secondary/40">
+                    <span className="font-label text-base uppercase font-bold tracking-wider px-2 py-0.5 bg-secondary/15 text-secondary border border-secondary/40">
                       CHẾ ĐỘ NGHIÊM NGẶT
                     </span>
                   </>
                 )}
                 {hybridMemoryInfo && (hybridMemoryInfo.provider || hybridMemoryInfo.model) && <>
                   <span>•</span>
-                  <span className="font-label text-[10px] font-bold px-2 py-0.5 bg-secondary/15 text-secondary border border-secondary/40"
+                  <span className="font-label text-base font-bold px-2 py-0.5 bg-secondary/15 text-secondary border border-secondary/40"
                     title={hybridMemoryInfo.status_description || hybridMemoryInfo.model}>
                     {hybridMemoryInfo.provider === "cloud" ? "AI dịch vụ" : ["local", "llama", "ollama"].includes(hybridMemoryInfo.provider || "") ? "AI trên máy" : "AI phỏng vấn"}
                     {hybridMemoryInfo.model && ` · ${hybridMemoryInfo.model}`}
@@ -165,7 +169,7 @@ export default function MockInterviewSessionPage() {
                 <button
                   type="button"
                   onClick={handleFinishInterview}
-                  disabled={isInitializing || isSubmitting || isFinishing}
+                  disabled={!aiAllowed || isInitializing || isSubmitting || isFinishing}
                   className={`live-session__header-finish-btn disabled:opacity-50 ${
                     isTimeUp || isInterviewCompleted ? "live-session__header-finish-btn--highlight" : ""
                   }`}
@@ -209,10 +213,10 @@ export default function MockInterviewSessionPage() {
               <div className="flex items-center gap-2.5">
                 <FiAlertCircle size={20} className="text-error shrink-0 animate-bounce" />
                 <div>
-                  <span className="font-bold text-error text-xs block uppercase tracking-wider">
+                  <span className="font-bold text-error text-base block uppercase tracking-wider">
                     ĐÃ HẾT THỜI LƯỢNG PHỎNG VẤN ({durationMinutes} PHÚT)
                   </span>
-                  <span className="text-xs text-primary/80">
+                  <span className="text-base text-primary/80">
                     Những nội dung chưa gửi sẽ không được chấm sau khi hết giờ. Nhấn nút <strong>FINISH & GRADE</strong> ở góc phải để kết thúc và nhận đánh giá từ AI.
                   </span>
                 </div>
@@ -229,7 +233,7 @@ export default function MockInterviewSessionPage() {
           )}
 
           {errorMessage && (
-            <div className="bg-error/10 border border-error text-error text-xs p-3 mx-4 mt-2 flex items-center justify-between font-mono">
+            <div className="bg-error/10 border border-error text-error text-base p-3 mx-4 mt-2 flex items-center justify-between font-mono">
               <div className="flex items-center gap-2">
                 <FiAlertCircle size={16} className="shrink-0" />
                 <span>⚠️ {errorMessage}</span>
@@ -238,7 +242,7 @@ export default function MockInterviewSessionPage() {
                 <button
                   type="button"
                   onClick={() => navigate("/interviews")}
-                  className="px-2 py-1 bg-error text-white font-label font-bold text-[10px] hover:bg-black uppercase ml-3 shrink-0"
+                  className="px-2 py-1 bg-error text-white font-label font-bold text-base hover:bg-black uppercase ml-3 shrink-0"
                 >
                   Quay lại cấu hình
                 </button>
@@ -257,17 +261,17 @@ export default function MockInterviewSessionPage() {
                       <FiLoader className="animate-spin text-secondary" size={16} />
                     </div>
                     <div>
-                      <div className="font-label text-xs font-bold text-primary flex items-center gap-2">
+                      <div className="font-label text-base font-bold text-primary flex items-center gap-2">
                         <span>AI COACH ĐANG KẾT NỐI</span>
                         <span className="inline-block w-2 h-2 rounded-full bg-secondary animate-ping" />
                       </div>
-                      <p className="font-body text-xs text-primary/70 mt-0.5">
+                      <p className="font-body text-base text-primary/70 mt-0.5">
                         Đang nạp bối cảnh vị trí <strong>{targetRole}</strong> và soạn thảo câu hỏi mở đầu thực chiến...
                       </p>
                     </div>
                   </div>
                   <div className="hidden sm:block">
-                    <span className="font-label text-[10px] uppercase font-bold tracking-wider px-2 py-1 bg-secondary/10 text-secondary border border-secondary/30">
+                    <span className="font-label text-base uppercase font-bold tracking-wider px-2 py-1 bg-secondary/10 text-secondary border border-secondary/30">
                       INITIALIZING // 01
                     </span>
                   </div>
@@ -458,7 +462,7 @@ export default function MockInterviewSessionPage() {
                     <button
                       type="button"
                       onClick={handleToggleMic}
-                      disabled={isInitializing || isSubmitting || isFinishing || isInterviewCompleted || isTimeUp}
+                      disabled={!aiAllowed || isInitializing || isSubmitting || isFinishing || isInterviewCompleted || isTimeUp}
                       className={`live-session__mic-btn ${isMicActive ? "live-session__mic-btn--active" : ""}`}
                       title={isMicActive ? "Tắt micro" : "Bật micro (Voice input)"}
                     >
@@ -486,6 +490,7 @@ export default function MockInterviewSessionPage() {
                         type="button"
                         onClick={handleSubmitResponse}
                         disabled={
+                          !aiAllowed ||
                           isInitializing ||
                           isSubmitting ||
                           isFinishing ||

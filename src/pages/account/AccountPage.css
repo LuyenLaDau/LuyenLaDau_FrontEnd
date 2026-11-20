@@ -1,16 +1,16 @@
 .account-page { max-width: 1100px; margin: 0 auto; padding-bottom: 2rem; }
 .account-page__header { padding-bottom: 1.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid #1c1c1c; }
-.account-page__back { display: inline-block; margin-bottom: 1rem; font-size: .8125rem; color: #66645d; text-decoration: none; }
+.account-page__back { display: inline-block; margin-bottom: 1rem; font-size: 1rem; color: #66645d; text-decoration: none; }
 .account-page__header h1 { font: 800 2rem/1.3 var(--font-headline); }
-.account-page__header p { margin-top: .7rem; color: #66645d; font-size: .875rem; line-height: 1.8; }
+.account-page__header p { margin-top: .7rem; color: #66645d; font-size: 1rem; line-height: 1.8; }
 .account-page__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
 .account-card { min-width: 0; padding: 1.5rem; background: #fffdf8; border: 1px solid #d8d4c8; }
 .account-card h2 { font: 700 1.3rem/1.5 var(--font-headline); margin-bottom: 1.25rem; }
-.account-card > p { color: #66645d; font-size: .8125rem; line-height: 1.8; margin-bottom: 1rem; }
+.account-card > p { color: #66645d; font-size: 1rem; line-height: 1.8; margin-bottom: 1rem; }
 .account-card form { display: flex; flex-direction: column; gap: 1.25rem; }
 .account-card > button { margin-top: 1rem; }
 .account-card > div, .account-card .account-card__status { margin: 1rem 0; }
-.account-card .account-card__status { color: #4c6b4f; font-size: .75rem; }
+.account-card .account-card__status { color: #4c6b4f; font-size: 1rem; }
 .account-card input { min-width: 0; }
 .account-card button { white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 1000px) { .account-page__grid { grid-template-columns: minmax(0, 1fr); } }

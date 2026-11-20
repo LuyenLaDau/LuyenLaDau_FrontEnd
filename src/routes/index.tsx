@@ -8,6 +8,7 @@ import InterviewHistoryPage from "../pages/interview/InterviewHistoryPage";
 import InterviewAttemptPage from "../pages/interview/InterviewAttemptPage";
 import AdminOperationsPage from "../pages/admin/AdminOperationsPage";
 import AdminAiManagementPage from "../pages/admin/AdminAiManagementPage";
+import { AiAccessProvider } from "../hooks/AiAccessProvider";
 import {
   LoginPage,
   RegisterPage,
@@ -77,7 +78,7 @@ const router = createBrowserRouter([
       // Fullscreen (authenticated, distraction-free, no sidebar)
       {
         path: "/interviews/session",
-        element: <MockInterviewSessionPage />,
+        element: <AiAccessProvider><MockInterviewSessionPage /></AiAccessProvider>,
       },
 
       // Main app (authenticated with sidebar)

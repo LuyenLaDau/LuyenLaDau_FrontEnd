@@ -4,23 +4,25 @@ import {
   FiSearch,
   FiPlus,
   FiEdit2,
-  FiTrash2,
+  FiArchive,
   FiEye,
   FiAlertTriangle,
   FiBookOpen,
   FiUploadCloud,
   FiLayers,
-  FiAward,
-  FiHelpCircle,
+  FiRefreshCw,
+  FiX,
   FiCheck,
 } from "react-icons/fi";
 import adminService from "../../services/adminService";
 import ContentStatusActions from "./ContentStatusActions";
+import AdminActionModal from "./AdminActionModal";
 import AdminQuestionBankFormModal from "./AdminQuestionBankFormModal";
 import AdminQuestionBankBatchModal from "./AdminQuestionBankBatchModal";
 import AdminQuestionBankDetailModal from "./AdminQuestionBankDetailModal";
 import Pagination from "../../components/ui/Pagination";
 import "./AdminContent.css";
+import "./AdminQuestionBankManagementPage.css";
 import type {
   AdminQuestionBankResponse,
   AdminQuestionBankFilters,
@@ -29,9 +31,16 @@ import type {
 } from "../../types/admin.types";
 import type { QuestionBankFilters, PaginatedResponse } from "../../types";
 
+const count = (value: number) => value.toLocaleString("vi-VN");
+function Tags({ values, skills = false }: { values: string[]; skills?: boolean }) {
+  return <div className={"admin-question-console__tags" + (skills ? " admin-question-console__tags--skills" : "")}>
+    {values.slice(0, 2).map((value, index) => <span key={index}>{value}</span>)}
+    {values.length > 2 && <span title={values.slice(2).join(", ")}>+{values.length - 2}</span>}
+  </div>;
+}
+
 export default function AdminQuestionBankManagementPage() {
   // ── State ──
-  const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const [metadataRevision, setMetadataRevision] = useState(0);
@@ -76,7 +85,6 @@ export default function AdminQuestionBankManagementPage() {
 
   // Delete confirmation
   const [deleteTarget, setDeleteTarget] = useState<AdminQuestionBankResponse | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   // ── Fetch filters metadata on mount ──
   useEffect(() => {
@@ -183,515 +191,59 @@ export default function AdminQuestionBankManagementPage() {
 
   const handleDeleteConfirm = async () => {
     if (!deleteTarget) return;
-    setIsDeleting(true);
-    try {
-      await adminService.deleteQuestion(deleteTarget.id);
-      setSuccessMessage("Đã lưu trữ câu hỏi. Bạn có thể khôi phục bản nháp sau.");
-      setDeleteTarget(null);
-      refreshMetadata();
-      refreshQuestions();
-    } catch (error: unknown) {
-      setError(getApiErrorMessage(error, "Không thể xóa câu hỏi"));
-    } finally {
-      setIsDeleting(false);
-    }
+    await adminService.deleteQuestion(deleteTarget.id);
+    setSuccessMessage("Đã lưu trữ câu hỏi. Bạn có thể khôi phục bản nháp sau.");
+    setDeleteTarget(null);
+    refreshMetadata();
+    refreshQuestions();
   };
 
-  // Level badge styling helper — strictly matches brutalist theme
-  const getLevelClass = (level: string) => {
-    const l = (level || "").toLowerCase();
-    if (l.includes("junior") || l.includes("intern") || l.includes("fresher")) {
-      return "admin-problems__diff--easy";
-    }
-    if (l.includes("mid")) {
-      return "admin-problems__diff--medium";
-    }
-    if (l.includes("senior") || l.includes("lead") || l.includes("expert")) {
-      return "admin-problems__diff--hard";
-    }
-    return "admin-problems__diff--easy";
-  };
-
-  return (
-    <div className="admin-problems">
-      {/* ── Header ── */}
-      <div className="admin-problems__header">
-        <div>
-          <h1 className="admin-problems__title">Ngân Hàng Câu Hỏi</h1>
-          <span className="admin-problems__meta">
-            {totalElements} câu hỏi khớp bộ lọc
-          </span>
-        </div>
-        <div style={{ display: "flex", gap: "0.75rem" }}>
-          <button
-            onClick={() => setShowBatchModal(true)}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.5rem",
-              padding: "0.6rem 1.2rem",
-              backgroundColor: "#FFFFFF",
-              color: "#1C1C1C",
-              border: "1px solid #1C1C1C",
-              borderRadius: 0,
-              fontFamily: "var(--font-label)",
-              fontSize: "0.6875rem",
-              fontWeight: 700,
-              cursor: "pointer",
-              transition: "all 0.15s",
-              textTransform: "uppercase",
-              letterSpacing: "0.05em",
-              boxShadow: "3px 3px 0px #1C1C1C",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = "translate(-1px, -1px)";
-              e.currentTarget.style.boxShadow = "5px 5px 0px #1C1C1C";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = "none";
-              e.currentTarget.style.boxShadow = "3px 3px 0px #1C1C1C";
-            }}
-          >
-            <FiUploadCloud size={15} />
-            Import JSON
-          </button>
-          <button className="admin-problems__create-btn" onClick={handleOpenCreate}>
-            <FiPlus size={15} />
-            Tạo Câu Hỏi Mới
-          </button>
-        </div>
+  const refreshAll = () => { refreshQuestions(); refreshMetadata(); };
+  const hasFilters = !!(filters.keyword || filters.category || filters.level || filters.domain);
+  const clearFilters = () => setFilters(previous => ({ ...previous, keyword: "", category: "", level: "", domain: "", page: 0 }));
+  const metrics = [
+    { label: "Câu hỏi khớp bộ lọc", value: totalElements, note: "", icon: FiBookOpen },
+    { label: "Đã xuất bản", value: questions.filter(question => !question.status || question.status === "PUBLISHED").length, note: "Trong trang hiện tại", icon: FiCheck },
+    { label: "Bản nháp", value: questions.filter(question => question.status === "DRAFT").length, note: "Trong trang hiện tại", icon: FiEdit2 },
+    { label: "Đã lưu trữ", value: questions.filter(question => question.status === "ARCHIVED").length, note: "Trong trang hiện tại", icon: FiArchive },
+  ];
+  const categories = Array.from(new Set([...filterOptions.categories, filters.category || ""])).filter(Boolean);
+  const domains = Array.from(new Set([...filterOptions.domains, filters.domain || ""])).filter(Boolean);
+  return <div className="admin-question-console">
+    <header className="admin-question-console__header"><h1>Quản lý câu hỏi</h1><div className="admin-question-console__header-actions">
+      <button className="admin-question-console__button" disabled={isLoading} onClick={refreshAll}><FiRefreshCw size={14} />Làm mới dữ liệu</button>
+      <button className="admin-question-console__button" onClick={() => setShowBatchModal(true)}><FiUploadCloud size={15} />Import JSON</button>
+      <button className="admin-question-console__button admin-question-console__button--primary" onClick={handleOpenCreate}><FiPlus size={15} />Thêm câu hỏi</button>
+    </div></header>
+    <section className="admin-question-console__metrics" aria-label="Thống kê câu hỏi" aria-busy={isLoading}>{metrics.map(({ label, value, note, icon: Icon }) => <article key={label}>
+      <div><span>{label}</span><Icon size={18} aria-hidden="true" /></div><strong>{currentResult?.data ? count(value) : "—"}</strong>{note && <p>{note}</p>}
+    </article>)}</section>
+    {successMessage && <div className="admin-question-console__notice" role="status"><FiCheck size={17} /><span>{successMessage}</span><button className="admin-question-console__icon-button" aria-label="Đóng thông báo" onClick={() => setSuccessMessage(null)}><FiX size={16} /></button></div>}
+    {metadataError && <div className="admin-question-console__notice admin-question-console__notice--error" role="alert"><FiAlertTriangle size={17} /><span>{metadataError}</span><button className="admin-question-console__text-button" onClick={refreshMetadata}>Tải lại bộ lọc</button></div>}
+    <section className="admin-question-console__panel" aria-labelledby="admin-question-list-title">
+      <div className="admin-question-console__panel-header"><div><h2 id="admin-question-list-title">Ngân hàng câu hỏi</h2><p>{currentResult?.data ? count(totalElements) + " câu hỏi khớp bộ lọc" : listError ? "Chưa tải được danh sách câu hỏi" : "Đang cập nhật danh sách…"}</p></div>
+        <label className="admin-question-console__search"><span className="admin-question-console__sr-only">Tìm câu hỏi</span><FiSearch size={17} aria-hidden="true" /><input maxLength={200} placeholder="Tìm theo nội dung câu hỏi hoặc đáp án..." value={filters.keyword} onChange={handleSearch} />{filters.keyword && <button className="admin-question-console__icon-button" aria-label="Xóa từ khóa tìm kiếm" onClick={() => setFilters(previous => ({ ...previous, keyword: "", page: 0 }))}><FiX size={14} /></button>}</label>
       </div>
-
-      {/* ── Stats Cards ── */}
-      <div className="admin-problems__stats">
-        <div className="admin-problems__stat-card">
-          <FiBookOpen size={20} />
-          <div>
-            <span className="admin-problems__stat-value">{totalElements}</span>
-            <span className="admin-problems__stat-label">Câu hỏi khớp bộ lọc</span>
-          </div>
-        </div>
-
-        <div className="admin-problems__stat-card admin-problems__stat-card--easy">
-          <FiAward size={20} />
-          <div>
-            <span className="admin-problems__stat-value">
-              {questions.filter((q) => (q.level || "").toLowerCase().includes("junior")).length}
-            </span>
-            <span className="admin-problems__stat-label">Junior / Entry (trang này)</span>
-          </div>
-        </div>
-
-        <div className="admin-problems__stat-card admin-problems__stat-card--medium">
-          <FiAward size={20} />
-          <div>
-            <span className="admin-problems__stat-value">
-              {questions.filter((q) => (q.level || "").toLowerCase().includes("mid")).length}
-            </span>
-            <span className="admin-problems__stat-label">Mid-Level (trang này)</span>
-          </div>
-        </div>
-
-        <div className="admin-problems__stat-card admin-problems__stat-card--hard">
-          <FiLayers size={20} />
-          <div>
-            <span className="admin-problems__stat-value">
-              {filterOptions.categories.length}
-            </span>
-            <span className="admin-problems__stat-label">Danh Mục (Categories)</span>
-          </div>
-        </div>
+      <div className="admin-question-console__filters"><label>Danh mục<select aria-label="Danh mục" value={filters.category} onChange={event => handleCategoryFilter(event.target.value)}><option value="">Tất cả danh mục</option>{categories.map(category => <option key={category} value={category}>{category}</option>)}</select></label>
+        <label>Lĩnh vực<select aria-label="Lĩnh vực" value={filters.domain} onChange={event => setFilters(previous => ({ ...previous, domain: event.target.value, page: 0 }))}><option value="">Tất cả lĩnh vực</option>{domains.map(domain => <option key={domain} value={domain}>{domain}</option>)}</select></label>
+        {hasFilters && <button className="admin-question-console__text-button" onClick={clearFilters}><FiX size={13} />Xóa bộ lọc</button>}
       </div>
-
-      {/* ── Success banner ── */}
-      {successMessage && (
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "0.75rem",
-            padding: "0.75rem 1rem",
-            backgroundColor: "rgba(46, 125, 50, 0.08)",
-            border: "1px solid #2E7D32",
-            borderRadius: 0,
-            boxShadow: "2px 2px 0px #2E7D32",
-            color: "#2E7D32",
-            fontFamily: "var(--font-label)",
-            fontSize: "0.75rem",
-            fontWeight: 700,
-            textTransform: "uppercase",
-            letterSpacing: "0.05em",
-            marginBottom: "1.5rem",
-          }}
-        >
-          <FiCheck size={16} />
-          <span>{successMessage}</span>
-        </div>
-      )}
-
-      {/* ── Error Banner ── */}
-      {(error || listError) && (
-        <div className="admin-problems__error" role="alert">
-          <FiAlertTriangle size={16} />
-          <span>{error || listError}</span>
-          <button onClick={() => { setError(null); refreshQuestions(); }}>Thử lại</button>
-        </div>
-      )}
-      {metadataError && (
-        <div className="admin-problems__error" role="alert">
-          <span>{metadataError}</span>
-          <button onClick={refreshMetadata}>Tải lại bộ lọc</button>
-        </div>
-      )}
-
-      {/* ── Search & Filter Toolbar ── */}
-      <div className="admin-problems__toolbar">
-        <div className="admin-problems__search">
-          <FiSearch size={16} />
-          <input
-            type="text"
-            placeholder="Tìm theo nội dung câu hỏi hoặc đáp án..."
-            value={filters.keyword}
-            onChange={handleSearch}
-            className="admin-problems__search-input"
-          />
-        </div>
-
-        {/* Category dropdown */}
-        <select
-          value={filters.category}
-          onChange={(e) => handleCategoryFilter(e.target.value)}
-          style={{
-            height: 38,
-            padding: "0 0.85rem",
-            border: "1px solid #1C1C1C",
-            borderRadius: 0,
-            backgroundColor: "#FFFFFF",
-            color: "#1C1C1C",
-            fontFamily: "var(--font-label)",
-            fontSize: "0.6875rem",
-            fontWeight: 700,
-            textTransform: "uppercase",
-            letterSpacing: "0.05em",
-            cursor: "pointer",
-            outline: "none",
-          }}
-        >
-          <option value="">TẤT CẢ DANH MỤC</option>
-          {filterOptions.categories.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-
-        {/* Level filter */}
-        <div className="admin-problems__filters">
-          {Array.from(new Set(["", ...filterOptions.levels, filters.level || ""])).map((lvl) => (
-            <button
-              key={lvl}
-              className={`admin-problems__filter-btn ${filters.level === lvl ? "admin-problems__filter-btn--active" : ""}`}
-              onClick={() => handleLevelFilter(lvl)}
-            >
-              {lvl || "Tất cả"}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* ── Table ── */}
-      <div className="admin-problems__table-wrapper">
-        {isLoading ? (
-          <div className="admin-problems__loading">
-            <div className="route-guard-loading__spinner" />
-            <p>Đang tải danh sách câu hỏi...</p>
-          </div>
-        ) : listError ? (
-          <div className="admin-problems__empty"><p>Không thể tải danh sách câu hỏi</p></div>
-        ) : questions.length === 0 ? (
-          <div className="admin-problems__empty">
-            <FiHelpCircle size={40} />
-            <p>Không tìm thấy câu hỏi nào</p>
-          </div>
-        ) : (
-          <table className="admin-problems__table">
-            <thead>
-              <tr>
-                <th style={{ width: 45 }}>#</th>
-                <th style={{ width: "32%" }}>Câu Hỏi</th>
-                <th style={{ width: "16%" }}>Danh Mục / Lĩnh Vực</th>
-                <th style={{ width: "10%" }}>Cấp Độ</th>
-                <th style={{ width: "16%" }}>Target Roles</th>
-                <th style={{ width: "14%" }}>Skills</th>
-                <th style={{ width: "12%", textAlign: "right" }}>Thao Tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {questions.map((q, idx) => (
-                <tr key={q.id}>
-                  {/* Index */}
-                  <td style={{ color: "#9CA3AF", fontSize: 12, fontFamily: "var(--font-label)" }}>
-                    {filters.page * filters.size + idx + 1}
-                  </td>
-
-                  {/* Question text */}
-                  <td>
-                    <div
-                      onClick={() => setDetailTarget(q)}
-                      style={{
-                        fontWeight: 600,
-                        color: "#1C1C1C",
-                        cursor: "pointer",
-                        display: "-webkit-box",
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: "vertical",
-                        overflow: "hidden",
-                        lineHeight: 1.45,
-                      }}
-                      title={q.question}
-                    >
-                      {q.question}
-                    </div>
-                  </td>
-
-                  {/* Category & Domain */}
-                  <td>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                      <span className="admin-problems__category" style={{ color: "#1C1C1C", fontWeight: 700 }}>
-                      {q.category}
-                      </span>
-                      {q.domain && (
-                        <span
-                          style={{
-                            fontFamily: "var(--font-label)",
-                            fontSize: "0.625rem",
-                            fontWeight: 600,
-                            color: "rgba(28, 28, 28, 0.5)",
-                            textTransform: "uppercase",
-                            letterSpacing: "0.04em",
-                          }}
-                        >
-                          {q.domain}
-                        </span>
-                      )}
-                    </div>
-                  </td>
-
-                  {/* Level */}
-                  <td>
-                    <span className={`admin-problems__diff ${getLevelClass(q.level)}`}>
-                      {q.level}
-                    </span>
-                  </td>
-
-                  {/* Target Roles */}
-                  <td>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                      {(q.targetRoles || []).slice(0, 2).map((role, rIdx) => (
-                        <span
-                          key={rIdx}
-                          style={{
-                            display: "inline-block",
-                            padding: "0.15rem 0.45rem",
-                            border: "1px solid rgba(28, 28, 28, 0.25)",
-                            borderRadius: 0,
-                            backgroundColor: "#FFFFFF",
-                            color: "#1C1C1C",
-                            fontFamily: "var(--font-label)",
-                            fontSize: "0.625rem",
-                            fontWeight: 700,
-                            textTransform: "uppercase",
-                            letterSpacing: "0.04em",
-                          }}
-                        >
-                          {role}
-                        </span>
-                      ))}
-                      {(q.targetRoles || []).length > 2 && (
-                        <span
-                          style={{
-                            display: "inline-block",
-                            padding: "0.15rem 0.35rem",
-                            border: "1px solid rgba(28, 28, 28, 0.15)",
-                            borderRadius: 0,
-                            fontFamily: "var(--font-label)",
-                            fontSize: "0.625rem",
-                            fontWeight: 700,
-                            color: "rgba(28, 28, 28, 0.5)",
-                          }}
-                        >
-                          +{q.targetRoles.length - 2}
-                        </span>
-                      )}
-                    </div>
-                  </td>
-
-                  {/* Skills */}
-                  <td>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                      {(q.skills || []).slice(0, 2).map((s, sIdx) => (
-                        <span
-                          key={sIdx}
-                          style={{
-                            display: "inline-block",
-                            padding: "0.15rem 0.45rem",
-                            border: "1px solid rgba(138, 109, 31, 0.35)",
-                            borderRadius: 0,
-                            backgroundColor: "rgba(138, 109, 31, 0.08)",
-                            color: "#8A6D1F",
-                            fontFamily: "var(--font-label)",
-                            fontSize: "0.625rem",
-                            fontWeight: 700,
-                            textTransform: "uppercase",
-                            letterSpacing: "0.04em",
-                          }}
-                        >
-                          {s}
-                        </span>
-                      ))}
-                      {(q.skills || []).length > 2 && (
-                        <span
-                          style={{
-                            display: "inline-block",
-                            padding: "0.15rem 0.35rem",
-                            border: "1px solid rgba(138, 109, 31, 0.2)",
-                            borderRadius: 0,
-                            fontFamily: "var(--font-label)",
-                            fontSize: "0.625rem",
-                            fontWeight: 700,
-                            color: "#8A6D1F",
-                          }}
-                        >
-                          +{q.skills.length - 2}
-                        </span>
-                      )}
-                    </div>
-                  </td>
-
-                  {/* Actions */}
-                  <td style={{ textAlign: "right" }}>
-                    <div className="admin-console__actions"><ContentStatusActions kind="question-bank" id={q.id} title={q.question} status={q.status} version={q.version} onChanged={refreshQuestions} /></div>
-                    <div className="admin-problems__actions" style={{ justifyContent: "flex-end" }}>
-                      <button
-                        className="admin-problems__action-btn"
-                        title="Xem chi tiết câu hỏi"
-                        onClick={() => setDetailTarget(q)}
-                      >
-                        <FiEye size={14} />
-                      </button>
-                      <button
-                        className="admin-problems__action-btn admin-problems__action-btn--edit"
-                        title="Sửa câu hỏi"
-                        onClick={() => handleOpenEdit(q)}
-                      >
-                        <FiEdit2 size={14} />
-                      </button>
-                      <button
-                        className="admin-problems__action-btn admin-problems__action-btn--delete"
-                        title="Lưu trữ câu hỏi"
-                        disabled={q.status === "ARCHIVED"}
-                        onClick={() => setDeleteTarget(q)}
-                      >
-                        <FiTrash2 size={14} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-
-      {/* ── Pagination (Consistent with Admin Problems & Users) ── */}
-      {!isLoading && !listError && <Pagination page={filters.page} pageSize={filters.size} totalElements={totalElements} totalPages={totalPages}
-        onPageChange={handlePageChange} onPageSizeChange={size => setFilters(previous => ({ ...previous, size, page: 0 }))} />}
-
-      {/* ── Create / Edit Modal ── */}
-      {showFormModal && (
-        <AdminQuestionBankFormModal
-          key={editTarget?.id || "create"}
-          question={editTarget}
-          categories={filterOptions.categories}
-          levels={filterOptions.levels}
-          domains={filterOptions.domains}
-          onSave={handleSaveQuestion}
-          onClose={() => {
-            setShowFormModal(false);
-            setEditTarget(null);
-          }}
-          isSaving={isSaving}
-        />
-      )}
-
-      {/* ── Batch Import Modal ── */}
-      {showBatchModal && (
-        <AdminQuestionBankBatchModal
-          onImport={handleBatchImport}
-          onClose={() => setShowBatchModal(false)}
-          isImporting={isImporting}
-        />
-      )}
-
-      {/* ── Detail Modal ── */}
-      {detailTarget && (
-        <AdminQuestionBankDetailModal
-          question={detailTarget}
-          onClose={() => setDetailTarget(null)}
-          onEdit={() => handleOpenEdit(detailTarget)}
-        />
-      )}
-
-      {/* ── Delete Confirmation Dialog ── */}
-      {deleteTarget && (
-        <div
-          className="admin-problems__delete-overlay"
-          onClick={() => !isDeleting && setDeleteTarget(null)}
-        >
-          <div
-            className="admin-problems__delete-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="admin-problems__delete-icon">
-              <FiAlertTriangle size={24} />
-            </div>
-            <h3 className="admin-problems__delete-title">Xác nhận lưu trữ câu hỏi</h3>
-            <p className="admin-problems__delete-desc">
-              Câu hỏi sẽ được ẩn khỏi ngân hàng câu hỏi của người dùng. Bạn có thể khôi phục bản nháp và xuất bản lại sau.
-            </p>
-            <p
-              style={{
-                fontSize: 13,
-                fontWeight: 600,
-                color: "#1C1C1C",
-                backgroundColor: "#FFFFFF",
-                border: "1px solid #1C1C1C",
-                borderRadius: 0,
-                padding: "8px 12px",
-                marginBottom: 16,
-              }}
-            >
-              {deleteTarget.question}
-            </p>
-            <div className="admin-problems__delete-actions">
-              <button
-                className="admin-problems__delete-cancel"
-                onClick={() => setDeleteTarget(null)}
-                disabled={isDeleting}
-              >
-                Hủy
-              </button>
-              <button
-                className="admin-problems__delete-confirm"
-                onClick={handleDeleteConfirm}
-                disabled={isDeleting}
-              >
-                {isDeleting ? "Đang lưu trữ..." : "Lưu trữ câu hỏi"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+      <div className="admin-question-console__levels"><span>Cấp độ</span><div role="group" aria-label="Lọc theo cấp độ">{Array.from(new Set(["", ...filterOptions.levels, filters.level || ""])).map(level => <button key={level} aria-pressed={filters.level === level} onClick={() => handleLevelFilter(level)}>{level || "Tất cả"}</button>)}</div></div>
+      {isLoading ? <div className="admin-question-console__state" role="status"><FiRefreshCw className="admin-question-console__spin" size={24} /><p>Đang tải danh sách câu hỏi...</p></div> : listError ?
+        <div className="admin-question-console__state admin-question-console__state--error" role="alert"><FiAlertTriangle size={30} /><h3>Chưa tải được câu hỏi</h3><p>{listError}</p><button className="admin-question-console__button" onClick={refreshQuestions}><FiRefreshCw size={14} />Thử lại</button></div> : questions.length === 0 ?
+        <div className="admin-question-console__state"><FiBookOpen size={30} /><h3>Không tìm thấy câu hỏi nào</h3><p>{hasFilters ? "Thử thay đổi từ khóa hoặc xóa bộ lọc để xem lại danh sách." : "Thêm câu hỏi đầu tiên hoặc nhập nội dung từ JSON."}</p><button className="admin-question-console__button" onClick={hasFilters ? clearFilters : handleOpenCreate}>{hasFilters ? "Xem tất cả câu hỏi" : "Thêm câu hỏi"}</button></div> :
+        <div className="admin-question-console__table-wrap" role="region" aria-label="Bảng câu hỏi" tabIndex={0}><table><thead><tr><th scope="col">Nội dung câu hỏi</th><th scope="col">Phân loại</th><th scope="col">Vị trí & kỹ năng</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead><tbody>{questions.map((question, index) => <tr key={question.id}>
+          <td><div className="admin-question-console__question-cell"><span className="admin-question-console__number">{String(filters.page * filters.size + index + 1).padStart(2, "0")}</span><div><button className="admin-question-console__question-title" onClick={() => setDetailTarget(question)} title={question.question}>{question.question}</button><p className="admin-question-console__answer">{question.answer}</p></div></div></td>
+          <td><strong className="admin-question-console__category"><FiLayers size={12} />{question.category}</strong>{question.domain && <small className="admin-question-console__domain">{question.domain}</small>}<span className="admin-question-console__level-badge">{question.level}</span></td>
+          <td><Tags values={question.targetRoles || []} /><Tags values={question.skills || []} skills />{!question.targetRoles?.length && !question.skills?.length && <span className="admin-question-console__muted">Chưa gắn vị trí / kỹ năng</span>}</td>
+          <td><div className="admin-question-console__publication"><ContentStatusActions kind="question-bank" id={question.id} title={question.question} status={question.status} version={question.version} onChanged={refreshQuestions} /></div></td>
+          <td><div className="admin-question-console__actions"><button className="admin-question-console__icon-button" title="Xem chi tiết câu hỏi" aria-label="Xem chi tiết câu hỏi" onClick={() => setDetailTarget(question)}><FiEye size={15} /></button><button className="admin-question-console__icon-button" title="Sửa câu hỏi" aria-label="Sửa câu hỏi" onClick={() => handleOpenEdit(question)}><FiEdit2 size={14} /></button><button className="admin-question-console__icon-button" title="Lưu trữ câu hỏi" aria-label="Lưu trữ câu hỏi" disabled={question.status === "ARCHIVED"} onClick={() => setDeleteTarget(question)}><FiArchive size={14} /></button></div></td>
+        </tr>)}</tbody></table></div>}
+      {!isLoading && !listError && <div className="admin-question-console__pagination"><Pagination page={filters.page} pageSize={filters.size} totalElements={totalElements} totalPages={totalPages} onPageChange={handlePageChange} onPageSizeChange={size => setFilters(previous => ({ ...previous, size, page: 0 }))} /></div>}
+    </section>
+    {showFormModal && <AdminQuestionBankFormModal key={editTarget?.id || "create"} question={editTarget} categories={filterOptions.categories} levels={filterOptions.levels} domains={filterOptions.domains} onSave={handleSaveQuestion} onClose={() => { setShowFormModal(false); setEditTarget(null); }} isSaving={isSaving} />}
+    {showBatchModal && <AdminQuestionBankBatchModal onImport={handleBatchImport} onClose={() => setShowBatchModal(false)} isImporting={isImporting} />}
+    {detailTarget && <AdminQuestionBankDetailModal question={detailTarget} onClose={() => setDetailTarget(null)} onEdit={() => handleOpenEdit(detailTarget)} />}
+    {deleteTarget && <AdminActionModal title="Xác nhận lưu trữ câu hỏi" description={deleteTarget.question + ". Câu hỏi sẽ được ẩn khỏi ngân hàng câu hỏi của người dùng. Bạn có thể khôi phục bản nháp và xuất bản lại sau."} confirmLabel="Lưu trữ câu hỏi" requireIdentity={false} onClose={() => setDeleteTarget(null)} onConfirm={handleDeleteConfirm} />}
+  </div>;
 }

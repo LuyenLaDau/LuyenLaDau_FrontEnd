@@ -32,6 +32,7 @@ apiClient.interceptors.request.use((config) => {
 
 apiClient.interceptors.response.use(response => response, async (error: unknown) => {
   if (!axios.isAxiosError(error)) return Promise.reject(error);
+  if (error.config?.url !== "/account/ai-access" && [1216, 1217, 1218].includes(error.response?.data?.code)) window.dispatchEvent(new Event("lld-ai-access-changed"));
   const original = error.config as RetryConfig | undefined;
   const authMutation = original?.url && ["/auth/login", "/auth/register", "/auth/google", "/auth/refresh", "/auth/logout", "/auth/forgot-password", "/auth/reset-password", "/auth/verify-email", "/auth/verification-code"].includes(original.url);
   if (error.response?.status !== 401 || !original || original._retry || authMutation) return Promise.reject(error);

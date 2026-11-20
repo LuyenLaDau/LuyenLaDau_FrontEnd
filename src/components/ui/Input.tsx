@@ -30,7 +30,7 @@ export default function Input({
         <div className="flex items-center justify-between">
           <label
             htmlFor={inputId}
-            className="font-label text-xs font-bold uppercase tracking-wider text-[#1C1C1C]"
+            className="font-label text-base font-bold uppercase tracking-wider text-[#1C1C1C]"
           >
             {label}
           </label>
@@ -51,7 +51,7 @@ export default function Input({
             ${leftIcon ? "pl-8 pr-0" : "px-0"}
             bg-transparent
             border-0 border-b-2
-            font-body text-sm text-[#1C1C1C] placeholder:text-charcoal/50
+            font-body text-base text-[#1C1C1C] placeholder:text-charcoal/50
             transition-colors duration-200
             focus:outline-none focus:border-[#8A6D1F]
             ${error ? "border-[#D32F2F]" : "border-[#1C1C1C]"}
@@ -62,6 +62,7 @@ export default function Input({
         {isPassword && (
           <button
             type="button"
+            disabled={rest.disabled}
             onClick={() => setShowPassword(!showPassword)}
             className="absolute right-0 top-1/2 -translate-y-1/2 p-1 text-charcoal/60 hover:text-[#8A6D1F] transition-colors"
             aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
@@ -71,7 +72,7 @@ export default function Input({
         )}
       </div>
       {error && (
-        <p className="text-xs text-[#D32F2F] font-body mt-0.5">{error}</p>
+        <p className="text-base text-[#D32F2F] font-body mt-0.5">{error}</p>
       )}
     </div>
   );

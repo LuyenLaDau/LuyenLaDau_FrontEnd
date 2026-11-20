@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { getApiErrorMessage } from "../../utils/apiError";
 import { FiX, FiSave, FiAlertCircle } from "react-icons/fi";
+import { useAdminDialog } from "./useAdminDialog";
 import type {
   AdminQuestionBankResponse,
   CreateAdminQuestionRequest,
@@ -29,6 +30,7 @@ export default function AdminQuestionBankFormModal({
   isSaving,
 }: Props) {
   const isEdit = !!question;
+  const { titleId, ...dialog } = useAdminDialog(onClose, isSaving);
 
   // Form state
   const [questionText, setQuestionText] = useState(() => question?.question || "");
@@ -95,13 +97,14 @@ export default function AdminQuestionBankFormModal({
   return (
     <div className="admin-problem-modal__overlay" onClick={() => !isSaving && onClose()}>
       <div
+        {...dialog}
         className="admin-problem-modal"
         style={{ maxWidth: 760, maxHeight: "90vh", display: "flex", flexDirection: "column" }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="admin-problem-modal__header">
-          <h2 className="admin-problem-modal__title">
+          <h2 id={titleId} className="admin-problem-modal__title">
             {isEdit ? "Chỉnh Sửa Câu Hỏi" : "Tạo Câu Hỏi Mới"}
           </h2>
           <button
@@ -109,6 +112,7 @@ export default function AdminQuestionBankFormModal({
             onClick={onClose}
             disabled={isSaving}
             type="button"
+            aria-label="Đóng form câu hỏi"
           >
             <FiX size={20} />
           </button>
@@ -121,25 +125,7 @@ export default function AdminQuestionBankFormModal({
           style={{ overflowY: "auto", flex: 1, padding: "20px 24px" }}
         >
           {validationError && (
-            <div
-              role="alert"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "10px 14px",
-                marginBottom: 16,
-                backgroundColor: "#FFF5F5",
-                border: "1px solid #D32F2F",
-                borderRadius: 0,
-                color: "#D32F2F",
-                fontSize: 13,
-                fontFamily: "var(--font-label)",
-                fontWeight: 700,
-                textTransform: "uppercase",
-                letterSpacing: "0.04em",
-              }}
-            >
+            <div role="alert" className="admin-question-console__form-error">
               <FiAlertCircle size={18} />
               <span>{validationError}</span>
             </div>
@@ -148,10 +134,12 @@ export default function AdminQuestionBankFormModal({
           <div className="admin-problem-modal__section">
             {/* Question Text */}
             <div className="admin-problem-modal__field" style={{ marginBottom: 16 }}>
-              <label>
+              <label htmlFor={titleId + "-question"}>
                 Câu Hỏi (Question) <span style={{ color: "#EF4444" }}>*</span>
               </label>
               <textarea
+                id={titleId + "-question"}
+                disabled={isSaving}
                 rows={3}
                 placeholder="Nhập nội dung câu hỏi phỏng vấn..."
                 value={questionText}
@@ -162,10 +150,12 @@ export default function AdminQuestionBankFormModal({
 
             {/* Answer Text */}
             <div className="admin-problem-modal__field" style={{ marginBottom: 16 }}>
-              <label>
+              <label htmlFor={titleId + "-answer"}>
                 Câu Trả Lời Mẫu / Tiêu Chuẩn (Answer) <span style={{ color: "#EF4444" }}>*</span>
               </label>
               <textarea
+                id={titleId + "-answer"}
+                disabled={isSaving}
                 rows={5}
                 placeholder="Nhập gợi ý câu trả lời chuẩn, kiến thức trọng tâm cần đạt..."
                 value={answerText}
@@ -175,12 +165,14 @@ export default function AdminQuestionBankFormModal({
             </div>
 
             {/* Category & Level Row */}
-            <div className="admin-problem-modal__row" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
+            <div className="admin-problem-modal__row">
               <div className="admin-problem-modal__field">
-                <label>
+                <label htmlFor={titleId + "-category"}>
                   Danh Mục (Category) <span style={{ color: "#EF4444" }}>*</span>
                 </label>
                 <input
+                  id={titleId + "-category"}
+                  disabled={isSaving}
                   type="text"
                   list="category-suggestions"
                   placeholder="VD: DevOps, Cloud & Security"
@@ -197,10 +189,10 @@ export default function AdminQuestionBankFormModal({
               </div>
 
               <div className="admin-problem-modal__field">
-                <label>
+                <label htmlFor={titleId + "-level"}>
                   Cấp Độ (Level) <span style={{ color: "#EF4444" }}>*</span>
                 </label>
-                <select value={level} onChange={(e) => setLevel(e.target.value)}>
+                <select id={titleId + "-level"} disabled={isSaving} value={level} onChange={(e) => setLevel(e.target.value)}>
                   {levelOptions.map((lvl) => (
                     <option key={lvl} value={lvl}>
                       {lvl}
@@ -212,8 +204,10 @@ export default function AdminQuestionBankFormModal({
 
             {/* Domain */}
             <div className="admin-problem-modal__field" style={{ marginBottom: 16 }}>
-              <label>Lĩnh Vực (Domain)</label>
+              <label htmlFor={titleId + "-domain"}>Lĩnh Vực (Domain)</label>
               <input
+                id={titleId + "-domain"}
+                disabled={isSaving}
                 type="text"
                 list="domain-suggestions"
                 placeholder="VD: General Tech, Backend, Web Security..."
@@ -230,8 +224,10 @@ export default function AdminQuestionBankFormModal({
 
             {/* Target Roles */}
             <div className="admin-problem-modal__field" style={{ marginBottom: 16 }}>
-              <label>Vị Trí Phù Hợp (Target Roles)</label>
+              <label htmlFor={titleId + "-roles"}>Vị Trí Phù Hợp (Target Roles)</label>
               <textarea
+                id={titleId + "-roles"}
+                disabled={isSaving}
                 rows={3}
                 placeholder={"Backend Engineer\nDevOps Engineer\nSecurity Analyst"}
                 value={targetRolesInput}
@@ -244,8 +240,10 @@ export default function AdminQuestionBankFormModal({
 
             {/* Skills */}
             <div className="admin-problem-modal__field" style={{ marginBottom: 16 }}>
-              <label>Kỹ Năng Liên Quan (Skills)</label>
+              <label htmlFor={titleId + "-skills"}>Kỹ Năng Liên Quan (Skills)</label>
               <textarea
+                id={titleId + "-skills"}
+                disabled={isSaving}
                 rows={3}
                 placeholder={"SQL\nDocker\nKubernetes"}
                 value={skillsInput}

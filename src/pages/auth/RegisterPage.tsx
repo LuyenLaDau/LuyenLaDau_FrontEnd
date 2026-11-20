@@ -134,7 +134,7 @@ export default function RegisterPage() {
 
         {/* ── General error ── */}
         {errors.general && (
-          <p role="alert" className="font-body text-sm text-error text-center mb-4">
+          <p role="alert" className="font-body text-base text-error text-center mb-4">
             {errors.general}
           </p>
         )}
@@ -208,13 +208,13 @@ export default function RegisterPage() {
 
         {/* ── Navigate to login ── */}
         <div className="auth-card__switch">
-          <span className="font-body text-sm text-neutral-400">
+          <span className="font-body text-base text-neutral-400">
             Đã có tài khoản?
           </span>
           <Link
             to={ROUTES.LOGIN}
             state={{ from: redirectTo }}
-            className="font-body text-sm font-semibold text-secondary hover:text-secondary-600 transition-colors"
+            className="font-body text-base font-semibold text-secondary hover:text-secondary-600 transition-colors"
           >
             Đăng nhập
           </Link>

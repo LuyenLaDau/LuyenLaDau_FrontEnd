@@ -1,0 +1,182 @@
+/* Shared depth and interaction treatment, based on the coding practice cards.
+   Scope to the app root so page styles and utility classes share one contract.
+   Keep editor internals and disabled/read-only controls out of hover treatment. */
+:root {
+  --shadow-surface: 5px 5px 0 var(--color-primary);
+  --shadow-surface-raised: 7px 7px 0 var(--color-primary);
+  --shadow-control: 2px 2px 0 var(--color-primary);
+  --shadow-control-raised: 4px 4px 0 var(--color-primary);
+  --interaction-duration: 160ms;
+}
+
+/* Content surfaces: static statistics have depth without suggesting a click. */
+#root :is(
+  .auth-card, .cv-upload__card, .quick-setup__card,
+  .home-academic__workflow-card, .home-academic__pillar-card, .home-academic__testimonial-card,
+  .trial__form-card, .trial__score-card, .account-card,
+  .dashboard__section, .dashboard__metric, .dashboard__resume,
+  .iv__card, .question-library__card, .question-library__progress, .question-study,
+  .rubrics-section, .rubrics-result-card, .rubrics-progress-card,
+  .cvr-page--report, .structured-cv,
+  .live-coding-card, .live-coding-list__stat-box, .live-coding-session, .live-coding-result__card, .live-coding-annotation-card, .sh-card,
+  .mis-setup__card, .mis-persona-card--minimal, .mis-setup__mode-card, .proctor-choice-card,
+  .mie-stat-card, .mie-rubrics-card, .mie-feedback-card, .mie-radar-card,
+  .voice-call, .voice-transcript, .live-session__input-card, .proctor-audit-card,
+  .interview-group, .interview-comparison, .interview-notice,
+  .interview-attempt:not(.interview-group > .interview-attempt),
+  .performance-page__metric, .performance-page__panel,
+  .admin-overview__metric, .admin-overview__panel, .admin-overview__services,
+  .admin-accounts__metric, .admin-accounts__panel,
+  .admin-problem-console__metrics article, .admin-problem-console__panel,
+  .admin-question-console__metrics article, .admin-question-console__panel,
+  .admin-ai-console__metrics article, .admin-ai-console__panel, .admin-ai-control,
+  .admin-operations__metrics article, .admin-operations__panel,
+  .admin-console__stat, .admin-console__table
+) {
+  box-shadow: var(--shadow-surface);
+}
+
+/* Dialogs share the same raised surface; their action footers stay in place. */
+#root :is(.admin-confirm, .admin-problem-modal, .mis-modal, .mis-persona-modal__content,
+  .proctor-modal__content, .live-session__modal, .question-study__panel) {
+  box-shadow: var(--shadow-surface-raised);
+}
+
+/* Preserve each control's existing colors, dimensions and selected fill. */
+#root :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], summary, select):not(.monaco-editor *, :disabled, [aria-disabled="true"], [hidden]),
+#root a[href]:is([class*="__btn"], [class*="__button"], [class^="btn-"], .btn-gold, .btn-outline-charcoal, .interview-action, .dashboard__action-card, .sidebar__new-session) {
+  box-shadow: var(--shadow-control);
+  transition: box-shadow var(--interaction-duration) ease, translate var(--interaction-duration) ease,
+    background-color var(--interaction-duration) ease, border-color var(--interaction-duration) ease, color var(--interaction-duration) ease;
+}
+
+#root :is(button, a[href], [role="button"], [role="tab"], [role="radio"], [role="option"], summary, select, input, textarea, [tabindex="0"]):not(.monaco-editor *, :disabled, [aria-disabled="true"]):focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 3px;
+}
+
+#root :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"]):is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]) {
+  box-shadow: 2px 2px 0 var(--color-secondary);
+}
+
+#root :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], select):is(:disabled, [aria-disabled="true"]) {
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+#root :is(input, textarea):is(:disabled, [readonly]) {
+  cursor: default;
+}
+
+/* Whole-card hover only where the card offers an action or is selectable. */
+#root :is(.live-coding-card, .dashboard__action-card, .iv__card,
+  .question-library__card, .interview-group, .interview-attempt,
+  .mis-persona-card--minimal, .mis-setup__mode-card, .proctor-choice-card) {
+  transition: box-shadow var(--interaction-duration) ease, translate var(--interaction-duration) ease,
+    border-color var(--interaction-duration) ease, background-color var(--interaction-duration) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #root :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], summary, select):not(.monaco-editor *, :disabled, [aria-disabled="true"], [hidden]):hover,
+  #root a[href]:is([class*="__btn"], [class*="__button"], [class^="btn-"], .btn-gold, .btn-outline-charcoal, .interview-action, .dashboard__action-card, .sidebar__new-session):not([aria-disabled="true"]):hover {
+    box-shadow: var(--shadow-control-raised);
+  }
+
+  #root a[href]:not(.monaco-editor *, [aria-disabled="true"]):hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  #root a[href]:is([class*="__btn"], [class*="__button"], [class^="btn-"], .btn-gold, .btn-outline-charcoal, .interview-action, .dashboard__action-card, .sidebar__new-session):hover {
+    text-decoration: none;
+  }
+
+  #root :is(.live-coding-card, .dashboard__action-card, .iv__card, .question-library__card,
+    .interview-group, .interview-attempt):has(:is(button:not(:disabled), a[href])):hover,
+  #root :is(.mis-persona-card--minimal, .mis-setup__mode-card, .proctor-choice-card):not(:disabled, [aria-disabled="true"]):hover {
+    box-shadow: var(--shadow-surface-raised);
+    translate: 0 -2px;
+    transform: none;
+  }
+
+  #root :is(.cv-upload__dropzone, .cvs__dropzone, .mis-setup__dropzone, .trial__dropzone):not([aria-disabled="true"]):hover {
+    border-color: var(--color-secondary);
+    box-shadow: inset 0 0 0 1px var(--color-secondary), 3px 3px 0 var(--color-primary);
+  }
+
+  #root :is(.rating-history__row, .sh-card__header, .sh-card__timestamp):hover {
+    background-color: var(--color-secondary-50);
+    box-shadow: inset 3px 0 0 var(--color-secondary);
+  }
+
+  #root :is(input:not([type="hidden"]), textarea):not(:disabled, [readonly]):hover {
+    border-color: var(--color-secondary);
+  }
+}
+
+#root :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], summary):not(.monaco-editor *, :disabled, [aria-disabled="true"]):active,
+#root a[href]:is([class*="__btn"], [class*="__button"], [class^="btn-"], .btn-gold, .btn-outline-charcoal, .interview-action, .sidebar__new-session):active {
+  box-shadow: 1px 1px 0 var(--color-primary);
+}
+
+#root :is(.mis-persona-card--minimal, .mis-setup__mode-card, .proctor-choice-card)[role="button"] { box-shadow:var(--shadow-surface); }
+#root :is(.mis-persona-card--minimal, .mis-setup__mode-card, .proctor-choice-card)[aria-pressed="true"] {
+  box-shadow:5px 5px 0 var(--color-secondary);
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+/* Keep upload previews, nested action icons and controls usable at small sizes. */
+#root :is(.sh-card__header, .sh-card__timestamp) { width:100%; text-align:left; font-family:inherit; }
+#root .sh-card__header { border:0; background:transparent; }
+#root .sh-card__timestamp { border:0; background:transparent; }
+#root :is(.mis-setup__mode-card) { text-align:left; font-family:inherit; }
+#root .rating-history__row:focus-visible { outline-offset:-3px; }
+#root .ui-icon-button { border-radius:0; }
+#root .auth-card__google-btn:not([aria-disabled="true"]) { box-shadow:var(--shadow-control); transition:box-shadow var(--interaction-duration) ease; }
+#root label:has(input:is([type="checkbox"], [type="radio"]):not(:disabled)) { cursor:pointer; }
+#root .question-study__status-choice { box-shadow:var(--shadow-control); transition:box-shadow var(--interaction-duration) ease; }
+#root .question-study__status-choice:has(input:checked) { box-shadow:2px 2px 0 var(--color-secondary); }
+#root .question-study__status-choice:has(input:focus-visible) { outline:2px solid var(--color-secondary); outline-offset:3px; }
+@media (max-width:600px) {
+  /* Keep decorative CV annotations inside their paper on narrow screens. */
+  #root .home-academic__cv-annotation-weak { right:0; transform:none; }
+  #root .home-academic__cv-annotation-clarify { left:0; transform:none; }
+  #root .home-academic__cv-exhibit svg { display:none; }
+  #root .mis-setup__tabs { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; padding:0; margin:16px; }
+  #root .mis-setup__tab { min-width:0; width:100%; padding:10px 12px; white-space:normal; text-align:left; font-size: 1rem; }
+  #root :is(.mis-setup__card-header, .mis-setup__body, .mis-setup__card-footer) { padding:20px 16px; }
+  #root .iv__grid { grid-template-columns:minmax(0,1fr); }
+  #root .iv__header { flex-wrap:wrap; gap:16px; }
+  #root :is(.iv__card, .iv__card-identity) { min-width:0; }
+  #root .iv__card-top { flex-wrap:wrap; }
+  #root .iv__card-name { overflow-wrap:anywhere; }
+  #root .iv__card-footer { flex-wrap:wrap; gap:12px; }
+  #root .live-coding-result__banner { grid-template-columns:minmax(0,1fr); gap:20px; padding:20px 16px; }
+  #root .live-coding-result__quick-stats { width:100%; min-width:0; margin-left:0; border-left:0; padding-left:0; }
+  #root :is(.live-coding-result__banner-details, .live-coding-result__col) { min-width:0; }
+  #root .live-coding-result__grid { grid-template-columns:minmax(0,1fr); }
+  #root :is(.live-coding-result__title-row, .live-coding-result__actions) { flex-wrap:wrap; }
+  #root .live-coding-result__metric-row { gap:10px; flex-wrap:wrap; }
+  #root .onboarding-layout__footer { flex-wrap:wrap; gap:16px; max-width:100%; }
+  #root .onboarding-layout__footer > div { min-width:0; max-width:100%; flex-wrap:wrap; justify-content:center; gap:12px; }
+  #root .onboarding-layout__footer a { overflow-wrap:anywhere; white-space:normal; }
+}
+@media (hover:hover) and (pointer:fine) {
+  #root .question-study__status-choice:has(input:not(:disabled)):hover { box-shadow:var(--shadow-control-raised); }
+  #root .auth-card__google-btn:not([aria-disabled="true"]):hover { box-shadow:var(--shadow-control-raised); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --interaction-duration: 0ms; }
+  #root :is(.mis-persona-card--minimal, .mis-setup__mode-card, .proctor-choice-card,
+    .live-coding-card, .dashboard__action-card, .iv__card, .question-library__card, .interview-group, .interview-attempt) {
+    translate: none !important;
+    transform: none !important;
+  }
+}
+
+@media print {
+  #root :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], summary, select),
+  #root [class] { box-shadow:none; }
+}

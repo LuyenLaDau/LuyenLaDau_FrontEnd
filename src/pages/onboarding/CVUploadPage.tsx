@@ -4,6 +4,7 @@ import { Button } from "../../components";
 import { FiUpload } from "react-icons/fi";
 import { interviewService } from "../../services";
 import { getApiErrorMessage } from "../../utils/apiError";
+import { activateOnKeyboard } from "../../utils/keyboard";
 
 /**
  * CVUploadPage - Welcome & CV Upload (Onboarding Step 1)
@@ -79,6 +80,10 @@ export default function CVUploadPage() {
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
+          role="button"
+          tabIndex={0}
+          aria-label="Chọn CV để tải lên"
+          onKeyDown={event => activateOnKeyboard(event, () => fileInputRef.current?.click())}
         >
           <input
             ref={fileInputRef}
@@ -91,20 +96,20 @@ export default function CVUploadPage() {
           {file ? (
             <div className="cv-upload__file-info">
               <FiUpload size={28} className="text-tertiary" />
-              <p className="font-label text-sm font-semibold text-primary mt-2">
+              <p className="font-label text-base font-semibold text-primary mt-2">
                 {file.name}
               </p>
-              <p className="font-label text-xs text-neutral-400 mt-1">
+              <p className="font-label text-base text-neutral-400 mt-1">
                 {(file.size / 1024 / 1024).toFixed(2)} MB
               </p>
             </div>
           ) : (
             <div className="cv-upload__placeholder">
               <FiUpload size={28} className="text-neutral-400" />
-              <p className="font-label text-xs font-semibold uppercase tracking-widest text-neutral-500 mt-3">
+              <p className="font-label text-base font-semibold uppercase tracking-widest text-neutral-500 mt-3">
                 Drop CV Here · PDF/DOCX · Max 10MB
               </p>
-              <p className="font-label text-xs uppercase tracking-widest text-neutral-400 mt-1">
+              <p className="font-label text-base uppercase tracking-widest text-neutral-400 mt-1">
                 or click to browse
               </p>
             </div>
@@ -127,7 +132,7 @@ export default function CVUploadPage() {
         <button
           onClick={() => navigate("/setup")}
           disabled={isParsing}
-          className="cv-upload__skip font-label text-xs uppercase tracking-widest text-neutral-400 hover:text-secondary transition-colors underline mt-3"
+          className="cv-upload__skip font-label text-base uppercase tracking-widest text-neutral-400 hover:text-secondary transition-colors underline mt-3"
         >
           Skip for now
         </button>

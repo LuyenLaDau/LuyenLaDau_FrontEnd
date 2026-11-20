@@ -5,10 +5,13 @@ import { VoiceConversation } from "../../utils/voiceConversation";
 import { PersonaSpeech } from "../../utils/personaSpeech";
 import type useInterviewRoom from "./useInterviewRoom";
 import "./LiveVoiceSession.css";
+import { AiAccessNotice } from "../../hooks/AiAccessProvider";
+import { useAiAccess } from "../../hooks/aiAccessContext";
 
 type Props = { room: ReturnType<typeof useInterviewRoom> };
 
 export default function LiveVoiceSession({ room }: Props) {
+  const { allowed: aiAllowed } = useAiAccess();
   const { sessionId, voiceController: voiceControllerRef, targetRole, personaName, remainingSeconds, formatTimer, isLoading, isFinishing,
     isSubmitting, isInterviewCompleted, isTimeUp, handleFinishInterview, handleExitToNewSession, isStrictMode, onIntegrityUpdate, setMonitoringAvailable } = room;
   const [active, setActive] = useState(false);
@@ -72,6 +75,7 @@ export default function LiveVoiceSession({ room }: Props) {
   const lastAnswer = [...room.messages].reverse().find(message => message.sender === "candidate")?.text || "";
   const hasDraft = !!(room.inputResponse.trim() || interim);
   return <main className="voice-room">
+    <AiAccessNotice />
     <header className="voice-room__header"><div><span className="voice-room__eyebrow">Phỏng vấn bằng giọng nói</span><h1>{targetRole}</h1><p>{personaName} · Hội thoại 1–1{isStrictMode ? " · Có giám sát camera" : ""}</p></div><div className="voice-room__timer" role="timer" aria-label="Thời gian còn lại">{formatTimer(remainingSeconds)}</div></header>
     <div className={`voice-room__layout ${showTranscript ? "" : "voice-room__layout--focused"}`}><section className="voice-call" aria-label="Cuộc phỏng vấn">
       <div className={`voice-call__avatar ${playing ? "voice-call__avatar--speaking" : ""}`}><FiVolume2 size={42} /></div>
@@ -98,14 +102,14 @@ export default function LiveVoiceSession({ room }: Props) {
         <button className="voice-button" onClick={() => { const value = !muted; void driverRef.current?.setMuted(value).then(() => setMuted(value)).catch(() => setError("Chưa nhận đủ lời nói cuối. Hãy kiểm tra văn bản trước khi gửi.")); }} disabled={busy}>{muted ? <FiMicOff /> : <FiMic />}{muted ? "Bật micro" : "Tắt micro"}</button>
         {(playing || isSubmitting) && <button className="voice-button" onClick={() => driverRef.current?.interrupt()} disabled={busy}>Ngắt lời & trả lời</button>}
         <button className="voice-button" onClick={() => { void stop().catch(() => setError("Chưa nhận đủ lời nói cuối. Hãy kiểm tra văn bản trước khi tiếp tục.")); }} disabled={busy}><FiPhoneOff />Tạm dừng giọng nói</button>
-      </> : <button className="voice-button voice-button--gold" onClick={start} disabled={busy || isSubmitting || isInterviewCompleted || isTimeUp || !hasQuestion}><FiPhone />Bắt đầu / tiếp tục trò chuyện</button>}</div>
+      </> : <button className="voice-button voice-button--gold" onClick={start} disabled={!aiAllowed || busy || isSubmitting || isInterviewCompleted || isTimeUp || !hasQuestion}><FiPhone />Bắt đầu / tiếp tục trò chuyện</button>}</div>
       {!isLoading && !hasQuestion && <p className="voice-call__error" role="status">Phiên này chưa có câu hỏi được lưu. Hãy dừng phiên và tạo phiên mới để bắt đầu phỏng vấn.</p>}
       {(error || room.errorMessage) && <div className="voice-call__error" role="alert">{error || room.errorMessage}</div>}
       {notice && <p className="voice-call__notice" role="status">{notice}</p>}
       <div className="voice-call__secondary"><button className="voice-button" aria-expanded={showTranscript} onClick={() => setShowTranscript(value => !value)}>{showTranscript ? "Ẩn hội thoại" : "Xem hội thoại"}</button><button className="voice-button" aria-expanded={showText} onClick={() => setShowText(value => !value)}>{showText ? "Ẩn bàn phím" : "Nhập bằng bàn phím"}</button></div>
       {showText && <div className="voice-answer"><label htmlFor="voice-answer">Câu trả lời của bạn</label><textarea id="voice-answer" rows={4} value={room.inputResponse} onChange={event => room.setInputResponse(event.target.value)} disabled={busy || isSubmitting || isInterviewCompleted || isTimeUp} placeholder="Lời nói đã nhận sẽ hiện ở đây. Bạn cũng có thể nhập câu trả lời." />
         {interim && <p className="voice-answer__interim">Đang nhận: {interim}</p>}
-        <button className="voice-button" disabled={busy || isSubmitting || isInterviewCompleted || isTimeUp || !hasQuestion || (!room.inputResponse.trim() && !interim)} onClick={() => {
+        <button className="voice-button" disabled={!aiAllowed || busy || isSubmitting || isInterviewCompleted || isTimeUp || !hasQuestion || (!room.inputResponse.trim() && !interim)} onClick={() => {
           if (driverRef.current) void driverRef.current.submit(); else void room.handleSubmitResponse();
         }}><FiSend />Gửi câu trả lời</button>
       </div>}

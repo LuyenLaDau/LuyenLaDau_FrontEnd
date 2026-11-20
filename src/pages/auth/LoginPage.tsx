@@ -97,7 +97,7 @@ export default function LoginPage() {
 
         {/* ── General error ── */}
         {errors.general && (
-          <p role="alert" className="font-body text-sm text-error text-center mb-4">
+          <p role="alert" className="font-body text-base text-error text-center mb-4">
             {errors.general}
           </p>
         )}
@@ -148,13 +148,13 @@ export default function LoginPage() {
 
         {/* ── Navigate to register ── */}
         <div className="auth-card__switch">
-          <span className="font-body text-sm text-neutral-400">
+          <span className="font-body text-base text-neutral-400">
             Chưa có tài khoản?
           </span>
           <Link
             to={ROUTES.REGISTER}
             state={{ from: redirectTo }}
-            className="font-body text-sm font-semibold text-secondary hover:text-secondary-600 transition-colors"
+            className="font-body text-base font-semibold text-secondary hover:text-secondary-600 transition-colors"
           >
             Đăng ký
           </Link>

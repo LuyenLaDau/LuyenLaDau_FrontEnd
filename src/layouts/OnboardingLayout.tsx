@@ -12,17 +12,17 @@ export default function OnboardingLayout() {
       </main>
 
       <footer className="onboarding-layout__footer">
-        <span className="font-label text-xs uppercase tracking-widest text-neutral-400">
+        <span className="font-label text-base uppercase tracking-widest text-neutral-400">
           © 2024 Archive_Collective_Institute
         </span>
         <div className="flex gap-6">
-          <a href="#" className="font-label text-xs uppercase tracking-widest text-neutral-400 hover:text-secondary transition-colors underline">
+          <a href="#" className="font-label text-base uppercase tracking-widest text-neutral-400 hover:text-secondary transition-colors underline">
             Privacy_Protocol
           </a>
-          <a href="#" className="font-label text-xs uppercase tracking-widest text-neutral-400 hover:text-secondary transition-colors underline">
+          <a href="#" className="font-label text-base uppercase tracking-widest text-neutral-400 hover:text-secondary transition-colors underline">
             Terms_of_Examination
           </a>
-          <a href="#" className="font-label text-xs uppercase tracking-widest text-neutral-400 hover:text-secondary transition-colors underline">
+          <a href="#" className="font-label text-base uppercase tracking-widest text-neutral-400 hover:text-secondary transition-colors underline">
             Technical_Support
           </a>
         </div>

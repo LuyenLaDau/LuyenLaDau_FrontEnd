@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { useAiAccess } from "../../hooks/aiAccessContext";
+import { activateOnKeyboard } from "../../utils/keyboard";
 import type { SeniorityLevel, PersonaResponse } from "../../types";
 import { DIFFICULTY_COLORS } from "../../config/difficultyColors";
 import "./InterviewHistory.css";
@@ -33,6 +35,7 @@ Yêu cầu:
 
 
 export default function MockInterviewSetupPage() {
+  const { allowed: aiAllowed } = useAiAccess();
   const navigate = useNavigate();
   const location = useLocation();
   const [initialPreferences] = useState(() => (location.state || {}) as {
@@ -438,6 +441,10 @@ export default function MockInterviewSetupPage() {
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
                   onClick={() => !cvFile && fileInputRef.current?.click()}
+                  role={cvFile ? undefined : "button"}
+                  tabIndex={cvFile ? undefined : 0}
+                  aria-label={cvFile ? undefined : "Chọn CV để phỏng vấn"}
+                  onKeyDown={event => activateOnKeyboard(event, () => { if (!cvFile) fileInputRef.current?.click(); })}
                 >
                   <input
                     ref={fileInputRef}
@@ -481,11 +488,11 @@ export default function MockInterviewSetupPage() {
                     <div className="mis-setup__placeholder">
                       <FiUpload size={32} className="text-secondary mb-2" />
                       <p className="font-bold text-primary">Kéo thả file CV của bạn vào đây</p>
-                      <p className="text-xs text-neutral-400 mt-1">Hỗ trợ .PDF, .DOCX (Tối đa 10MB)</p>
+                      <p className="text-base text-neutral-400 mt-1">Hỗ trợ .PDF, .DOCX (Tối đa 10MB)</p>
                     </div>
                   )}
                 </div>
-                {fileError && <p className="text-error text-xs mt-2 font-mono">{fileError}</p>}
+                {fileError && <p className="text-error text-base mt-2 font-mono">{fileError}</p>}
               </div>
             )}
 
@@ -579,6 +586,11 @@ export default function MockInterviewSetupPage() {
                     return (
                       <div
                         key={persona.code}
+                        role="button"
+                        tabIndex={0}
+                        aria-pressed={isSelected}
+                        aria-label={`Chọn ${persona.name}`}
+                        onKeyDown={event => activateOnKeyboard(event, () => handlePersonaChange(persona.code))}
                         onClick={() => handlePersonaChange(persona.code)}
                         className={`mis-persona-card--minimal ${isSelected ? "mis-persona-card--minimal-selected" : ""
                           }`}
@@ -666,6 +678,10 @@ export default function MockInterviewSetupPage() {
                 <div className="mis-setup__mode-grid">
                   <div
                     onClick={() => setInterviewMode("chat")}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={interviewMode === "chat"}
+                    onKeyDown={event => activateOnKeyboard(event, () => setInterviewMode("chat"))}
                     className={`mis-setup__mode-card ${interviewMode === "chat" ? "mis-setup__mode-card--active" : ""}`}
                   >
                     <FiMessageSquare size={22} className="mis-setup__mode-icon" />
@@ -677,6 +693,10 @@ export default function MockInterviewSetupPage() {
 
                   <div
                     onClick={() => setInterviewMode("voice")}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={interviewMode === "voice"}
+                    onKeyDown={event => activateOnKeyboard(event, () => setInterviewMode("voice"))}
                     className={`mis-setup__mode-card ${interviewMode === "voice" ? "mis-setup__mode-card--active" : ""}`}
                   >
                     <FiMic size={22} className="mis-setup__mode-icon" />
@@ -846,7 +866,7 @@ export default function MockInterviewSetupPage() {
 
               {/* Lựa chọn hình thức phỏng vấn */}
               <div className="pt-2 border-t border-[#D8D4C8]">
-                <span className="font-label text-xs uppercase font-bold text-primary block mb-3">
+                <span className="font-label text-base uppercase font-bold text-primary block mb-3">
                   HÌNH THỨC PHỎNG VẤN & GIÁM SÁT
                 </span>
 
@@ -856,6 +876,7 @@ export default function MockInterviewSetupPage() {
                     role="button"
                     tabIndex={0}
                     onClick={() => setIsStrictMode(false)}
+                    aria-pressed={!isStrictMode}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
@@ -891,6 +912,7 @@ export default function MockInterviewSetupPage() {
                     role="button"
                     tabIndex={0}
                     onClick={() => setIsStrictMode(true)}
+                    aria-pressed={isStrictMode}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
@@ -949,7 +971,7 @@ export default function MockInterviewSetupPage() {
                     handleStartSession(false);
                   }
                 }}
-                disabled={isLoading}
+                disabled={isLoading || !aiAllowed}
               >
                 <FiUserCheck size={16} />
                 <span>Bắt đầu phỏng vấn</span>
