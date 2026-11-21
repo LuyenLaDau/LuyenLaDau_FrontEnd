@@ -64,7 +64,7 @@ jobs:
       - name: Check public site
         run: |
           for attempt in {1..12}; do
-            if curl --fail --silent --show-error --max-time 10 https://luyenladau.site/login >/dev/null; then exit 0; fi
+            if curl --fail --silent --show-error --max-time 10 https://luyenladau-frontend.pages.dev/login >/dev/null; then exit 0; fi
             sleep 5
           done
           exit 1
