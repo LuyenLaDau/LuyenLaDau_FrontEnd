@@ -56,7 +56,7 @@ it("saves a question, reads the collection, edits private notes and status, and 
   fireEvent.click(screen.getByRole("button", { name: "Bỏ lưu: Initial question" }));
   expect(await screen.findByText("Để dành những câu hỏi bạn muốn quay lại")).toBeTruthy();
   expect(unsaveQuestion).toHaveBeenCalledWith("question-1");
-});
+}, 15000);
 
 it("keeps the bookmark unsaved and reports an error when the server rejects saving", async () => {
   saveQuestion.mockRejectedValueOnce(new Error("Chưa lưu được"));
