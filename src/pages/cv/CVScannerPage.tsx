@@ -1,5 +1,6 @@
 import { useState, useRef, type DragEvent } from "react";
 import { Badge } from "../../components";
+import { activateOnKeyboard } from "../../utils/keyboard";
 import {
   FiUpload,
   FiFileText,
@@ -160,6 +161,10 @@ export default function CVScannerPage() {
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
                 onClick={() => !file && fileInputRef.current?.click()}
+                role={file ? undefined : "button"}
+                tabIndex={file ? undefined : 0}
+                aria-label={file ? undefined : "Chọn CV để đánh giá"}
+                onKeyDown={event => activateOnKeyboard(event, () => { if (!file) fileInputRef.current?.click(); })}
               >
                 <input
                   ref={fileInputRef}

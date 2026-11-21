@@ -39,7 +39,7 @@ export const LANGUAGE_MAP: Record<string, string> = {
 
 /** Default Monaco editor options */
 export const EDITOR_OPTIONS = {
-  fontSize: 14,
+  fontSize: 16,
   fontFamily: "JetBrains Mono, monospace",
   minimap: { enabled: false },
   scrollBeyondLastLine: false,

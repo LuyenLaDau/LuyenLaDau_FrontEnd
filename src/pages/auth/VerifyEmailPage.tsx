@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
 import Logo from "../../assets/LuyenLaDau-Logo.svg";
@@ -13,7 +13,7 @@ import { getAuthReturnPath } from "../../utils/authRedirect";
 export default function VerifyEmailPage() {
   const location = useLocation(); const { user, syncUser, isAuthenticated } = useAuth();
   const state = location.state as { verificationEmail?: string; resendAvailableAt?: number } | null;
-  const [email, setEmail] = useState(state?.verificationEmail || user?.email || "");
+  const [email] = useState(state?.verificationEmail || user?.email || "");
   const [otp, setOtp] = useState(""); const [pending, setPending] = useState(false);
   const [error, setError] = useState(""); const [notice, setNotice] = useState(""); const [success, setSuccess] = useState("");
   const [deadline, setDeadline] = useState(state?.resendAvailableAt || 0); const [now, setNow] = useState(() => Date.now());
@@ -57,11 +57,12 @@ export default function VerifyEmailPage() {
     } catch (failure) { if (mounted.current) setError(getApiErrorMessage(failure, "Chưa thể xác minh email. Vui lòng thử lại.")); }
     finally { busy.current = false; if (mounted.current) setPending(false); }
   };
+  if (!email) return <Navigate to="/login" replace state={{ from: getAuthReturnPath(location.state) }} />;
   return <div className="auth-card recovery-page">
     <header className="auth-card__header"><Link to="/" className="auth-card__brand" aria-label="Về trang chủ Luyện Là Đậu"><img src={Logo} alt="Logo Luyện Là Đậu" /><span>Luyện Là Đậu</span></Link><h1 className="auth-card__title">Xác minh email</h1></header>
     {success ? <p role="status" className="auth-notice auth-notice--success">{success}</p> : <form className="auth-card__form" onSubmit={submit} noValidate>
       <p className="auth-description">Nhập mã OTP gồm 6 số được gửi đến email của bạn để hoàn tất xác minh. Mã có hiệu lực trong 10 phút; vui lòng kiểm tra cả thư rác.</p>
-      <Input id="verification-email" label="Email" type="email" autoComplete="email" maxLength={255} value={email} onChange={event => { setEmail(event.target.value); setOtp(""); }} disabled={pending} />
+      <Input id="verification-email" label="Email" type="email" autoComplete="email" maxLength={255} value={email} disabled />
       <Input id="verification-otp" label="Mã OTP" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} placeholder="Nhập 6 chữ số" value={otp} onChange={event => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} disabled={pending} className="tracking-[0.35em]" />
       {notice && <p role="status" className="auth-notice auth-notice--success">{notice}</p>}
       {error && <p role="alert" className="auth-notice auth-notice--error">{error}</p>}
@@ -69,7 +70,7 @@ export default function VerifyEmailPage() {
       <Button type="button" variant="outlined" fullWidth disabled={pending || remaining > 0} onClick={() => { void resend(); }}>{remaining > 0 ? `Gửi lại mã sau ${remaining}s` : "Gửi lại mã OTP"}</Button>
     </form>}
     <div className="auth-card__switch"><Link to="/login" state={{ from: getAuthReturnPath(location.state), email: email.trim().toLowerCase() }}>{success ? "Đăng nhập" : "Về đăng nhập"}</Link>
-      {isAuthenticated && <Link to="/profile">Về tài khoản</Link>}
+      {isAuthenticated && user?.role !== "ADMIN" && <Link to="/profile">Về tài khoản</Link>}
     </div>
   </div>;
 }

@@ -41,10 +41,18 @@
   --color-warning: #8A6D1F;
   --color-info: #2980B9;
 
-  --font-body: "Be Vietnam Pro", "Inter", sans-serif;
-  --font-headline: "Outfit", "Fraunces", serif;
-  --font-label: "JetBrains Mono", monospace;
-  --font-technical-data: "JetBrains Mono", monospace;
+  /* One UI typeface; reserve monospace for source code. */
+  --font-body: "Be Vietnam Pro", sans-serif;
+  --font-headline: var(--font-body);
+  --font-label: var(--font-body);
+  --font-technical-data: var(--font-body);
+  --font-code: "JetBrains Mono", monospace;
+  --text-base: 1rem;
+  --text-base--line-height: 1.6;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.6;
+  --text-xs: 1rem;
+  --text-xs--line-height: 1.6;
 }
 
 /* ── Base ── */
@@ -69,9 +77,10 @@ html {
 
 body {
   font-family: var(--font-body);
+  font-size: var(--text-base);
   color: #1C1C1C;
   background-color: #F7F4EC !important;
-  line-height: 1.5;
+  line-height: 1.6;
   min-height: 100vh;
   color-scheme: light !important;
   forced-color-adjust: none !important;
@@ -155,20 +164,20 @@ body {
 .auth-card__brand { display: inline-flex; justify-content: center; align-items: center; gap: .65rem; margin-bottom: 1.5rem; color: #1c1c1c; text-decoration: none; font: 700 1.25rem/1.4 var(--font-headline); }
 .auth-card__brand img { width: 56px; height: 56px; object-fit: contain; flex-shrink: 0; }
 .auth-card__brand:focus-visible { outline: 2px solid #8a6d1f; outline-offset: 5px; }
-.auth-card__password-hint { margin-top: .5rem; color: #66645d; font-size: .75rem; line-height: 1.7; }
-.auth-forgot-link { color: #755b17; font-size: .6875rem; text-decoration: underline; }
-.auth-description { color: #66645d; font-size: .8125rem; line-height: 1.85; }
-.auth-notice { padding: 1rem; margin-bottom: 1rem; border: 1px solid #d8c897; background: #fbf7ee; color: #755b17; font-size: .8125rem; line-height: 1.8; overflow-wrap: anywhere; }
+.auth-card__password-hint { margin-top: .5rem; color: #66645d; font-size: 1rem; line-height: 1.7; }
+.auth-forgot-link { color: #755b17; font-size: 1rem; text-decoration: underline; }
+.auth-description { color: #66645d; font-size: 1rem; line-height: 1.85; }
+.auth-notice { padding: 1rem; margin-bottom: 1rem; border: 1px solid #d8c897; background: #fbf7ee; color: #755b17; font-size: 1rem; line-height: 1.8; overflow-wrap: anywhere; }
 .auth-notice--success { color: #36573a; background: #edf4e9; border-color: #b6c5b1; }
-.auth-notice--error, .auth-google__error { color: #a32929; background: #fff5f5; border: 1px solid #dfb4b4; padding: .8rem; margin-top: 1rem; font-size: .8125rem; line-height: 1.8; }
+.auth-notice--error, .auth-google__error { color: #a32929; background: #fff5f5; border: 1px solid #dfb4b4; padding: .8rem; margin-top: 1rem; font-size: 1rem; line-height: 1.8; }
 .auth-google { margin: .75rem 0; }
 .auth-google__link-form { display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem; }
 .auth-google__link-form h2 { font: 700 1.1rem/1.5 var(--font-headline); }
-.auth-google__link-form p { font-size: .8125rem; line-height: 1.8; color: #66645d; }
-.auth-google__cancel { border: 0; background: none; padding: .5rem; cursor: pointer; color: #66645d; font-size: .75rem; text-decoration: underline; }
+.auth-google__link-form p { font-size: 1rem; line-height: 1.8; color: #66645d; }
+.auth-google__cancel { border: 0; background: none; padding: .5rem; cursor: pointer; color: #66645d; font-size: 1rem; text-decoration: underline; }
 .auth-google--disabled { pointer-events: none; opacity: .55; }
 .recovery-page .auth-card__title { font-size: 1.65rem; text-transform: none; }
-.recovery-page .auth-card__switch { font-size: .8125rem; color: #755b17; }
+.recovery-page .auth-card__switch { font-size: 1rem; color: #755b17; }
 
 .auth-card__title {
   font-family: var(--font-headline);
@@ -182,7 +191,7 @@ body {
 
 .auth-card__subtitle {
   font-family: var(--font-label);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 600;
   color: #8A6D1F;
   letter-spacing: 0.08em;
@@ -270,7 +279,7 @@ body {
 
 .auth-demo-hint__title {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -279,7 +288,7 @@ body {
 
 .auth-demo-hint__creds {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 600;
   color: #8A6D1F;
 }
@@ -339,7 +348,7 @@ body {
 
 .cv-upload__subtitle {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.8);
   margin-top: 0.5rem;
   line-height: 1.6;
@@ -475,7 +484,7 @@ body {
   background: transparent;
   cursor: pointer;
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #1C1C1C;
   transition: background 0.15s;
 }
@@ -493,7 +502,7 @@ body {
 
 .quick-setup__chip {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.5rem 1rem;
   border: 1px solid #1C1C1C;
@@ -579,8 +588,8 @@ body {
 .sidebar__account > svg { flex-shrink: 0; color: #8a6d1f; }
 .sidebar__account-info { min-width: 0; }
 .sidebar__account-info strong, .sidebar__account-info span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar__account-info strong { color: #1c1c1c; font-size: .8125rem; line-height: 1.6; }
-.sidebar__account-info span { color: #66645d; font-size: .6875rem; line-height: 1.7; margin-top: .15rem; }
+.sidebar__account-info strong { color: #1c1c1c; font-size: 1rem; line-height: 1.6; }
+.sidebar__account-info span { color: #66645d; font-size: 1rem; line-height: 1.7; margin-top: .15rem; }
 .sidebar a:focus-visible, .sidebar button:focus-visible { outline: 2px solid #8a6d1f; outline-offset: -3px; }
 
 .sidebar__brand-logo {
@@ -599,7 +608,7 @@ body {
   background: #8A6D1F;
   color: #F7F4EC;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -627,7 +636,7 @@ body {
   gap: 0.75rem;
   padding: 0.6rem 1.25rem;
   font-family: var(--font-label);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 600;
   color: #1C1C1C;
   text-decoration: none;
@@ -648,7 +657,7 @@ body {
 }
 
 .sidebar__nav-item--secondary {
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.7);
 }
 
@@ -671,7 +680,7 @@ body {
   background: none;
   text-align: left;
   width: 100%;
-  font-size: .8125rem;
+  font-size: 1rem;
   color: #1c1c1c;
 }
 
@@ -702,7 +711,7 @@ body {
 
 .dashboard__ref {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: rgba(28, 28, 28, 0.6);
@@ -721,7 +730,7 @@ body {
 
 .dashboard__meta {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: rgba(28, 28, 28, 0.6);
@@ -741,7 +750,7 @@ body {
 
 .dashboard__streak-label {
   font-family: var(--font-label);
-  font-size: 0.5rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -781,7 +790,7 @@ body {
 
 .dashboard__streak-unit {
   font-family: var(--font-label);
-  font-size: 0.4375rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.12em;
@@ -815,7 +824,7 @@ body {
 
 .dashboard__label {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -824,7 +833,7 @@ body {
 
 .dashboard__link {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -839,7 +848,7 @@ body {
 
 .dashboard__btn {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -932,7 +941,7 @@ body {
 }
 
 .dashboard__roadmap-desc {
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: var(--color-neutral-500);
   line-height: 1.6;
   margin-top: 0.5rem;
@@ -965,21 +974,21 @@ body {
 
 .dashboard__transcript-time {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: var(--color-neutral-400);
   width: 80px;
   flex-shrink: 0;
 }
 
 .dashboard__transcript-title {
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: var(--color-primary);
   flex: 1;
 }
 
 .dashboard__transcript-score {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--color-secondary);
   text-align: right;
@@ -1000,7 +1009,7 @@ body {
   padding: 0.875rem 1rem;
   border: 1px solid var(--color-neutral-200);
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -1057,7 +1066,7 @@ body {
 
 .dashboard__score-ats {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1078,7 +1087,7 @@ body {
 }
 
 .dashboard__rubrics-skills-text {
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: var(--color-neutral-500);
   font-style: italic;
   line-height: 1.6;
@@ -1111,7 +1120,7 @@ body {
 
 .dashboard__radar-insight {
   font-family: var(--font-headline);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: var(--color-secondary-700);
   line-height: 1.6;
   text-align: center;
@@ -1136,7 +1145,7 @@ body {
 
 .dashboard__stat-value {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1172,7 +1181,7 @@ body {
 
 .iv__label {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -1283,7 +1292,7 @@ body {
 
 .iv__card-role {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1301,7 +1310,7 @@ body {
 
 .iv__card-tag {
   font-family: var(--font-label);
-  font-size: 0.5625rem;
+  font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1311,7 +1320,7 @@ body {
 }
 
 .iv__card-desc {
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: var(--color-neutral-500);
   line-height: 1.65;
   flex: 1;
@@ -1340,7 +1349,7 @@ body {
   align-items: center;
   gap: 0.25rem;
   font-family: var(--font-label);
-  font-size: 0.5625rem;
+  font-size: 1rem;
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -1375,7 +1384,7 @@ body {
 
 .iv__card-voice-btn {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -1407,7 +1416,7 @@ body {
   align-items: center;
   gap: 0.4rem;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1462,7 +1471,7 @@ body {
 
 .qb__label {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -1499,7 +1508,7 @@ body {
 
 .qb__stat-name {
   font-family: var(--font-label);
-  font-size: 0.5625rem;
+  font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--qb-text);
@@ -1532,7 +1541,7 @@ body {
 
 .qb__cat-tab {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 500;
   padding: 0.4rem 0.875rem;
   background: var(--qb-surface);
@@ -1579,7 +1588,7 @@ body {
 
 .qb__search-input {
   font-family: var(--font-body);
-  font-size: 0.75rem;
+  font-size: 1rem;
   padding: 0.4rem 0.6rem 0.4rem 1.75rem;
   border: 1px solid var(--color-neutral-200);
   background: transparent;
@@ -1591,7 +1600,7 @@ body {
 
 .qb__search-input::placeholder {
   color: var(--qb-text-muted);
-  font-size: 0.6875rem;
+  font-size: 1rem;
 }
 
 .qb__search-input:focus {
@@ -1609,7 +1618,7 @@ body {
   align-items: center;
   gap: 0.35rem;
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 600;
   padding: 0.35rem 0.75rem;
   border: 1px solid var(--color-neutral-200);
@@ -1693,7 +1702,7 @@ body {
 .qb__card-level {
   flex-shrink: 0;
   font-family: var(--font-label);
-  font-size: 0.5625rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -1702,7 +1711,7 @@ body {
 
 .qb__card-title {
   font-family: var(--font-headline);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--color-primary);
   line-height: 1.5;
@@ -1725,7 +1734,7 @@ body {
 }
 
 .qb__card-snippet-text {
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: var(--qb-text-secondary);
   font-style: italic;
   line-height: 1.5;
@@ -1752,7 +1761,7 @@ body {
 
 .qb__card-confidence-pct {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
 }
 
@@ -1821,7 +1830,7 @@ body {
   align-items: center;
   justify-content: center;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1844,7 +1853,7 @@ body {
   justify-content: center;
   gap: 0.35rem;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #2E7D32;
   padding: 0.45rem;
@@ -1868,7 +1877,7 @@ body {
 
 .qb__empty p {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--qb-text-secondary);
@@ -1888,7 +1897,7 @@ body {
 .qb__error p {
   margin: 0;
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
 }
 
 .qb__error button {
@@ -1911,7 +1920,7 @@ body {
 .qb__skill-tag {
   display: inline-block;
   font-family: var(--font-label);
-  font-size: 0.65rem;
+  font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -1939,7 +1948,7 @@ body {
 .qb__role-tag {
   display: inline-block;
   font-family: var(--font-label);
-  font-size: 0.6rem;
+  font-size: 1rem;
   font-weight: 500;
   letter-spacing: 0.03em;
   padding: 0.15rem 0.4rem;
@@ -1964,7 +1973,7 @@ body {
   border: none;
   cursor: pointer;
   font-family: var(--font-label);
-  font-size: 0.7rem;
+  font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -1992,7 +2001,7 @@ body {
 }
 
 .qb__card-answer p {
-  font-size: 0.82rem;
+  font-size: 1rem;
   line-height: 1.6;
   color: var(--qb-text);
   margin: 0;
@@ -2029,7 +2038,7 @@ body {
   padding: 0.45rem 0.85rem;
   cursor: pointer;
   font-family: var(--font-label);
-  font-size: 0.72rem;
+  font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -2065,7 +2074,7 @@ body {
   border-radius: 6px;
   cursor: pointer;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--color-neutral-400);
   transition: all 0.2s ease;
@@ -2088,7 +2097,7 @@ body {
   justify-content: center;
   width: 2rem;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: var(--color-neutral-300);
 }
 
@@ -2116,7 +2125,7 @@ body {
 
 .radar-chart__label {
   font-family: var(--font-label);
-  font-size: 8px;
+  font-size: 1rem;
   fill: var(--color-neutral-500);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -2148,7 +2157,7 @@ body {
 
 .cvs__label {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -2234,7 +2243,7 @@ body {
 
 .cvs__placeholder-main {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -2243,7 +2252,7 @@ body {
 
 .cvs__placeholder-sub {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--color-neutral-400);
@@ -2264,7 +2273,7 @@ body {
 .cvs__file-name {
   display: block;
   font-family: var(--font-label);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--color-primary);
   white-space: nowrap;
@@ -2274,7 +2283,7 @@ body {
 
 .cvs__file-size {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: var(--color-neutral-400);
 }
 
@@ -2295,13 +2304,13 @@ body {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: var(--color-error);
 }
 
 .cvs__scan-btn {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -2356,7 +2365,7 @@ body {
 
 .cvs__score-max {
   font-family: var(--font-headline);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: var(--color-neutral-400);
 }
 
@@ -2397,14 +2406,14 @@ body {
 }
 
 .cvs__category-name {
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 500;
   color: var(--color-primary);
 }
 
 .cvs__category-score {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
 }
 
@@ -2445,7 +2454,7 @@ body {
 }
 
 .cvs__category-detail {
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: var(--color-neutral-400);
   font-style: italic;
 }
@@ -2460,7 +2469,7 @@ body {
   align-items: center;
   gap: 0.4rem;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -2505,7 +2514,7 @@ body {
   display: flex;
   align-items: flex-start;
   gap: 0.6rem;
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: var(--color-primary);
   line-height: 1.6;
   padding: 0.4rem 0;
@@ -2530,7 +2539,7 @@ body {
 
 .cvs__keyword {
   font-family: var(--font-label);
-  font-size: 0.5625rem;
+  font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -2575,7 +2584,7 @@ body {
 
 .perf__label {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -2673,7 +2682,7 @@ body {
 
 .perf__chart-score {
   font-family: var(--font-label);
-  font-size: 0.5625rem;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--color-secondary);
 }
@@ -2695,7 +2704,7 @@ body {
 
 .perf__chart-week {
   font-family: var(--font-label);
-  font-size: 0.5rem;
+  font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -2714,7 +2723,7 @@ body {
   gap: 0.75rem;
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--color-neutral-50);
-  font-size: 0.8125rem;
+  font-size: 1rem;
 }
 
 .perf__session-row:last-child {
@@ -2723,7 +2732,7 @@ body {
 
 .perf__session-date {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -2734,7 +2743,7 @@ body {
 
 .perf__session-type {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -2746,19 +2755,19 @@ body {
 .perf__session-persona {
   flex: 1;
   color: var(--color-neutral-500);
-  font-size: 0.75rem;
+  font-size: 1rem;
 }
 
 .perf__session-duration {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   color: var(--color-neutral-400);
   width: 35px;
 }
 
 .perf__session-score {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--color-secondary);
   width: 45px;
@@ -2800,14 +2809,14 @@ body {
 }
 
 .perf__skill-name {
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 500;
   color: var(--color-primary);
 }
 
 .perf__skill-diff {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--color-neutral-400);
 }
@@ -2859,7 +2868,7 @@ body {
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: var(--color-primary);
   line-height: 1.6;
   padding: 0.35rem 0;
@@ -2935,7 +2944,7 @@ body {
 
 .header__brand-tag {
   font-family: var(--font-label);
-  font-size: 0.5625rem;
+  font-size: 1rem;
   color: var(--color-secondary);
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -2949,7 +2958,7 @@ body {
 
 .header__nav-link {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 500;
   color: var(--color-neutral-500);
   text-decoration: none;
@@ -2985,7 +2994,7 @@ body {
 
 .header__btn {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -3061,7 +3070,7 @@ body {
 
 .footer__brand-tag {
   font-family: var(--font-label);
-  font-size: 0.5625rem;
+  font-size: 1rem;
   color: var(--color-secondary);
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -3070,7 +3079,7 @@ body {
 }
 
 .footer__desc {
-  font-size: 0.8125rem;
+  font-size: 1rem;
   line-height: 1.7;
   color: var(--color-neutral-300);
   max-width: 340px;
@@ -3090,7 +3099,7 @@ body {
 
 .footer__links-title {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -3099,7 +3108,7 @@ body {
 }
 
 .footer__link {
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: var(--color-neutral-300);
   text-decoration: none;
   transition: color 0.2s;
@@ -3119,7 +3128,7 @@ body {
 
 .footer__copyright {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--color-neutral-400);
@@ -3127,7 +3136,7 @@ body {
 
 .footer__version {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: var(--color-neutral-500);
 }
 
@@ -3178,7 +3187,7 @@ body {
   border: 1px solid var(--color-secondary-200);
   border-radius: 100px;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--color-secondary-700);
   text-transform: uppercase;
@@ -3226,7 +3235,7 @@ body {
   align-items: center;
   gap: 0.5rem;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -3274,7 +3283,7 @@ body {
 
 .home__hero-stat-label {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--color-neutral-400);
@@ -3372,7 +3381,7 @@ body {
 
 .home__hero-card-badge {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -3392,7 +3401,7 @@ body {
 .home__section-tag {
   display: inline-block;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.12em;
@@ -3458,7 +3467,7 @@ body {
   top: -1px;
   right: 1.5rem;
   font-family: var(--font-label);
-  font-size: 0.5625rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -3501,7 +3510,7 @@ body {
 }
 
 .home__feature-desc {
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: var(--color-neutral-500);
   line-height: 1.7;
 }
@@ -3521,7 +3530,7 @@ body {
   align-items: center;
   gap: 0.5rem;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 500;
   color: var(--color-neutral-600);
   text-transform: uppercase;
@@ -3589,7 +3598,7 @@ body {
 }
 
 .home__step-desc {
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: var(--color-neutral-500);
   line-height: 1.6;
   max-width: 280px;
@@ -3624,7 +3633,7 @@ body {
 }
 
 .home__testimonial-text {
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-style: italic;
   color: var(--color-primary);
   line-height: 1.7;
@@ -3648,7 +3657,7 @@ body {
   align-items: center;
   justify-content: center;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -3656,14 +3665,14 @@ body {
 .home__testimonial-name {
   display: block;
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--color-primary);
 }
 
 .home__testimonial-role {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--color-neutral-400);
@@ -3746,7 +3755,7 @@ body {
   border: 1px solid var(--color-tertiary-200);
   border-radius: 100px;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--color-tertiary);
   text-transform: uppercase;
@@ -3764,7 +3773,7 @@ body {
 }
 
 .trial__subtitle {
-  font-size: 0.9375rem;
+  font-size: 1rem;
   color: var(--color-neutral-500);
   line-height: 1.7;
   max-width: 520px;
@@ -3810,7 +3819,7 @@ body {
 
 .trial__placeholder-main {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -3820,7 +3829,7 @@ body {
 
 .trial__placeholder-sub {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--color-neutral-400);
@@ -3841,7 +3850,7 @@ body {
 .trial__file-name {
   display: block;
   font-family: var(--font-label);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--color-primary);
   white-space: nowrap;
@@ -3851,7 +3860,7 @@ body {
 
 .trial__file-size {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: var(--color-neutral-400);
 }
 
@@ -3874,7 +3883,7 @@ body {
   align-items: center;
   gap: 0.5rem;
   margin-top: 0.75rem;
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: var(--color-error);
 }
 
@@ -3885,7 +3894,7 @@ body {
   gap: 0.4rem;
   margin-top: 1rem;
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--color-neutral-400);
@@ -3921,7 +3930,7 @@ body {
 }
 
 .trial__locked-desc {
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: var(--color-neutral-500);
   line-height: 1.6;
   max-width: 380px;
@@ -3977,7 +3986,7 @@ body {
 
 .trial__score-verdict {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -3985,13 +3994,13 @@ body {
 }
 
 .trial__score-file {
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: var(--color-neutral-500);
 }
 
 .trial__section-title {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -4022,14 +4031,14 @@ body {
 }
 
 .trial__category-name {
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 500;
   color: var(--color-primary);
 }
 
 .trial__category-score {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
 }
 
@@ -4080,7 +4089,7 @@ body {
   align-items: flex-start;
   gap: 0.75rem;
   padding: 0.6rem 0;
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: var(--color-primary);
   line-height: 1.6;
   border-bottom: 1px solid var(--color-neutral-50);
@@ -4107,7 +4116,7 @@ body {
 }
 
 .trial__results-cta-text p {
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: var(--color-neutral-300);
   margin-bottom: 1.5rem;
   line-height: 1.6;
@@ -4334,7 +4343,7 @@ body {
 
 .home-academic__doc-ref {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: #1C1C1C;
   border: 1px solid #1C1C1C;
   padding: 0.25rem 0.5rem;
@@ -4343,7 +4352,7 @@ body {
 
 .home-academic__ai-coach-tag {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #8A6D1F;
   border: 1px solid #8A6D1F;
@@ -4407,7 +4416,7 @@ body {
 
 .home-academic__metric-lbl {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   text-transform: uppercase;
   color: rgba(28, 28, 28, 0.6);
 }
@@ -4437,7 +4446,7 @@ body {
   border: 1px solid #1C1C1C;
   padding: 0.25rem 0.5rem;
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   color: #1C1C1C;
@@ -4448,7 +4457,7 @@ body {
   flex-direction: column;
   gap: 1rem;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: #1C1C1C;
   opacity: 0.8;
 }
@@ -4485,7 +4494,7 @@ body {
   top: -0.5rem;
   font-family: var(--font-headline);
   color: #D32F2F;
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   transform: rotate(-5deg);
   border: 1px solid #D32F2F;
@@ -4499,7 +4508,7 @@ body {
   top: 0;
   font-family: var(--font-headline);
   color: #D32F2F;
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   transform: rotate(3deg);
   border: 1px solid #D32F2F;
@@ -4515,7 +4524,7 @@ body {
   justify-content: space-between;
   align-items: center;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
 }
 
 /* ── Operational Workflow ── */
@@ -4534,7 +4543,7 @@ body {
 
 .home-academic__workflow-tag {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   font-weight: 700;
@@ -4608,7 +4617,7 @@ body {
 
 .home-academic__workflow-card-desc {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.8);
   line-height: 1.6;
   margin-top: auto;
@@ -4627,7 +4636,7 @@ body {
 
 .home-academic__section-fig {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: #1C1C1C;
   border: 1px solid #1C1C1C;
   padding: 0.25rem 0.75rem;
@@ -4667,7 +4676,7 @@ body {
 
 .home-academic__badge-score {
   font-family: var(--font-label);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: #1C1C1C;
   background-color: #FFFFFF;
   border: 1px solid #1C1C1C;
@@ -4690,7 +4699,7 @@ body {
 
 .home-academic__pillars-tag {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #8A6D1F;
   text-transform: uppercase;
@@ -4714,7 +4723,7 @@ body {
 
 .home-academic__pillars-desc {
   font-family: var(--font-body);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.7);
   max-width: 32rem;
   margin: 0.5rem auto 0;
@@ -4760,7 +4769,7 @@ body {
   background-color: #8A6D1F;
   color: #F7F4EC;
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.125rem 0.5rem;
   border: 1px solid #1C1C1C;
@@ -4786,7 +4795,7 @@ body {
 
 .home-academic__pillar-num {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   text-transform: uppercase;
   color: rgba(28, 28, 28, 0.6);
   display: block;
@@ -4808,7 +4817,7 @@ body {
 
 .home-academic__pillar-desc {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.8);
   line-height: 1.6;
   margin-bottom: 1.5rem;
@@ -4822,7 +4831,7 @@ body {
   flex-direction: column;
   gap: 0.5rem;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: #1C1C1C;
 }
 
@@ -4863,7 +4872,7 @@ body {
 
 .home-academic__testimonial-text {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.9);
   font-style: italic;
   line-height: 1.6;
@@ -4884,7 +4893,7 @@ body {
   background-color: #8A6D1F;
   color: #F7F4EC;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -4898,7 +4907,7 @@ body {
 
 .home-academic__author-name {
   font-family: var(--font-label);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
   display: block;
@@ -4906,7 +4915,7 @@ body {
 
 .home-academic__author-role {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.6);
 }
 
@@ -4935,7 +4944,7 @@ body {
 
 .home-academic__cta-tag {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: #8A6D1F;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -4960,7 +4969,7 @@ body {
 
 .home-academic__cta-desc {
   font-family: var(--font-body);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.8);
   max-width: 28rem;
   margin: 0 auto 2rem;
@@ -5062,8 +5071,8 @@ body {
 }
 
 .radar-text {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-family: var(--font-body);
+  font-size: 1rem;
   fill: #1C1C1C;
   font-weight: 600;
 }
@@ -5140,7 +5149,7 @@ body {
 
 .header-academic__link {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
   text-transform: uppercase;
@@ -5155,7 +5164,7 @@ body {
 
 .header-academic__action-btn {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
   border: 1px solid #1C1C1C;
@@ -5232,7 +5241,7 @@ body {
 
 .footer-academic__brand-tag {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   color: #8A6D1F;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -5242,7 +5251,7 @@ body {
 
 .footer-academic__brand-desc {
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.8);
   max-width: 24rem;
   line-height: 1.6;
@@ -5256,7 +5265,7 @@ body {
 
 .footer-academic__links-title {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
   text-transform: uppercase;
@@ -5269,7 +5278,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  font-size: 0.75rem;
+  font-size: 1rem;
 }
 
 .footer-academic__link {
@@ -5289,7 +5298,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.6);
 }
 
@@ -5298,7 +5307,7 @@ body {
    ═══════════════════════════════════════════ */
 
 .font-handwriting {
-  font-family: 'Caveat', cursive, sans-serif;
+  font-family: var(--font-body);
 }
 
 .font-technical-data {
@@ -5367,7 +5376,7 @@ body {
 
 .annotation {
   color: #B23A2E;
-  font-family: 'Caveat', cursive;
+  font-family: var(--font-body);
   font-size: 20px;
   line-height: 1.2;
   position: absolute;
@@ -5412,7 +5421,7 @@ body {
 
 .rubric-slip__name {
   font-family: var(--font-technical-data);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: -0.01em;
@@ -5421,7 +5430,7 @@ body {
 
 .rubric-slip__score {
   font-family: var(--font-technical-data);
-  font-size: 0.75rem;
+  font-size: 1rem;
   padding: 0.125rem 0.5rem;
   border-radius: 0.125rem;
   background-color: var(--color-neutral-50);
@@ -5431,7 +5440,7 @@ body {
 
 .rubric-slip__score-badge {
   font-family: var(--font-technical-data);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.2rem 0.6rem;
   border-radius: 9999px;
@@ -5454,13 +5463,13 @@ body {
 
 .rubric-slip__feedback {
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: #4B5563;
   line-height: 1.5;
 }
 
 .cvr-verdict-note-text {
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: #6B7280;
   font-style: italic;
   margin: 0.5rem 0;
@@ -5477,7 +5486,7 @@ body {
 
 .rating-history__table th {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--color-neutral-400);
@@ -5489,7 +5498,7 @@ body {
 .rating-history__table td {
   padding: 1rem;
   border-bottom: 1px solid var(--color-neutral-100);
-  font-size: 0.875rem;
+  font-size: 1rem;
 }
 
 .rating-history__row {
@@ -5597,7 +5606,7 @@ body {
 
 .rubrics-header__ref {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--color-neutral-400);
@@ -5616,7 +5625,7 @@ body {
 
 .rubrics-header__sub {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: var(--color-neutral-400);
   margin-top: 0.25rem;
 }
@@ -5646,7 +5655,7 @@ body {
 
 .rubrics-header__stat-label {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: var(--color-neutral-400);
 }
 
@@ -5693,7 +5702,7 @@ body {
   background-color: #8A6D1F;
   color: #F7F4EC;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   font-weight: 700;
@@ -5761,7 +5770,7 @@ body {
 
 .rubrics-result-card__score-max {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   color: #1C1C1C;
   font-weight: 700;
 }
@@ -5788,7 +5797,7 @@ body {
   border: 1px solid #1C1C1C;
   background: #F7F4EC;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   color: #1C1C1C;
@@ -5873,7 +5882,7 @@ body {
   align-items: center;
   gap: 0.75rem;
   margin-top: 0.25rem;
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-family: var(--font-label);
   color: var(--color-neutral-400);
 }
@@ -5995,7 +6004,7 @@ body {
 
 .cvr-paper__contact {
   font-family: var(--font-technical-data);
-  font-size: 0.75rem;
+  font-size: 1rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
@@ -6009,7 +6018,7 @@ body {
 
 .cvr-paper__section-title {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   text-transform: uppercase;
   color: var(--color-neutral-400);
   margin-bottom: 0.5rem;
@@ -6051,7 +6060,7 @@ body {
 
 .cvr-paper__exp-meta {
   font-family: var(--font-technical-data);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: var(--color-neutral-400);
 }
 
@@ -6065,7 +6074,7 @@ body {
 .cvr-paper__list-item {
   position: relative;
   margin-top: 0.75rem;
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: var(--color-primary);
 }
 
@@ -6108,7 +6117,7 @@ body {
 
 .cvr-sidebar__title {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   text-transform: uppercase;
   color: var(--color-neutral-400);
   letter-spacing: 0.1em;
@@ -6125,7 +6134,7 @@ body {
 }
 
 .cvr-verdict-card__label {
-  font-family: 'Caveat', cursive;
+  font-family: var(--font-body);
   font-size: 1.5rem;
   color: var(--color-primary);
   opacity: 0.8;
@@ -6135,7 +6144,7 @@ body {
 
 .cvr-verdict-card__value {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--color-error);
@@ -6167,7 +6176,7 @@ body {
 .cvr-btn {
   padding: 0.5rem 1.25rem;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   display: inline-flex;
@@ -6223,7 +6232,7 @@ body {
 
 .rubrics-form-label {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   color: var(--color-neutral-400);
@@ -6241,7 +6250,7 @@ body {
   background-color: #FFFFFF;
   color: var(--color-primary);
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   box-shadow: 2px 2px 0px var(--color-primary);
   outline: none;
   transition: all 0.15s ease;
@@ -6277,7 +6286,7 @@ body {
 
 .rubrics-progress-text {
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--color-primary);
 }
@@ -6303,7 +6312,7 @@ body {
   background-color: #FDEDED;
   border: 1px solid var(--color-error);
   color: var(--color-error);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-family: var(--font-body);
 }
 
@@ -6317,7 +6326,7 @@ body {
 
 .rubrics-result-stat {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: var(--color-neutral-400);
 }
 
@@ -6326,13 +6335,13 @@ body {
   padding: 2.5rem 1rem;
   text-align: center;
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: var(--color-neutral-400);
 }
 
 .rubrics-filename-cell {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: var(--color-neutral-400);
   max-width: 160px;
   overflow: hidden;
@@ -6354,7 +6363,7 @@ body {
 
 .cvr-loading-text {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: var(--color-neutral-400);
   margin-top: 0.75rem;
 }
@@ -6379,14 +6388,14 @@ body {
 
 .cvr-error-card__message {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: var(--color-primary);
   margin-bottom: 1.25rem;
 }
 
 .cvr-sub-score-info {
   font-family: var(--font-body);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: var(--color-neutral-400);
   margin-top: 0.25rem;
 }
@@ -6397,8 +6406,8 @@ body {
 }
 
 .annotation--margin-note {
-  font-family: 'Caveat', cursive;
-  font-size: 0.875rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
   color: #B23A2E;
   margin-left: 0.5rem;
   display: inline-block;
@@ -6482,7 +6491,7 @@ body {
   position: absolute;
   top: -1.2rem;
   left: 0.25rem;
-  font-family: 'Caveat', cursive;
+  font-family: var(--font-body);
   font-size: 1.0625rem;
   font-weight: 700;
   line-height: 1;
@@ -6502,7 +6511,7 @@ body {
 }
 
 .rough-kw-comment-bubble {
-  font-family: 'Caveat', cursive;
+  font-family: var(--font-body);
   font-size: 1rem;
   font-weight: 600;
   margin-left: 0.35rem;
@@ -6532,7 +6541,7 @@ body {
 }
 
 .cvr-paper__skill-row {
-  font-size: 0.9375rem;
+  font-size: 1rem;
   line-height: 1.5;
   color: #1F2937;
 }
@@ -6564,13 +6573,13 @@ body {
   color: #1E293B;
   border: 1px solid #CBD5E1;
   border-radius: 3px;
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 500;
 }
 
 .cvr-paper__stack-tag {
   display: inline-block;
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 600;
   color: #4B5563;
   background-color: #F9FAFB;
@@ -6588,7 +6597,7 @@ body {
 .live-coding-session__stamp {
   display: inline-block;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   padding: 0.15rem 0.6rem;
@@ -6635,7 +6644,7 @@ body {
 
 .live-coding-list__ref {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   letter-spacing: 0.08em;
   color: rgba(28, 28, 28, 0.6);
   display: block;
@@ -6653,7 +6662,7 @@ body {
 
 .live-coding-list__subtitle {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.8);
   margin-top: 0.35rem;
   max-width: 720px;
@@ -6682,7 +6691,7 @@ body {
 
 .live-coding-list__stat-label {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: #1C1C1C;
@@ -6717,7 +6726,7 @@ body {
   background: transparent;
   width: 100%;
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #1C1C1C;
   outline: none;
 }
@@ -6731,7 +6740,7 @@ body {
 
 .live-coding-list__filter-label {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: #8A6D1F;
@@ -6740,7 +6749,7 @@ body {
 
 .live-coding-list__filter-btn {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 600;
   padding: 0.35rem 0.75rem;
   border: 1px solid #1C1C1C;
@@ -6799,14 +6808,14 @@ body {
 
 .live-coding-card__id {
   font-family: var(--font-label);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
 }
 
 .live-coding-card__category {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -6823,7 +6832,7 @@ body {
 
 .live-coding-card__desc {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.75);
   line-height: 1.5;
   margin-bottom: 1rem;
@@ -6844,7 +6853,7 @@ body {
   align-items: center;
   gap: 0.35rem;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: #1C1C1C;
 }
 
@@ -6862,7 +6871,7 @@ body {
   background: #8A6D1F;
   color: #F7F4EC;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   padding: 0.65rem 1rem;
@@ -6884,7 +6893,7 @@ body {
   background: #F7F4EC;
   color: #1C1C1C;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.65rem 0.875rem;
   border: 1px solid #1C1C1C;
@@ -6911,7 +6920,7 @@ body {
 
 .live-coding-list__reset-btn {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.5rem 1rem;
   background: #8A6D1F;
@@ -6973,7 +6982,7 @@ body {
 
 .live-coding-session__tagline {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: #8A6D1F;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -6992,7 +7001,7 @@ body {
   align-items: center;
   gap: 0.35rem;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.5rem 1rem;
   border: 1px solid #1C1C1C;
@@ -7012,7 +7021,7 @@ body {
   align-items: center;
   gap: 0.35rem;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.5rem 1.25rem;
   border: 1px solid #1C1C1C;
@@ -7031,7 +7040,7 @@ body {
   align-items: center;
   gap: 0.35rem;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 800;
   padding: 0.5rem 1.25rem;
   border: 1px solid #1C1C1C;
@@ -7079,7 +7088,7 @@ body {
 
 .live-coding-session__code {
   font-family: var(--font-label);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: #787776;
 }
 
@@ -7092,7 +7101,7 @@ body {
 
 .live-coding-session__desc {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #434846;
   line-height: 1.6;
 }
@@ -7116,7 +7125,7 @@ body {
 
 .live-coding-session__tab {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: #787776;
   background: none;
   border: none;
@@ -7135,7 +7144,7 @@ body {
   align-items: center;
   gap: 0.35rem;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: #787776;
 }
 
@@ -7143,7 +7152,7 @@ body {
   background: transparent;
   border: none;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: #1C1C1C;
   font-weight: 600;
   cursor: pointer;
@@ -7180,7 +7189,7 @@ body {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: #8A6D1F;
 }
 
@@ -7193,7 +7202,7 @@ body {
 
 .live-coding-session__console-body {
   padding: 0.75rem 1rem;
-  font-size: 0.75rem;
+  font-size: 1rem;
   line-height: 1.5;
   overflow-y: auto;
   margin: 0;
@@ -7225,7 +7234,7 @@ body {
 
 .live-coding-session__aside-header span {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   letter-spacing: 0.1em;
   color: #787776;
 }
@@ -7244,7 +7253,7 @@ body {
 
 .live-coding-session__slip-label {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   color: #1C1C1C;
@@ -7268,7 +7277,7 @@ body {
 
 .live-coding-session__slip-desc {
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: #434846;
 }
 
@@ -7283,7 +7292,7 @@ body {
 
 .live-coding-session__section-label {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -7347,7 +7356,7 @@ body {
 
 .live-coding-annotation-card__title {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
   display: block;
@@ -7356,7 +7365,7 @@ body {
 
 .live-coding-annotation-card__text {
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: #434846;
   line-height: 1.4;
 }
@@ -7397,7 +7406,7 @@ body {
   align-items: center;
   gap: 0.35rem;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.5rem 1rem;
   border: 1px solid #1C1C1C;
@@ -7451,7 +7460,7 @@ body {
 
 .live-coding-session__problem-heading {
   font-family: var(--font-label);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -7463,7 +7472,7 @@ body {
 
 .live-coding-session__problem-text {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #1C1C1C;
   line-height: 1.7;
 }
@@ -7478,7 +7487,7 @@ body {
 
 .live-coding-session__example-label {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
   margin-bottom: 0.35rem;
@@ -7489,7 +7498,7 @@ body {
   border: 1px solid #e0ddd8;
   padding: 0.875rem 1rem;
   font-family: var(--font-technical-data);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   line-height: 1.6;
   color: #1C1C1C;
 }
@@ -7499,13 +7508,13 @@ body {
   padding: 0.125rem 0.35rem;
   border: 1px solid rgba(138, 109, 31, 0.2);
   font-family: var(--font-technical-data);
-  font-size: 0.8125rem;
+  font-size: 1rem;
 }
 
 .live-coding-session__example-explain {
   margin-top: 0.5rem;
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: #434846;
   font-style: italic;
 }
@@ -7514,7 +7523,7 @@ body {
   list-style: none;
   padding: 0;
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #1C1C1C;
 }
 
@@ -7537,14 +7546,14 @@ body {
   padding: 0.1rem 0.3rem;
   border: 1px solid #e0ddd8;
   font-family: var(--font-technical-data);
-  font-size: 0.8125rem;
+  font-size: 1rem;
 }
 
 .live-coding-session__problem-meta {
   display: flex;
   gap: 1.25rem;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: #787776;
   padding-top: 0.75rem;
   border-top: 1px dashed #e0ddd8;
@@ -7570,7 +7579,7 @@ body {
 
 .live-coding-session__error p {
   font-family: var(--font-body);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   color: #434846;
 }
 
@@ -7610,7 +7619,7 @@ body {
 
 .tc-panel__tab {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 600;
   color: #787776;
   background: none;
@@ -7678,7 +7687,7 @@ body {
   justify-content: space-between;
   padding: 0.625rem 1rem;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   border-bottom: 1px solid #e0ddd8;
   flex-shrink: 0;
 }
@@ -7721,7 +7730,7 @@ body {
 
 .tc-panel__verdict-label {
   font-weight: 800;
-  font-size: 0.8125rem;
+  font-size: 1rem;
 }
 
 .tc-panel__verdict-stats {
@@ -7745,7 +7754,7 @@ body {
 
 .tc-panel__label {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -7757,7 +7766,7 @@ body {
 
 .tc-panel__textarea {
   font-family: var(--font-technical-data);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   padding: 0.75rem;
   border: 1px solid #1C1C1C;
   background: #FFFFFF;
@@ -7787,7 +7796,7 @@ body {
 
 .tc-panel__pre {
   font-family: var(--font-technical-data);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   background: #FFFFFF;
   border: 1px solid #e0ddd8;
   padding: 0.625rem 0.875rem;
@@ -7811,7 +7820,7 @@ body {
 
 .tc-panel__badge {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.15rem 0.5rem;
   border: 1px solid currentColor;
@@ -7832,7 +7841,7 @@ body {
 
 .tc-panel__empty {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #787776;
   text-align: center;
   padding: 2rem;
@@ -7857,7 +7866,7 @@ body {
   background: #121212;
   border-bottom: 1px solid #333;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: #8A6D1F;
   flex-shrink: 0;
 }
@@ -7881,7 +7890,7 @@ body {
 .tc-panel__console-output {
   padding: 0.625rem 1rem;
   font-family: var(--font-technical-data);
-  font-size: 0.75rem;
+  font-size: 1rem;
   line-height: 1.5;
   color: #D5D8D6;
   overflow-y: auto;
@@ -7909,7 +7918,7 @@ body {
   justify-content: center;
   gap: 0.4rem;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 600;
   color: #787776;
   background: none;
@@ -7954,7 +7963,7 @@ body {
   gap: 0.75rem;
   padding: 3rem 1.5rem;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: #787776;
 }
 
@@ -7979,7 +7988,7 @@ body {
 
 .sh-panel__empty p {
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   margin: 0;
 }
 
@@ -8021,7 +8030,7 @@ body {
 
 .sh-panel__stat-label {
   font-family: var(--font-label);
-  font-size: 0.5625rem;
+  font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -8040,7 +8049,7 @@ body {
 
 .sh-panel__toolbar-label {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -8108,7 +8117,7 @@ body {
 
 .sh-card__index {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   color: #787776;
   font-weight: 600;
 }
@@ -8118,7 +8127,7 @@ body {
   align-items: center;
   gap: 0.25rem;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.15rem 0.5rem;
   border: 1px solid currentColor;
@@ -8154,7 +8163,7 @@ body {
   align-items: center;
   gap: 0.2rem;
   font-family: var(--font-label);
-  font-size: 0.5625rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #8A6D1F;
   background: rgba(138, 109, 31, 0.1);
@@ -8170,7 +8179,7 @@ body {
 
 .sh-card__lang {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 600;
   color: #1C1C1C;
   background: #f6f3f2;
@@ -8182,14 +8191,14 @@ body {
   display: flex;
   gap: 0.5rem;
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   color: #787776;
 }
 
 .sh-card__timestamp {
   padding: 0.15rem 0.75rem 0.5rem;
   font-family: var(--font-label);
-  font-size: 0.5625rem;
+  font-size: 1rem;
   color: #787776;
   cursor: pointer;
 }
@@ -8208,7 +8217,7 @@ body {
   justify-content: center;
   padding: 1rem;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: #787776;
 }
 
@@ -8216,7 +8225,7 @@ body {
   text-align: center;
   padding: 1rem;
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: #c62828;
 }
 
@@ -8235,7 +8244,7 @@ body {
   align-items: center;
   justify-content: center;
   border: 1px solid currentColor;
-  font-size: 0.625rem;
+  font-size: 1rem;
 }
 
 .sh-card__test-dot--pass {
@@ -8267,7 +8276,7 @@ body {
   align-items: center;
   gap: 0.3rem;
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   color: #787776;
@@ -8280,7 +8289,7 @@ body {
 
 .sh-card__action-btn {
   font-family: var(--font-label);
-  font-size: 0.5625rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.25rem 0.5rem;
   background: #FFFFFF;
@@ -8313,7 +8322,7 @@ body {
   margin: 0;
   padding: 0.75rem;
   font-family: var(--font-technical-data);
-  font-size: 0.75rem;
+  font-size: 1rem;
   line-height: 1.5;
   background: #1C1C1C;
   color: #D5D8D6;
@@ -8349,7 +8358,7 @@ body {
   align-items: center;
   gap: 0.35rem;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   background: transparent;
   border: 1px solid #1C1C1C;
@@ -8365,7 +8374,7 @@ body {
 
 .live-coding-result__ref {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: #787776;
 }
 
@@ -8385,7 +8394,7 @@ body {
 
 .live-coding-result__subtitle {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.8);
   margin-top: 0.25rem;
 }
@@ -8400,7 +8409,7 @@ body {
   align-items: center;
   gap: 0.35rem;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.6rem 1rem;
   background: #FFFFFF;
@@ -8413,7 +8422,7 @@ body {
   align-items: center;
   gap: 0.35rem;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.6rem 1.25rem;
   background: #8A6D1F;
@@ -8457,7 +8466,7 @@ body {
 
 .live-coding-result__score-unit {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
 }
@@ -8473,7 +8482,7 @@ body {
   align-items: center;
   gap: 0.5rem;
   font-family: var(--font-label);
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 800;
   color: #2E7D32;
   border: 2px solid #2E7D32;
@@ -8485,7 +8494,7 @@ body {
 
 .live-coding-result__summary {
   font-family: var(--font-body);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   color: #1C1C1C;
   line-height: 1.6;
 }
@@ -8511,7 +8520,7 @@ body {
 
 .live-coding-result__stat-val {
   font-family: var(--font-label);
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 800;
   color: #1C1C1C;
   display: block;
@@ -8519,7 +8528,7 @@ body {
 
 .live-coding-result__stat-lbl {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   color: #787776;
 }
 
@@ -8567,7 +8576,7 @@ body {
 
 .live-coding-result__feedback-title {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   display: flex;
@@ -8586,7 +8595,7 @@ body {
 .live-coding-result__list {
   padding-left: 1.25rem;
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #1C1C1C;
   line-height: 1.6;
 }
@@ -8601,13 +8610,13 @@ body {
 
 .live-coding-result__metric-lbl {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #434846;
 }
 
 .live-coding-result__metric-val {
   font-family: var(--font-label);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 800;
   color: #1C1C1C;
   background: #F7F4EC;
@@ -8620,7 +8629,7 @@ body {
   color: #F7F4EC;
   padding: 1rem;
   font-family: var(--font-technical-data);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   line-height: 1.5;
   border: 1px solid #1C1C1C;
   overflow-x: auto;
@@ -8680,7 +8689,7 @@ body {
 
 .mis-alert__badge {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -8708,7 +8717,7 @@ body {
 
 .mis-alert__text {
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.8);
   margin: 0;
 }
@@ -8727,7 +8736,7 @@ body {
 
 .mis-alert__btn {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -8787,7 +8796,7 @@ body {
   align-items: center;
   gap: 0.625rem;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: #C92A2A;
 }
 
@@ -8811,7 +8820,7 @@ body {
 
 .mis-setup__ref {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   letter-spacing: 0.08em;
   color: rgba(28, 28, 28, 0.6);
   display: block;
@@ -8827,7 +8836,7 @@ body {
 
 .mis-setup__subtitle {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.8);
   margin-top: 0.25rem;
 }
@@ -8919,7 +8928,7 @@ body {
   align-items: center;
   justify-content: center;
   font-family: var(--font-label);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 800;
   border: 1.5px solid #1C1C1C;
   background: #F7F4EC;
@@ -8936,7 +8945,7 @@ body {
 
 .mis-stepper__title {
   font-family: var(--font-headline);
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   text-transform: uppercase;
@@ -8949,7 +8958,7 @@ body {
 
 .mis-stepper__subtitle {
   font-family: var(--font-body);
-  font-size: 0.725rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.6);
   white-space: nowrap;
   overflow: hidden;
@@ -8979,7 +8988,7 @@ body {
 
 .mis-setup__card-sub {
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.7);
   margin-top: 0.25rem;
   display: block;
@@ -8995,7 +9004,7 @@ body {
 
 .mis-setup__tab {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.5rem 1rem;
   border: 1px solid transparent;
@@ -9013,7 +9022,7 @@ body {
 
 .mis-setup__label {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   color: #1C1C1C;
@@ -9023,7 +9032,7 @@ body {
 
 .mis-setup__sample-btn {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: #8A6D1F;
   background: none;
   border: none;
@@ -9041,7 +9050,7 @@ body {
   border: 1px solid #1C1C1C;
   background: #F7F4EC;
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #1C1C1C;
   resize: vertical;
 }
@@ -9087,14 +9096,14 @@ body {
 
 .mis-setup__file-size {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: #8A6D1F;
   margin-top: 0.25rem;
 }
 
 .mis-setup__file-remove {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: #D32F2F;
   background: none;
   border: none;
@@ -9114,13 +9123,13 @@ body {
 
 .mis-setup__hint {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.6);
 }
 
 .mis-setup__btn {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.75rem 1.5rem;
   border: 1px solid #1C1C1C;
@@ -9229,7 +9238,7 @@ body {
   top: 0.5rem;
   right: 0.5rem;
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 800;
   padding: 0.15rem 0.4rem;
   background: #8A6D1F;
@@ -9274,7 +9283,7 @@ body {
 
 .mis-persona-card__name {
   font-family: var(--font-headline);
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 800;
   color: #1C1C1C;
   white-space: nowrap;
@@ -9284,7 +9293,7 @@ body {
 
 .mis-persona-card__role {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: #8A6D1F;
   white-space: nowrap;
   overflow: hidden;
@@ -9368,7 +9377,7 @@ body {
 
 .mis-persona-card__body .mis-persona-card__role {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: #8A6D1F;
   margin-bottom: 0.5rem;
 }
@@ -9384,7 +9393,7 @@ body {
 
 .mis-persona-card__focus-title {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 800;
   color: rgba(28, 28, 28, 0.6);
   letter-spacing: 0.08em;
@@ -9402,7 +9411,7 @@ body {
 
 .mis-persona-card__focus-tag {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.2rem 0.5rem;
   background: #F7F4EC;
@@ -9424,7 +9433,7 @@ body {
 
 .mis-persona-card--profile .mis-persona-card__detail-btn {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.4rem 1rem;
   border: 1px solid #1C1C1C;
@@ -9444,7 +9453,7 @@ body {
 
 .mis-persona-card__detail-btn {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
   background: transparent;
@@ -9464,7 +9473,7 @@ body {
 
 .mis-persona-card__select-status {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 800;
   color: rgba(28, 28, 28, 0.4);
 }
@@ -9577,7 +9586,7 @@ body {
 /* Modal Voice Preview Button */
 .mis-persona-modal__voice-btn {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   padding: 0.5rem 1rem;
@@ -9605,7 +9614,7 @@ body {
 
 .mis-persona-card__minimal-recommended {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 800;
   color: #8A6D1F;
   letter-spacing: 0.02em;
@@ -9643,7 +9652,7 @@ body {
 
 .mis-persona-card__minimal-name {
   font-family: var(--font-headline);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 800;
   color: #1C1C1C;
   white-space: nowrap;
@@ -9654,7 +9663,7 @@ body {
 
 .mis-persona-card__minimal-difficulty {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 800;
   letter-spacing: 0.05em;
   margin-left: 0.5rem;
@@ -9663,7 +9672,7 @@ body {
 
 .mis-persona-card__minimal-focus {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: #787776;
   white-space: nowrap;
   overflow: hidden;
@@ -9739,8 +9748,8 @@ body {
 }
 
 .mis-persona-modal__prompt-box {
-  font-family: monospace;
-  font-size: 0.75rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
   color: #F7F4EC;
   background: #1C1C1C;
   padding: 0.875rem;
@@ -9759,7 +9768,7 @@ body {
 
 .mis-persona-modal__desc {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #1C1C1C;
   background: #F7F4EC;
   padding: 0.75rem;
@@ -9804,7 +9813,7 @@ body {
   border: 1px solid #1C1C1C;
   background: #F7F4EC;
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #1C1C1C;
 }
 
@@ -9817,7 +9826,7 @@ body {
 
 .mis-setup__chip {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.4rem 0.75rem;
   border: 1px solid #1C1C1C;
@@ -9882,7 +9891,7 @@ body {
 
 .mis-session__status-badge {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #8A6D1F;
   background: #F5EACE;
@@ -9896,7 +9905,7 @@ body {
 
 .mis-session__btn {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.5rem 1rem;
   border: 1px solid #1C1C1C;
@@ -9956,7 +9965,7 @@ body {
 
 .mis-session__bubble-time {
   width: 50px;
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.5);
   text-align: right;
   padding-top: 0.25rem;
@@ -9978,7 +9987,7 @@ body {
 }
 
 .mis-session__bubble-sender {
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
   margin-bottom: 0.25rem;
@@ -10004,7 +10013,7 @@ body {
   border: 1px solid #1C1C1C;
   background: #F7F4EC;
   font-family: var(--font-body);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   color: #1C1C1C;
   resize: none;
 }
@@ -10020,7 +10029,7 @@ body {
   color: #F7F4EC;
   border: 1px solid #1C1C1C;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.45rem 1rem;
   display: inline-flex;
@@ -10049,7 +10058,7 @@ body {
 
 .mis-session__panel-title {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 800;
   color: #1C1C1C;
   letter-spacing: 0.05em;
@@ -10100,7 +10109,7 @@ body {
 
 .mis-modal__desc {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.8);
   margin-top: 0.5rem;
   line-height: 1.5;
@@ -10115,7 +10124,7 @@ body {
 
 .mis-modal__btn {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.65rem 1rem;
   border: 1px solid #1C1C1C;
@@ -10214,7 +10223,7 @@ body {
 
 .mie-header__ref {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #8A6D1F;
   letter-spacing: 0.08em;
@@ -10232,7 +10241,7 @@ body {
 
 .mie-header__meta {
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.75);
   display: flex;
   flex-wrap: wrap;
@@ -10260,7 +10269,7 @@ body {
 
 .mie-header__meta-sep {
   color: rgba(28, 28, 28, 0.3);
-  font-size: 0.75rem;
+  font-size: 1rem;
 }
 
 .mie-header__warning-pill {
@@ -10270,7 +10279,7 @@ body {
   background: #FFF5F5;
   border: 1px solid #FF8787;
   color: #C92A2A;
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 600;
   padding: 0.3rem 0.65rem;
   margin-top: 0.5rem;
@@ -10300,7 +10309,7 @@ body {
 
 .mie-header__score-title {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 800;
   color: #787776;
   letter-spacing: 0.08em;
@@ -10413,7 +10422,7 @@ body {
 
 .mie-stat-label {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   color: rgba(28, 28, 28, 0.65);
   letter-spacing: 0.05em;
@@ -10469,7 +10478,7 @@ body {
 
 .mie-card-sub {
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.65);
   margin-top: 0.15rem;
   display: block;
@@ -10497,14 +10506,14 @@ body {
 
 .mie-rubric-name {
   font-family: var(--font-body);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
 }
 
 .mie-rubric-score {
   font-family: var(--font-label);
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 800;
 }
 
@@ -10549,7 +10558,7 @@ body {
 
 .mie-rubric-feedback {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.85);
   line-height: 1.6;
 }
@@ -10584,7 +10593,7 @@ body {
 
 .mie-feedback-title {
   font-family: var(--font-label);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -10613,7 +10622,7 @@ body {
   align-items: flex-start;
   gap: 0.625rem;
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #1C1C1C;
   line-height: 1.55;
 }
@@ -10661,7 +10670,7 @@ body {
 
 .mie-sidebar__section-title {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #787776;
   text-transform: uppercase;
@@ -10685,14 +10694,14 @@ body {
 
 .mie-sidebar__metric-label {
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 600;
   color: #1C1C1C;
 }
 
 .mie-sidebar__metric-value {
   font-family: var(--font-label);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 800;
   color: #8A6D1F;
 }
@@ -10705,7 +10714,7 @@ body {
 
 .mie-sidebar__coach-title {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 800;
   color: #8A6D1F;
   letter-spacing: 0.05em;
@@ -10717,14 +10726,14 @@ body {
 
 .mie-sidebar__coach-text {
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.85);
   line-height: 1.6;
 }
 
 .mie-sidebar__coach-rec {
   font-family: var(--font-body);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-style: italic;
   color: #8A6D1F;
   line-height: 1.6;
@@ -10748,7 +10757,7 @@ body {
 
 .mie-btn {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.875rem 1.75rem;
   border: 1px solid #1C1C1C;
@@ -10833,7 +10842,7 @@ body {
 
 .live-session__nav-link {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 500;
   color: rgba(28, 28, 28, 0.7);
   text-decoration: none;
@@ -10887,7 +10896,7 @@ body {
 
 .live-session__exit-btn {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #D32F2F;
   background: #F7F4EC;
@@ -10909,7 +10918,7 @@ body {
 
 .live-session__finish-btn {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #F7F4EC;
   background: #8A6D1F;
@@ -10976,7 +10985,7 @@ body {
   gap: 1rem;
   margin-top: 0.25rem;
   font-family: var(--font-technical-data);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.7);
 }
 
@@ -10991,7 +11000,7 @@ body {
   align-items: center;
   gap: 0.5rem;
   font-family: var(--font-technical-data);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: #1C1C1C;
   transition: all 0.25s ease;
 }
@@ -11012,7 +11021,7 @@ body {
 
 .live-session__rec-text {
   font-family: var(--font-technical-data);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
   letter-spacing: 0.05em;
@@ -11045,7 +11054,7 @@ body {
 
 .live-session__timer-text {
   font-family: var(--font-technical-data);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.75);
   transition: color 0.2s ease;
 }
@@ -11058,7 +11067,7 @@ body {
 .live-session__timer-text--critical {
   color: #D32F2F;
   font-weight: 800;
-  font-size: 0.875rem;
+  font-size: 1rem;
   letter-spacing: 0.02em;
   animation: pulse 1s infinite;
 }
@@ -11071,7 +11080,7 @@ body {
 /* Timer alert tags */
 .live-session__timer-tag {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -11112,7 +11121,7 @@ body {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: #1C1C1C;
 }
 
@@ -11133,7 +11142,7 @@ body {
 
 .live-session__completion-btn {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   padding: 0.35rem 0.75rem;
@@ -11162,7 +11171,7 @@ body {
 /* Header Action Buttons */
 .live-session__header-exit-btn {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   padding: 0.45rem 0.9rem;
@@ -11183,7 +11192,7 @@ body {
 
 .live-session__header-finish-btn {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   padding: 0.45rem 1.15rem;
@@ -11213,7 +11222,7 @@ body {
 /* TTS Voice Toggle in Header */
 .live-session__tts-toggle {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   padding: 0.45rem 0.85rem;
@@ -11262,7 +11271,7 @@ body {
   border: 1.5px solid #1C1C1C;
   color: #1C1C1C;
   font-family: var(--font-technical-data);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   transition: all 0.2s ease;
 }
 
@@ -11333,7 +11342,7 @@ body {
 
 .live-session__timeup-btn {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.5rem 1rem;
   background-color: #D32F2F;
@@ -11392,7 +11401,7 @@ body {
   flex-shrink: 0;
   text-align: right;
   font-family: var(--font-technical-data);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.5);
 }
 
@@ -11417,7 +11426,7 @@ body {
 
 .live-session__msg-sender {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   color: #1C1C1C;
@@ -11456,7 +11465,7 @@ body {
 .live-session__msg-text--thinking {
   color: #8A6D1F;
   font-family: var(--font-body);
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-style: italic;
   display: flex;
   align-items: center;
@@ -11553,7 +11562,7 @@ body {
 
 .live-session__typing-text {
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-style: italic;
   color: #8A6D1F;
   font-weight: 500;
@@ -11597,7 +11606,7 @@ body {
   border: 1.5px solid #1C1C1C;
   box-shadow: 2px 2px 0px #1C1C1C;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
   cursor: pointer;
@@ -11626,7 +11635,7 @@ body {
   border: 1px solid #1C1C1C;
   box-shadow: 2px 2px 0px #1C1C1C;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -11684,7 +11693,7 @@ body {
   border: none;
   background-color: transparent;
   font-family: var(--font-body);
-  font-size: 0.95rem;
+  font-size: 1rem;
   line-height: 1.6;
   color: #1C1C1C;
   resize: vertical;
@@ -11724,7 +11733,7 @@ body {
   border: 1px solid rgba(28, 28, 28, 0.2);
   color: #1C1C1C;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
@@ -11744,18 +11753,18 @@ body {
 }
 
 .live-session__mic-text {
-  font-size: 0.75rem;
+  font-size: 1rem;
 }
 
 .live-session__hint-tag {
   font-family: var(--font-technical-data);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.5);
 }
 
 .live-session__key-hint {
   font-family: var(--font-technical-data);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.5);
 }
 
@@ -11765,7 +11774,7 @@ body {
   padding: 0.45rem 1.25rem;
   border: 1px solid #1C1C1C;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   cursor: pointer;
@@ -11807,7 +11816,7 @@ body {
   flex: 1;
   justify-content: center;
   padding: 0.55rem 0.5rem;
-  font-size: 0.6875rem;
+  font-size: 1rem;
   white-space: nowrap;
 }
 
@@ -11819,7 +11828,7 @@ body {
 
 .live-session__analysis-title {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
   border-bottom: 1px solid #1C1C1C;
@@ -11878,7 +11887,7 @@ body {
 
 .live-session__slip-label {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   color: rgba(28, 28, 28, 0.7);
   letter-spacing: 0.05em;
@@ -11886,7 +11895,7 @@ body {
 
 .live-session__slip-score {
   font-family: var(--font-technical-data);
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 800;
   color: #8A6D1F;
 }
@@ -11900,7 +11909,7 @@ body {
 
 .live-session__slip-text {
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: #1C1C1C;
   line-height: 1.5;
 }
@@ -11914,7 +11923,7 @@ body {
 
 .live-session__flag-header {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #D32F2F;
   display: flex;
@@ -11925,7 +11934,7 @@ body {
 
 .live-session__flag-text {
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.8);
   line-height: 1.4;
 }
@@ -11961,7 +11970,7 @@ body {
 
 .live-session__modal-desc {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.8);
   margin-top: 0.5rem;
   line-height: 1.6;
@@ -11976,7 +11985,7 @@ body {
 
 .live-session__modal-btn {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.75rem 1rem;
   border: 1px solid #1C1C1C;
@@ -12033,7 +12042,7 @@ body {
 
 .mis-setup__ref {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #8A6D1F;
   letter-spacing: 0.05em;
@@ -12052,7 +12061,7 @@ body {
 
 .mis-setup__subtitle {
   font-family: var(--font-body);
-  font-size: 0.9rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.75);
 }
 
@@ -12082,7 +12091,7 @@ body {
 
 .mis-setup__card-sub {
   font-family: var(--font-body);
-  font-size: 0.85rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.7);
   display: block;
   margin-top: 0.25rem;
@@ -12098,7 +12107,7 @@ body {
 
 .mis-setup__tab {
   font-family: var(--font-label);
-  font-size: 0.8rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.75rem 1.25rem;
   background: #F7F4EC;
@@ -12125,7 +12134,7 @@ body {
 
 .mis-setup__label {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 800;
   color: #1C1C1C;
   letter-spacing: 0.05em;
@@ -12134,7 +12143,7 @@ body {
 
 .mis-setup__sample-btn {
   font-family: var(--font-label);
-  font-size: 0.7rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #8A6D1F;
   background: transparent;
@@ -12152,7 +12161,7 @@ body {
 .mis-setup__select {
   width: 100%;
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #1C1C1C;
   background-color: #F7F4EC;
   border: 2px solid #1C1C1C;
@@ -12203,7 +12212,7 @@ body {
 
 .mis-setup__file-size {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: #787776;
   margin-top: 0.25rem;
 }
@@ -12211,7 +12220,7 @@ body {
 .mis-setup__file-remove {
   margin-top: 0.75rem;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: #D32F2F;
   background: none;
   border: none;
@@ -12253,7 +12262,7 @@ body {
   background-color: #8A6D1F;
   color: #F7F4EC;
   font-family: var(--font-label);
-  font-size: 0.65rem;
+  font-size: 1rem;
   font-weight: 800;
   padding: 0.25rem 0.6rem;
   border: 1px solid #1C1C1C;
@@ -12326,13 +12335,13 @@ body {
 .mis-setup__mode-title {
   font-family: var(--font-headline);
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 1rem;
   color: #1C1C1C;
 }
 
 .mis-setup__mode-sub {
   font-family: var(--font-body);
-  font-size: 0.78rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.7);
   margin-top: 0.15rem;
 }
@@ -12351,7 +12360,7 @@ body {
   justify-content: center;
   box-sizing: border-box;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1;
   height: 38px;
@@ -12391,7 +12400,7 @@ body {
 
 .mis-setup__custom-label {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
   white-space: nowrap;
@@ -12413,7 +12422,7 @@ body {
   outline: none;
   background: transparent;
   font-family: var(--font-label);
-  font-size: 0.85rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
   text-align: center;
@@ -12426,7 +12435,7 @@ body {
 
 .mis-setup__custom-unit {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #8A6D1F;
   margin-left: 0.25rem;
@@ -12435,7 +12444,7 @@ body {
 
 .mis-setup__custom-hint {
   font-family: var(--font-body);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.65);
   white-space: nowrap;
 }
@@ -12449,7 +12458,7 @@ body {
 
 .mis-setup__chip {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.5rem 0.85rem;
   background-color: #F7F4EC;
@@ -12488,7 +12497,7 @@ body {
   padding: 0.65rem 0;
   border-bottom: 1px dashed rgba(28, 28, 28, 0.3);
   font-family: var(--font-label);
-  font-size: 0.825rem;
+  font-size: 1rem;
 }
 
 .mis-setup__summary-row:last-child {
@@ -12517,13 +12526,13 @@ body {
 
 .mis-setup__hint {
   font-family: var(--font-body);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: #787776;
 }
 
 .mis-setup__btn {
   font-family: var(--font-label);
-  font-size: 0.8rem;
+  font-size: 1rem;
   font-weight: 800;
   padding: 0.85rem 1.75rem;
   border: 2px solid #1C1C1C;
@@ -12594,7 +12603,7 @@ body {
 
 .route-guard-loading__text {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -12785,7 +12794,7 @@ body {
 
 .admin-users__ref {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #8A6D1F;
   text-transform: uppercase;
@@ -12804,7 +12813,7 @@ body {
 
 .admin-users__meta {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.6);
   display: block;
   margin-top: 0.25rem;
@@ -12859,7 +12868,7 @@ body {
 
 .admin-users__stat-label {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   color: rgba(28, 28, 28, 0.6);
   text-transform: uppercase;
@@ -12900,7 +12909,7 @@ body {
   outline: none;
   background: transparent;
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #1C1C1C;
 }
 
@@ -12920,7 +12929,7 @@ body {
   border: none;
   border-right: 1px solid #1C1C1C;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
   cursor: pointer;
@@ -12952,7 +12961,7 @@ body {
   border: 1px solid #D32F2F;
   margin-bottom: 1rem;
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #D32F2F;
 }
 
@@ -12988,7 +12997,7 @@ body {
 .admin-users__table th {
   padding: 0.75rem 1rem;
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #F7F4EC;
   text-transform: uppercase;
@@ -13000,7 +13009,7 @@ body {
 .admin-users__table td {
   padding: 0.75rem 1rem;
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #1C1C1C;
   border-bottom: 1px solid rgba(28, 28, 28, 0.1);
   vertical-align: middle;
@@ -13045,7 +13054,7 @@ body {
   align-items: center;
   justify-content: center;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 800;
   flex-shrink: 0;
 }
@@ -13059,7 +13068,7 @@ body {
 
 .admin-users__you-badge {
   font-family: var(--font-label);
-  font-size: 0.5rem;
+  font-size: 1rem;
   font-weight: 800;
   background: #8A6D1F;
   color: #F7F4EC;
@@ -13070,21 +13079,21 @@ body {
 
 .admin-users__user-id {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.5);
   display: block;
 }
 
 .admin-users__email {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.8);
 }
 
 /* ── Provider Badge ── */
 .admin-users__provider {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.2rem 0.5rem;
   border: 1px solid rgba(28, 28, 28, 0.2);
@@ -13113,7 +13122,7 @@ body {
   align-items: center;
   gap: 0.3rem;
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 800;
   padding: 0.25rem 0.6rem;
   text-transform: uppercase;
@@ -13134,7 +13143,7 @@ body {
 
 .admin-users__date {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.6);
   white-space: nowrap;
 }
@@ -13211,7 +13220,7 @@ body {
   padding: 3rem 1rem;
   color: rgba(28, 28, 28, 0.5);
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
 }
 
 .admin-users__empty {
@@ -13225,7 +13234,7 @@ body {
 
 .admin-users__empty p {
   font-family: var(--font-label);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -13277,7 +13286,7 @@ body {
   border: 1px solid #1C1C1C;
   border-right: none;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
   cursor: pointer;
@@ -13347,7 +13356,7 @@ body {
 
 .admin-users__modal-desc {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.8);
   line-height: 1.6;
   margin-bottom: 1.5rem;
@@ -13366,7 +13375,7 @@ body {
 .admin-users__modal-btn {
   padding: 0.6rem 1.5rem;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -13409,7 +13418,7 @@ body {
 
 .sidebar__admin-label {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 800;
   color: #8A6D1F;
   text-transform: uppercase;
@@ -13462,7 +13471,7 @@ body {
 
 .admin-problems__ref {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #8A6D1F;
   text-transform: uppercase;
@@ -13481,7 +13490,7 @@ body {
 
 .admin-problems__meta {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.6);
   display: block;
   margin-top: 0.25rem;
@@ -13497,7 +13506,7 @@ body {
   border: 1px solid #1C1C1C;
   border-radius: 0px;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.15s;
@@ -13566,7 +13575,7 @@ body {
 
 .admin-problems__stat-label {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   color: rgba(28, 28, 28, 0.6);
   text-transform: uppercase;
@@ -13607,7 +13616,7 @@ body {
   outline: none;
   background: transparent;
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #1C1C1C;
 }
 
@@ -13627,7 +13636,7 @@ body {
   border: none;
   border-right: 1px solid #1C1C1C;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
   cursor: pointer;
@@ -13659,7 +13668,7 @@ body {
   border: 1px solid #D32F2F;
   margin-bottom: 1rem;
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #D32F2F;
 }
 
@@ -13696,7 +13705,7 @@ body {
 .admin-problems__table th {
   padding: 0.75rem 1rem;
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #F7F4EC;
   text-transform: uppercase;
@@ -13708,7 +13717,7 @@ body {
 .admin-problems__table td {
   padding: 0.75rem 1rem;
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #1C1C1C;
   border-bottom: 1px solid rgba(28, 28, 28, 0.1);
   vertical-align: middle;
@@ -13724,7 +13733,7 @@ body {
 
 .admin-problems__code {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 800;
   color: #8A6D1F;
   background: rgba(138, 109, 31, 0.1);
@@ -13741,7 +13750,7 @@ body {
   display: inline-block;
   padding: 0.2rem 0.5rem;
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -13768,7 +13777,7 @@ body {
 
 .admin-problems__category {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.6);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -13781,12 +13790,12 @@ body {
 
 .admin-problems__accepted {
   color: rgba(28, 28, 28, 0.6);
-  font-size: 0.8125rem;
+  font-size: 1rem;
 }
 
 .admin-problems__date {
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.6);
   white-space: nowrap;
 }
@@ -13842,7 +13851,7 @@ body {
   padding: 3rem 1rem;
   color: rgba(28, 28, 28, 0.5);
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
 }
 
 .admin-problems__empty {
@@ -13856,7 +13865,7 @@ body {
 
 .admin-problems__empty p {
   font-family: var(--font-label);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -13908,7 +13917,7 @@ body {
   border: 1px solid #1C1C1C;
   border-right: none;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
   cursor: pointer;
@@ -13968,7 +13977,7 @@ body {
 
 .admin-problems__delete-desc {
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.8);
   line-height: 1.6;
   margin: 0 0 1.5rem 0;
@@ -13987,7 +13996,7 @@ body {
 .admin-problems__delete-btn {
   padding: 0.6rem 1.5rem;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -14096,7 +14105,7 @@ body {
   border-bottom: 2px solid transparent;
   color: rgba(28, 28, 28, 0.5);
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -14141,7 +14150,7 @@ body {
 
 .admin-problem-modal__field label {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   color: rgba(28, 28, 28, 0.6);
   text-transform: uppercase;
@@ -14156,7 +14165,7 @@ body {
   border-radius: 0px;
   padding: 0.55rem 0.75rem;
   color: #1C1C1C;
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-family: var(--font-body);
   outline: none;
   transition: all 0.15s;
@@ -14183,7 +14192,7 @@ body {
 }
 
 .admin-problem-modal__hint {
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.5);
   margin: 0 0 0.5rem 0;
   line-height: 1.5;
@@ -14193,7 +14202,7 @@ body {
 
 .admin-problem-modal__code-editor {
   font-family: var(--font-label) !important;
-  font-size: 0.75rem !important;
+  font-size: 1rem !important;
   line-height: 1.5 !important;
   tab-size: 2;
 }
@@ -14215,7 +14224,7 @@ body {
   border: 1px solid rgba(138, 109, 31, 0.3);
   border-radius: 0px;
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.15s;
@@ -14241,7 +14250,7 @@ body {
   border-radius: 0px;
   padding: 0.5rem 0.75rem;
   color: #1C1C1C;
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-family: var(--font-body);
   outline: none;
   flex: 1;
@@ -14266,7 +14275,7 @@ body {
   border-radius: 0px;
   padding: 0.5rem 0.75rem;
   color: #1C1C1C;
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-family: var(--font-body);
   outline: none;
   transition: all 0.15s;
@@ -14318,7 +14327,7 @@ body {
 
 .admin-problem-modal__test-case-label {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 800;
   color: #1C1C1C;
   text-transform: uppercase;
@@ -14342,7 +14351,7 @@ body {
   color: #2E7D32;
   border-color: rgba(46, 125, 50, 0.4);
   font-family: var(--font-label);
-  font-size: 0.5625rem;
+  font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.15s;
@@ -14367,7 +14376,7 @@ body {
   border-radius: 0px;
   padding: 0.5rem 0.75rem;
   color: #1C1C1C;
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-family: var(--font-label);
   outline: none;
   resize: vertical;
@@ -14398,7 +14407,7 @@ body {
   padding: 0.6rem 1.2rem;
   border-radius: 0px;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.15s;
@@ -14551,7 +14560,7 @@ body {
 .proctor-modal__tag {
   display: inline-block;
   font-family: var(--font-label);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -14592,7 +14601,7 @@ body {
 
 .proctor-modal__subtitle {
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.7);
   margin-top: 0.25rem;
   line-height: 1.45;
@@ -14611,7 +14620,7 @@ body {
   gap: 0.625rem;
   margin-bottom: 0.75rem;
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: #1C1C1C;
   line-height: 1.45;
 }
@@ -14658,7 +14667,7 @@ body {
   background: transparent;
   color: #1C1C1C;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   text-transform: uppercase;
   font-weight: 700;
   cursor: pointer;
@@ -14675,7 +14684,7 @@ body {
   background-color: #8A6D1F;
   color: #FFFFFF;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   text-transform: uppercase;
   font-weight: 700;
   cursor: pointer;
@@ -14743,7 +14752,7 @@ body {
   top: 0.5rem;
   left: 0.5rem;
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   padding: 0.125rem 0.5rem;
@@ -14765,7 +14774,7 @@ body {
 
 .proctor-calib__check-title {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   color: #1C1C1C;
@@ -14791,7 +14800,7 @@ body {
 
 .proctor-calib__check-text {
   font-family: var(--font-body);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
 }
 
@@ -14804,7 +14813,7 @@ body {
 
 .proctor-calib__tip-label {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   color: #8A6D1F;
@@ -14814,7 +14823,7 @@ body {
 
 .proctor-calib__tip-text {
   font-family: var(--font-body);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: #1C1C1C;
   line-height: 1.45;
 }
@@ -14833,7 +14842,7 @@ body {
 
 .proctor-calib__error-text {
   font-family: var(--font-body);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: #D32F2F;
   font-weight: 500;
 }
@@ -14849,7 +14858,7 @@ body {
 
 .proctor-calib__footer-text {
   font-family: var(--font-body);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.65);
 }
 
@@ -14862,7 +14871,7 @@ body {
 .proctor-calib__btn-start {
   padding: 0.625rem 1.5rem;
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   text-transform: uppercase;
   font-weight: 700;
   box-shadow: 2px 2px 0px #1C1C1C;
@@ -14912,7 +14921,7 @@ body {
   padding: 0.625rem;
   border: 2px solid;
   font-family: var(--font-body);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 500;
   display: flex;
   align-items: flex-start;
@@ -14934,7 +14943,7 @@ body {
 
 .proctor-camera-pip__toast-tag {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -14942,7 +14951,7 @@ body {
 }
 
 .proctor-camera-pip__toast-msg {
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: #1C1C1C;
   margin-top: 0.125rem;
   line-height: 1.35;
@@ -15008,7 +15017,7 @@ body {
 
 .proctor-camera-pip__title {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -15017,7 +15026,7 @@ body {
 
 .proctor-camera-pip__badge {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   padding: 0.05rem 0.375rem;
@@ -15082,7 +15091,7 @@ body {
 
 .proctor-camera-pip__error-text {
   font-family: var(--font-body);
-  font-size: 0.625rem;
+  font-size: 1rem;
   color: #D32F2F;
   font-weight: 500;
 }
@@ -15102,7 +15111,7 @@ body {
 
 .proctor-camera-pip__label {
   font-family: var(--font-body);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 600;
   color: #1C1C1C;
   display: flex;
@@ -15112,7 +15121,7 @@ body {
 
 .proctor-camera-pip__score {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
 }
 
@@ -15154,7 +15163,7 @@ body {
 
 .proctor-audit-card__ref-text {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -15163,7 +15172,7 @@ body {
 
 .proctor-audit-card__badge {
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   padding: 0.125rem 0.625rem;
@@ -15210,7 +15219,7 @@ body {
 
 .proctor-audit-card__score-label {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   text-transform: uppercase;
   font-weight: 700;
   color: rgba(28, 28, 28, 0.7);
@@ -15234,7 +15243,7 @@ body {
 
 .proctor-audit-card__score-hint {
   font-family: var(--font-body);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.6);
   margin-top: 0.35rem;
   display: block;
@@ -15260,7 +15269,7 @@ body {
 
 .proctor-audit-card__metric-title {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   text-transform: uppercase;
   font-weight: 700;
   color: rgba(28, 28, 28, 0.6);
@@ -15289,7 +15298,7 @@ body {
 
 .proctor-audit-card__metric-sub {
   font-family: var(--font-body);
-  font-size: 0.6875rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.7);
 }
 
@@ -15297,7 +15306,7 @@ body {
   background: rgba(247, 244, 236, 0.6);
   border: 1px solid #D8D4C8;
   padding: 0.75rem;
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-family: var(--font-body);
   color: #1C1C1C;
   line-height: 1.5;
@@ -15375,7 +15384,7 @@ body {
 
 .proctor-choice-card__tag {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   color: rgba(28, 28, 28, 0.7);
@@ -15391,7 +15400,7 @@ body {
 
 .proctor-choice-card__badge {
   font-family: var(--font-label);
-  font-size: 0.625rem;
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -15420,7 +15429,7 @@ body {
 
 .proctor-choice-card__title {
   font-family: var(--font-headline);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #1C1C1C;
   display: flex;
@@ -15430,7 +15439,7 @@ body {
 
 .proctor-choice-card__desc {
   font-family: var(--font-body);
-  font-size: 0.75rem;
+  font-size: 1rem;
   color: rgba(28, 28, 28, 0.7);
   margin-top: 0.35rem;
   line-height: 1.45;

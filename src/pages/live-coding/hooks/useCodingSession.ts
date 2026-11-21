@@ -16,7 +16,10 @@ function formatRunOutput(result: SubmissionResponse): string {
     case "SUCCESS":
       return [
         `[THÀNH CÔNG] Đã chạy xong chương trình.`,
-        `Thời gian chạy: ${result.executionTimeMs}ms | Mã thoát: ${result.exitCode}`,
+        [
+          result.executionTimeMs != null ? `Thời gian chạy: ${result.executionTimeMs}ms` : "",
+          result.exitCode != null ? `Mã thoát: ${result.exitCode}` : "",
+        ].filter(Boolean).join(" | "),
         result.stdout ? `\n── Đầu ra chuẩn ──\n${result.stdout}` : "",
       ]
         .filter(Boolean)

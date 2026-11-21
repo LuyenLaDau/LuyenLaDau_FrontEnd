@@ -181,11 +181,11 @@ export default function MockInterviewEvaluationPage() {
               <FiLoader className="animate-spin text-secondary" size={18} />
             </div>
             <div>
-              <div className="font-label text-xs font-bold text-primary flex items-center gap-2">
+              <div className="font-label text-base font-bold text-primary flex items-center gap-2">
                 <span>AI COACH ĐANG TỔNG HỢP VÀ CHẤM ĐIỂM BÀI PHỎNG VẤN</span>
                 <span className="inline-block w-2 h-2 rounded-full bg-secondary animate-ping" />
               </div>
-              <p className="font-body text-xs text-primary/70 mt-0.5">
+              <p className="font-body text-base text-primary/70 mt-0.5">
                 Đang phân tích các câu trả lời kỹ thuật, tính điểm 6 chiều năng lực và soạn bản khuyến nghị...
               </p>
             </div>
@@ -389,7 +389,7 @@ export default function MockInterviewEvaluationPage() {
                 <div className="mie-skeleton-radar-cross" style={{ transform: "rotate(60deg)" }} />
                 <div className="mie-skeleton-radar-cross" style={{ transform: "rotate(120deg)" }} />
                 <div className="z-10 bg-[#FFFFFF] border border-[#1C1C1C] px-3.5 py-2 shadow-[2px_2px_0px_#1C1C1C] text-center">
-                  <span className="font-label text-[10px] font-bold text-[#8A6D1F] uppercase tracking-wider block">
+                  <span className="font-label text-base font-bold text-[#8A6D1F] uppercase tracking-wider block">
                     CHẤM ĐIỂM MA TRẬN
                   </span>
                   <Skeleton width={80} height={12} className="mx-auto mt-1" />

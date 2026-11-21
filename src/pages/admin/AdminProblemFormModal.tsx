@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAdminDialog } from "./useAdminDialog";
 import { parseProblemLanguages } from "../../utils/problemValidation";
 import { getApiErrorMessage } from "../../utils/apiError";
 import {
@@ -15,9 +16,11 @@ interface Props {
   onClose: () => void;
   isSaving: boolean;
   maxTimeLimitSeconds?: number;
+  returnFocusTo?: HTMLElement | null;
 }
 
 const DIFFICULTY_OPTIONS = ["EASY", "MEDIUM", "HARD"] as const;
+const difficultyLabels = { EASY: "Dễ", MEDIUM: "Trung bình", HARD: "Khó" };
 
 const EMPTY_EXAMPLE: AdminProblemExampleItem = { input: "", output: "", explanation: "" };
 const EMPTY_TEST_CASE: AdminProblemTestCaseItem = {
@@ -28,18 +31,16 @@ export default function AdminProblemFormModal(props: Props) {
   return <ProblemForm key={props.problem?.id ?? "new"} {...props} />;
 }
 
-function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds = 60 }: Props) {
+function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds = 60, returnFocusTo }: Props) {
   const isEdit = !!problem;
+  const { titleId, ...dialog } = useAdminDialog(onClose, isSaving, returnFocusTo);
 
   // ── Form state ──
-  const [code, setCode] = useState(problem?.code ?? "");
   const [title, setTitle] = useState(problem?.title ?? "");
   const [difficulty, setDifficulty] = useState<"EASY" | "MEDIUM" | "HARD">(problem?.difficulty ?? "EASY");
   const [category, setCategory] = useState(problem?.category ?? "");
   const [description, setDescription] = useState(problem?.description ?? "");
   const [timeLimitSeconds, setTimeLimitSeconds] = useState(problem?.timeLimitSeconds ?? Math.min(10, maxTimeLimitSeconds));
-  const [acceptedRate, setAcceptedRate] = useState(problem?.acceptedRate ?? "");
-  const [timeLimitDisplay, setTimeLimitDisplay] = useState(problem?.timeLimitDisplay ?? "");
   const [examples, setExamples] = useState<AdminProblemExampleItem[]>(problem?.examples?.length ? problem.examples : [{ ...EMPTY_EXAMPLE }]);
   const [constraints, setConstraints] = useState<string[]>(problem?.constraints?.length ? problem.constraints : [""]);
   const [testCases, setTestCases] = useState<AdminProblemTestCaseItem[]>(problem?.testCases?.length ? problem.testCases : [{ ...EMPTY_TEST_CASE }]);
@@ -54,7 +55,7 @@ function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds =
     setSaveError(null);
     if (!Number.isInteger(timeLimitSeconds) || timeLimitSeconds < 1 || timeLimitSeconds > maxTimeLimitSeconds) {
       setActiveTab("basic");
-      setSaveError(`Time limit phải là số nguyên từ 1 đến ${maxTimeLimitSeconds} giây.`);
+      setSaveError(`Giới hạn thực thi phải là số nguyên từ 1 đến ${maxTimeLimitSeconds} giây.`);
       return;
     }
     let parsedLanguages;
@@ -62,13 +63,12 @@ function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds =
       parsedLanguages = parseProblemLanguages(languagesJson);
     } catch (error: unknown) {
       setActiveTab("code");
-      setSaveError(getApiErrorMessage(error, "Boilerplate không hợp lệ."));
+      setSaveError(getApiErrorMessage(error, "Mã nguồn khởi đầu không hợp lệ."));
       return;
     }
 
     const payload: CreateProblemRequest = {
       ...(problem ? { version: problem.version ?? 0 } : { status: "DRAFT" as const }),
-      code: code.trim(),
       title: title.trim(),
       difficulty,
       category: category.trim(),
@@ -80,8 +80,6 @@ function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds =
       testCases: testCases.map((tc, index) => ({
         input: tc.input, expectedOutput: tc.expectedOutput, isHidden: !!tc.isHidden, orderIndex: index + 1,
       })),
-      acceptedRate: acceptedRate.trim(),
-      timeLimitDisplay: timeLimitDisplay.trim(),
     };
 
     try {
@@ -121,22 +119,23 @@ function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds =
   const tabs = [
     { key: "basic" as const, label: "Thông tin cơ bản" },
     { key: "content" as const, label: "Nội dung" },
-    { key: "tests" as const, label: `Test Cases (${testCases.length})` },
-    { key: "code" as const, label: "Boilerplate Code" },
+    { key: "tests" as const, label: `Bộ kiểm thử (${testCases.length})` },
+    { key: "code" as const, label: "Mã nguồn khởi đầu" },
   ];
 
   return (
     <div className="admin-problem-modal__overlay" onClick={() => !isSaving && onClose()}>
-      <div className="admin-problem-modal" onClick={(e) => e.stopPropagation()}>
+      <div className="admin-problem-modal" {...dialog} onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="admin-problem-modal__header">
-          <h2 className="admin-problem-modal__title">
-            {isEdit ? `Sửa Problem: ${problem.code}` : "Tạo Problem Mới"}
+          <h2 className="admin-problem-modal__title" id={titleId}>
+            {isEdit ? `Sửa bài tập: ${problem.code}` : "Thêm bài tập"}
           </h2>
           <button
             className="admin-problem-modal__close"
             onClick={onClose}
             disabled={isSaving}
+            aria-label="Đóng biểu mẫu bài tập"
           >
             <FiX size={20} />
           </button>
@@ -147,6 +146,8 @@ function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds =
           {tabs.map((tab) => (
             <button
               key={tab.key}
+              disabled={isSaving}
+              aria-pressed={activeTab === tab.key}
               className={`admin-problem-modal__tab ${activeTab === tab.key ? "admin-problem-modal__tab--active" : ""}`}
               onClick={() => setActiveTab(tab.key)}
             >
@@ -157,56 +158,55 @@ function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds =
 
         {/* Tab content */}
         <div className="admin-problem-modal__body">
-          {saveError && <div className="admin-problems__error" role="alert">{saveError}</div>}
+          {saveError && <div className="admin-problem-console__form-error" role="alert">{saveError}</div>}
+          <fieldset disabled={isSaving} className="admin-problem-console__fields">
           {/* ── TAB: Basic Info ── */}
           {activeTab === "basic" && (
             <div className="admin-problem-modal__section">
               <div className="admin-problem-modal__row">
                 <div className="admin-problem-modal__field">
-                  <label>Mã bài (Code) *</label>
-                  <input
+                  <label htmlFor={titleId + "-code"}>Mã bài</label>
+                  <input id={titleId + "-code"}
                     type="text"
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    placeholder="#001"
-                    maxLength={10}
+                    value={problem?.code ?? "Tự động cấp khi tạo bài"}
+                    readOnly
                   />
                 </div>
                 <div className="admin-problem-modal__field">
-                  <label>Độ khó *</label>
-                  <select value={difficulty} onChange={(e) => setDifficulty(e.target.value as typeof difficulty)}>
+                  <label htmlFor={titleId + "-difficulty"}>Độ khó *</label>
+                  <select id={titleId + "-difficulty"} value={difficulty} onChange={(e) => setDifficulty(e.target.value as typeof difficulty)}>
                     {DIFFICULTY_OPTIONS.map((d) => (
-                      <option key={d} value={d}>{d}</option>
+                      <option key={d} value={d}>{difficultyLabels[d]}</option>
                     ))}
                   </select>
                 </div>
               </div>
 
               <div className="admin-problem-modal__field">
-                <label>Tiêu đề *</label>
-                <input
+                <label htmlFor={titleId + "-title"}>Tiêu đề *</label>
+                <input id={titleId + "-title"}
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Two Sum"
+                  placeholder="Ví dụ: Tổng hai số"
                   maxLength={200}
                 />
               </div>
 
               <div className="admin-problem-modal__row">
                 <div className="admin-problem-modal__field">
-                  <label>Category *</label>
-                  <input
+                  <label htmlFor={titleId + "-category"}>Danh mục *</label>
+                  <input id={titleId + "-category"}
                     type="text"
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    placeholder="Arrays"
+                    placeholder="Ví dụ: Mảng"
                     maxLength={100}
                   />
                 </div>
                 <div className="admin-problem-modal__field">
-                  <label>Time Limit (seconds)</label>
-                  <input
+                  <label htmlFor={titleId + "-time-limit"}>Giới hạn thực thi (giây)</label>
+                  <input id={titleId + "-time-limit"}
                     type="number"
                     value={timeLimitSeconds}
                     onChange={(e) => setTimeLimitSeconds(Number(e.target.value))}
@@ -218,24 +218,13 @@ function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds =
 
               <div className="admin-problem-modal__row">
                 <div className="admin-problem-modal__field">
-                  <label>Accepted Rate</label>
-                  <input
+                  <label htmlFor={titleId + "-accepted"}>Tỷ lệ đạt</label>
+                  <input id={titleId + "-accepted"}
                     type="text"
-                    value={acceptedRate}
-                    onChange={(e) => setAcceptedRate(e.target.value)}
-                    placeholder="49.8%"
-                    maxLength={20}
+                    value={problem?.acceptedRate || "Chưa có bài nộp"}
+                    readOnly
                   />
-                </div>
-                <div className="admin-problem-modal__field">
-                  <label>Time Limit Display</label>
-                  <input
-                    type="text"
-                    value={timeLimitDisplay}
-                    onChange={(e) => setTimeLimitDisplay(e.target.value)}
-                    placeholder="30 mins"
-                    maxLength={20}
-                  />
+                  <p className="admin-problem-modal__hint">Tự tính từ số bài nộp đạt / tổng bài nộp đã chấm; không tính lượt chạy thử và lỗi hệ thống.</p>
                 </div>
               </div>
             </div>
@@ -245,8 +234,8 @@ function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds =
           {activeTab === "content" && (
             <div className="admin-problem-modal__section">
               <div className="admin-problem-modal__field">
-                <label>Mô tả (Markdown) *</label>
-                <textarea
+                <label htmlFor={titleId + "-description"}>Mô tả (Markdown) *</label>
+                <textarea id={titleId + "-description"}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Mô tả bài toán... (hỗ trợ Markdown)"
@@ -257,7 +246,7 @@ function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds =
               {/* Examples */}
               <div className="admin-problem-modal__field">
                 <div className="admin-problem-modal__field-header">
-                  <label>Examples</label>
+                  <label>Ví dụ</label>
                   <button type="button" className="admin-problem-modal__add-btn" onClick={addExample}>
                     <FiPlus size={14} /> Thêm
                   </button>
@@ -267,19 +256,19 @@ function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds =
                     <div className="admin-problem-modal__dynamic-fields">
                       <input
                         type="text"
-                        placeholder="Input"
+                        aria-label={`Đầu vào ví dụ ${i + 1}`} placeholder="Đầu vào"
                         value={ex.input}
                         onChange={(e) => updateExample(i, "input", e.target.value)}
                       />
                       <input
                         type="text"
-                        placeholder="Output"
+                        aria-label={`Đầu ra ví dụ ${i + 1}`} placeholder="Đầu ra"
                         value={ex.output}
                         onChange={(e) => updateExample(i, "output", e.target.value)}
                       />
                       <input
                         type="text"
-                        placeholder="Explanation (tùy chọn)"
+                        aria-label={`Giải thích ví dụ ${i + 1}`} placeholder="Giải thích (tùy chọn)"
                         value={ex.explanation || ""}
                         onChange={(e) => updateExample(i, "explanation", e.target.value)}
                       />
@@ -288,7 +277,7 @@ function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds =
                       <button
                         type="button"
                         className="admin-problem-modal__remove-btn"
-                        onClick={() => removeExample(i)}
+                        aria-label={`Xóa ví dụ ${i + 1}`} onClick={() => removeExample(i)}
                       >
                         <FiTrash2 size={14} />
                       </button>
@@ -300,7 +289,7 @@ function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds =
               {/* Constraints */}
               <div className="admin-problem-modal__field">
                 <div className="admin-problem-modal__field-header">
-                  <label>Constraints</label>
+                  <label>Ràng buộc</label>
                   <button type="button" className="admin-problem-modal__add-btn" onClick={addConstraint}>
                     <FiPlus size={14} /> Thêm
                   </button>
@@ -310,6 +299,7 @@ function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds =
                     <input
                       type="text"
                       placeholder="2 <= nums.length <= 10^4"
+                      aria-label={`Ràng buộc ${i + 1}`}
                       value={c}
                       onChange={(e) => updateConstraint(i, e.target.value)}
                     />
@@ -317,7 +307,7 @@ function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds =
                       <button
                         type="button"
                         className="admin-problem-modal__remove-btn"
-                        onClick={() => removeConstraint(i)}
+                        aria-label={`Xóa ràng buộc ${i + 1}`} onClick={() => removeConstraint(i)}
                       >
                         <FiTrash2 size={14} />
                       </button>
@@ -332,9 +322,9 @@ function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds =
           {activeTab === "tests" && (
             <div className="admin-problem-modal__section">
               <div className="admin-problem-modal__field-header" style={{ marginBottom: 12 }}>
-                <label>Test Cases ({testCases.length})</label>
+                <label>Bộ kiểm thử ({testCases.length})</label>
                 <button type="button" className="admin-problem-modal__add-btn" onClick={addTestCase}>
-                  <FiPlus size={14} /> Thêm Test Case
+                  <FiPlus size={14} /> Thêm ca kiểm thử
                 </button>
               </div>
 
@@ -342,24 +332,24 @@ function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds =
                 <div key={i} className="admin-problem-modal__test-case">
                   <div className="admin-problem-modal__test-case-header">
                     <span className="admin-problem-modal__test-case-label">
-                      Test #{i + 1}
+                      Ca kiểm thử #{i + 1}
                     </span>
                     <div className="admin-problem-modal__test-case-actions">
                       <button
                         type="button"
                         className={`admin-problem-modal__toggle-btn ${tc.isHidden ? "admin-problem-modal__toggle-btn--hidden" : ""}`}
                         onClick={() => updateTestCase(i, "isHidden", !tc.isHidden)}
-                        title={tc.isHidden ? "Hidden (chỉ dùng khi Submit)" : "Visible (hiển thị cho user)"}
+                        title={tc.isHidden ? "Ẩn: chỉ dùng khi chấm bài" : "Công khai: người dùng xem được"}
                       >
                         {tc.isHidden ? <FiEyeOff size={14} /> : <FiEye size={14} />}
-                        {tc.isHidden ? "Hidden" : "Visible"}
+                        {tc.isHidden ? "Ẩn" : "Công khai"}
                       </button>
                       {testCases.length > 1 && (
                         <button
                           type="button"
                           className="admin-problem-modal__remove-btn"
                           onClick={() => removeTestCase(i)}
-                          aria-label={`Xóa test ${i + 1}`}
+                          aria-label={`Xóa ca kiểm thử ${i + 1}`}
                         >
                           <FiTrash2 size={14} />
                         </button>
@@ -368,18 +358,18 @@ function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds =
                   </div>
                   <div className="admin-problem-modal__test-case-fields">
                     <div className="admin-problem-modal__field">
-                      <label>Input</label>
+                      <label htmlFor={titleId + "-input-" + i}>Đầu vào</label>
                       <textarea
-                        value={tc.input}
+                        id={titleId + "-input-" + i} value={tc.input}
                         onChange={(e) => updateTestCase(i, "input", e.target.value)}
                         placeholder="2\n3 7"
                         rows={3}
                       />
                     </div>
                     <div className="admin-problem-modal__field">
-                      <label>Expected Output</label>
+                      <label htmlFor={titleId + "-output-" + i}>Đầu ra mong đợi</label>
                       <textarea
-                        value={tc.expectedOutput}
+                        id={titleId + "-output-" + i} value={tc.expectedOutput}
                         onChange={(e) => updateTestCase(i, "expectedOutput", e.target.value)}
                         placeholder="[0,1]"
                         rows={3}
@@ -395,21 +385,23 @@ function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds =
           {activeTab === "code" && (
             <div className="admin-problem-modal__section">
               <div className="admin-problem-modal__field">
-                <label>Boilerplate Code (JSON)</label>
+                <label htmlFor={titleId + "-languages"}>Mã nguồn khởi đầu (JSON)</label>
                 <p className="admin-problem-modal__hint">
-                  Format: {`{"python": {"label":"Python 3", "filename":"solution.py", "monacoLanguage":"python", "code":"...", "solutionCode":"...", "ioCode":"..."}, ...}`}
+                  Cấu trúc: {`{"python": {"label":"Python 3", "filename":"solution.py", "monacoLanguage":"python", "code":"...", "solutionCode":"...", "ioCode":"..."}, ...}`}
                 </p>
                 <textarea
                   value={languagesJson}
+                  id={titleId + "-languages"}
                   onChange={(e) => setLanguagesJson(e.target.value)}
                   rows={16}
                   className="admin-problem-modal__code-editor"
-                  aria-label="Boilerplate Code JSON"
+                  aria-label="Mã nguồn khởi đầu JSON"
                   spellCheck={false}
                 />
               </div>
             </div>
           )}
+          </fieldset>
         </div>
 
         {/* Footer */}
@@ -424,7 +416,7 @@ function ProblemForm({ problem, onSave, onClose, isSaving, maxTimeLimitSeconds =
           <button
             className="admin-problem-modal__btn admin-problem-modal__btn--save"
             onClick={handleSubmit}
-            disabled={isSaving || !code.trim() || !title.trim() || !category.trim() || !description.trim()}
+            disabled={isSaving || !title.trim() || !category.trim() || !description.trim()}
           >
             {isSaving ? (
               <>

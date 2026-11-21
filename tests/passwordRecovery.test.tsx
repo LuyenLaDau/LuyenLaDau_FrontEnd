@@ -40,6 +40,7 @@ it("moves from email to OTP and sends email, leading-zero OTP and password throu
   fireEvent.click(screen.getByRole("button", { name: "Gửi mã OTP" }));
   await screen.findByLabelText("Mã OTP");
   expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("owner@example.test");
+  expect((screen.getByLabelText("Email") as HTMLInputElement).disabled).toBe(true);
   fillReset(); fireEvent.click(screen.getByRole("button", { name: "Lưu mật khẩu mới" }));
   await screen.findByText("Đã thiết lập mật khẩu. Vui lòng đăng nhập lại.");
   expect(requests).toEqual([
