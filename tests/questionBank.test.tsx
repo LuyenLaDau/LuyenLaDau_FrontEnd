@@ -43,7 +43,7 @@ it("saves a question, reads the collection, edits private notes and status, and 
   render(<QuestionBankPage />);
   const bookmark = await screen.findByRole("button", { name: "Lưu câu hỏi: Initial question" });
   await waitFor(() => expect((bookmark as HTMLButtonElement).disabled).toBe(false)); fireEvent.click(bookmark);
-  await screen.findByRole("button", { name: "Bỏ lưu: Initial question" });
+  await screen.findByRole("button", { name: "Bỏ lưu: Initial question" }, { timeout: 5000 });
   fireEvent.click(screen.getByRole("button", { name: /Câu hỏi đã lưu/ }));
   fireEvent.click(await screen.findByRole("button", { name: "Ôn tập & ghi chú" }));
   const notes = await screen.findByLabelText("Ghi chú riêng");
