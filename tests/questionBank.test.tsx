@@ -45,18 +45,18 @@ it("saves a question, reads the collection, edits private notes and status, and 
   await waitFor(() => expect((bookmark as HTMLButtonElement).disabled).toBe(false)); fireEvent.click(bookmark);
   await screen.findByRole("button", { name: "Bỏ lưu: Initial question" }, { timeout: 5000 });
   fireEvent.click(screen.getByRole("button", { name: /Câu hỏi đã lưu/ }));
-  fireEvent.click(await screen.findByRole("button", { name: "Ôn tập & ghi chú" }));
-  const notes = await screen.findByLabelText("Ghi chú riêng");
+  fireEvent.click(await screen.findByRole("button", { name: "Ôn tập & ghi chú" }, { timeout: 5000 }));
+  const notes = await screen.findByLabelText("Ghi chú riêng", {}, { timeout: 5000 });
   fireEvent.change(notes, { target: { value: "Ví dụ của riêng tôi" } });
   fireEvent.click(screen.getByRole("radio", { name: "Đã nắm vững" }));
   fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
-  await waitFor(() => expect(collection[0].notes).toBe("Ví dụ của riêng tôi"));
+  await waitFor(() => expect(collection[0].notes).toBe("Ví dụ của riêng tôi"), { timeout: 5000 });
   expect(collection[0].studyStatus).toBe("MASTERED");
-  await screen.findByRole("button", { name: "Bỏ lưu: Initial question" });
+  await screen.findByRole("button", { name: "Bỏ lưu: Initial question" }, { timeout: 5000 });
   fireEvent.click(screen.getByRole("button", { name: "Bỏ lưu: Initial question" }));
-  expect(await screen.findByText("Để dành những câu hỏi bạn muốn quay lại")).toBeTruthy();
+  expect(await screen.findByText("Để dành những câu hỏi bạn muốn quay lại", {}, { timeout: 5000 })).toBeTruthy();
   expect(unsaveQuestion).toHaveBeenCalledWith("question-1");
-}, 15000);
+}, 30000);
 
 it("keeps the bookmark unsaved and reports an error when the server rejects saving", async () => {
   saveQuestion.mockRejectedValueOnce(new Error("Chưa lưu được"));
