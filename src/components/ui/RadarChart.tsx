@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Radar,
   RadarChart as RechartsRadarChart,
@@ -32,9 +33,17 @@ const renderCustomPolarTick = (props: { payload?: { value?: unknown }; x?: strin
   const { payload, x, y, textAnchor } = props;
   if (!payload) return null;
   const value = String(payload.value || "");
-  const lines = value.split("\n");
+  const lines = value.split("\n").flatMap(line => {
+    const wrapped: string[] = [];
+    for (const word of line.split(" ")) {
+      const last = wrapped.at(-1);
+      if (last && last.length + word.length + 1 <= 12) wrapped[wrapped.length - 1] = `${last} ${word}`;
+      else wrapped.push(word);
+    }
+    return wrapped;
+  });
 
-  const dyOffset = lines.length > 1 ? -((lines.length - 1) * 6) : 0;
+  const dyOffset = lines.length > 1 ? -((lines.length - 1) * 10) : 0;
 
   return (
     <text
@@ -42,12 +51,12 @@ const renderCustomPolarTick = (props: { payload?: { value?: unknown }; x?: strin
       y={y}
       textAnchor={textAnchor || "middle"}
       fill="#1C1C1C"
-      fontSize={11}
-      fontFamily="var(--font-technical-data, 'JetBrains Mono', monospace)"
+      fontSize={16}
+      fontFamily="var(--font-body)"
       fontWeight={600}
     >
       {lines.map((line, index) => (
-        <tspan key={index} x={x} dy={index === 0 ? dyOffset : 13}>
+        <tspan key={index} x={x} dy={index === 0 ? dyOffset : 20}>
           {line}
         </tspan>
       ))}
@@ -70,6 +79,7 @@ export default function RadarChart({
   fillOpacity = 0.25,
   className = "",
 }: RadarChartProps) {
+  const [containerWidth, setContainerWidth] = useState(0);
   // Normalize chart data
   let chartData: RadarChartItem[] = [];
 
@@ -94,11 +104,11 @@ export default function RadarChart({
 
   return (
     <div className={`w-full flex justify-center items-center ${className}`} style={{ width: size, maxWidth: "100%", minHeight: height }}>
-      <ResponsiveContainer width="100%" height={height}>
+      <ResponsiveContainer width="100%" height={height} onResize={width => setContainerWidth(width)}>
         <RechartsRadarChart
           cx="50%"
           cy="50%"
-          outerRadius="72%"
+          outerRadius={containerWidth > 0 && containerWidth < 420 ? "42%" : "62%"}
           data={chartData}
           margin={{ top: 10, right: 25, bottom: 10, left: 25 }}
         >
@@ -109,6 +119,7 @@ export default function RadarChart({
           />
           <PolarRadiusAxis angle={30} domain={[0, calculatedDomainMax]} tick={false} axisLine={false} />
           <Radar
+            isAnimationActive={false}
             name="Skill Evaluation"
             dataKey="value"
             stroke={color}

@@ -1,5 +1,5 @@
-.structured-cv { min-width: 0; padding: 2rem; background: #fffdf8; border: 1px solid #d8d4c8; color: #1c1c1c; font: .875rem/1.85 var(--font-body); white-space: pre-wrap; overflow-wrap: anywhere; }
-.structured-cv .structured-cv__notice { color: #66645d; background: #f7f4ec; border-left: 3px solid #8a6d1f; padding: .75rem 1rem; margin-bottom: 1.5rem; font-size: .75rem; }
+.structured-cv { min-width: 0; padding: 2rem; background: #fffdf8; border: 1px solid #d8d4c8; color: #1c1c1c; font: 1rem/1.85 var(--font-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.structured-cv .structured-cv__notice { color: #66645d; background: #f7f4ec; border-left: 3px solid #8a6d1f; padding: .75rem 1rem; margin-bottom: 1.5rem; font-size: 1rem; }
 .structured-cv h2 { font: 800 1.75rem/1.4 var(--font-headline); padding-bottom: .5rem; margin-bottom: .5rem; border-bottom: 2px solid #1c1c1c; }
 .structured-cv h3 { font-weight: 700; font-size: 1rem; margin-bottom: .5rem; color: #755b17; }
 .structured-cv section { margin-top: 1.75rem; }

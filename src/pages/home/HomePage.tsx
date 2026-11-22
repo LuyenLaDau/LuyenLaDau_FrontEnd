@@ -123,7 +123,7 @@ export default function HomePage() {
                 Quy trình luyện tập 4 bước
               </h2>
             </div>
-            <span className="font-technical-data text-[12px] opacity-60 hidden md:inline">
+            <span className="font-technical-data text-base opacity-60 hidden md:inline">
               [ STAGES 01 — 04 ]
             </span>
           </div>
@@ -291,7 +291,7 @@ export default function HomePage() {
               <span className="home-academic__workflow-tag">Evaluator Reviews</span>
               <h2 className="home-academic__workflow-title">Ứng viên nói gì về Luyện Là Đậu?</h2>
             </div>
-            <span className="font-technical-data text-[12px] opacity-60 hidden md:inline">
+            <span className="font-technical-data text-base opacity-60 hidden md:inline">
               [ VERIFIED CANDIDATES ]
             </span>
           </div>

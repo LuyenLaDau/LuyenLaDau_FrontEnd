@@ -3,6 +3,7 @@ import { FiX, FiUploadCloud, FiAlertCircle, FiCheckCircle } from "react-icons/fi
 import type { CreateAdminQuestionRequest } from "../../types/admin.types";
 import { parseQuestionImport } from "../../utils/questionBankValidation";
 import { getApiErrorMessage } from "../../utils/apiError";
+import { useAdminDialog } from "./useAdminDialog";
 
 interface Props {
   onImport: (items: CreateAdminQuestionRequest[]) => Promise<void>;
@@ -39,6 +40,7 @@ export default function AdminQuestionBankBatchModal({
   const [jsonText, setJsonText] = useState("");
   const [parsedCount, setParsedCount] = useState<number | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
+  const { titleId, ...dialog } = useAdminDialog(onClose, isImporting);
 
   const handleJsonChange = (val: string) => {
     setJsonText(val);
@@ -79,6 +81,7 @@ export default function AdminQuestionBankBatchModal({
   return (
     <div className="admin-problem-modal__overlay" onClick={() => !isImporting && onClose()}>
       <div
+        {...dialog}
         className="admin-problem-modal"
         style={{ maxWidth: 760, maxHeight: "90vh", display: "flex", flexDirection: "column" }}
         onClick={(e) => e.stopPropagation()}
@@ -87,13 +90,14 @@ export default function AdminQuestionBankBatchModal({
         <div className="admin-problem-modal__header">
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <FiUploadCloud size={20} style={{ color: "#1C1C1C" }} />
-            <h2 className="admin-problem-modal__title">Import Hàng Loạt Câu Hỏi (JSON)</h2>
+            <h2 id={titleId} className="admin-problem-modal__title">Import Hàng Loạt Câu Hỏi (JSON)</h2>
           </div>
           <button
             className="admin-problem-modal__close"
             onClick={onClose}
             disabled={isImporting}
             type="button"
+            aria-label="Đóng nhập câu hỏi"
           >
             <FiX size={20} />
           </button>
@@ -105,75 +109,29 @@ export default function AdminQuestionBankBatchModal({
           className="admin-problem-modal__body"
           style={{ overflowY: "auto", flex: 1, padding: "20px 24px" }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-            <span style={{ fontSize: 13, fontFamily: "var(--font-label)", fontWeight: 700, color: "rgba(28, 28, 28, 0.7)", textTransform: "uppercase" }}>
+          <div className="admin-question-console__import-heading">
+            <span>
               Dán mảng JSON chứa các câu hỏi (hỗ trợ cả <code>target_roles</code> và <code>targetRoles</code>):
             </span>
             <button
               type="button"
               onClick={handleUseSample}
-              style={{
-                backgroundColor: "#FFFFFF",
-                border: "1px solid #1C1C1C",
-                padding: "4px 10px",
-                borderRadius: 0,
-                fontFamily: "var(--font-label)",
-                fontSize: 11,
-                fontWeight: 700,
-                cursor: "pointer",
-                color: "#1C1C1C",
-                textTransform: "uppercase",
-                letterSpacing: "0.04em",
-              }}
+              disabled={isImporting}
+              className="admin-question-console__sample-button"
             >
               Xem JSON mẫu
             </button>
           </div>
 
           {parseError && (
-            <div
-              role="alert"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "10px 14px",
-                marginBottom: 16,
-                backgroundColor: "#FFF5F5",
-                border: "1px solid #D32F2F",
-                borderRadius: 0,
-                color: "#D32F2F",
-                fontFamily: "var(--font-label)",
-                fontSize: 13,
-                fontWeight: 700,
-                textTransform: "uppercase",
-                letterSpacing: "0.04em",
-              }}
-            >
+            <div role="alert" className="admin-question-console__form-error">
               <FiAlertCircle size={18} />
               <span>{parseError}</span>
             </div>
           )}
 
           {parsedCount !== null && !parseError && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "10px 14px",
-                marginBottom: 16,
-                backgroundColor: "rgba(46, 125, 50, 0.08)",
-                border: "1px solid #2E7D32",
-                borderRadius: 0,
-                color: "#2E7D32",
-                fontFamily: "var(--font-label)",
-                fontSize: 13,
-                fontWeight: 700,
-                textTransform: "uppercase",
-                letterSpacing: "0.04em",
-              }}
-            >
+            <div className="admin-question-console__import-summary">
               <FiCheckCircle size={18} />
               <span>Đã nhận diện hợp lệ {parsedCount} câu hỏi. Nội dung được nhập thành bản nháp để kiểm tra trước khi xuất bản.</span>
             </div>
@@ -181,13 +139,15 @@ export default function AdminQuestionBankBatchModal({
 
           <div className="admin-problem-modal__field" style={{ marginBottom: 16 }}>
             <textarea
+              aria-label="Nội dung JSON"
+              disabled={isImporting}
               rows={14}
               style={{
-                fontFamily: "monospace",
-                fontSize: 13,
+                fontFamily: "var(--font-label)",
+                fontSize: 16,
                 lineHeight: 1.5,
                 whiteSpace: "pre",
-                border: "1px solid #1C1C1C",
+                border: "1px solid #D8D4C8",
                 borderRadius: 0,
               }}
               placeholder={`[\n  {\n    "category": "...",\n    "question": "...",\n    "answer": "..."\n  }\n]`}
@@ -215,7 +175,7 @@ export default function AdminQuestionBankBatchModal({
               {isImporting ? "Đang import..." : `Import ${parsedCount ? `(${parsedCount} câu)` : ""}`}
             </button>
           </div>
-          {parsedCount !== null && !parseError && <details style={{ margin: "16px 0" }}><summary>Xem trước nội dung nhập</summary><ol>{parseQuestionImport(jsonText).slice(0, 10).map((item, index) => <li key={index}><strong>{item.question}</strong><p>{item.answer}</p></li>)}</ol>{parsedCount > 10 && <p>Đang xem 10 trong {parsedCount} câu hỏi.</p>}</details>}
+          {parsedCount !== null && !parseError && <details className="admin-question-console__import-preview"><summary>Xem trước nội dung nhập</summary><ol>{parseQuestionImport(jsonText).slice(0, 10).map((item, index) => <li key={index}><strong>{item.question}</strong><p>{item.answer}</p></li>)}</ol>{parsedCount > 10 && <p>Đang xem 10 trong {parsedCount} câu hỏi.</p>}</details>}
         </form>
       </div>
     </div>

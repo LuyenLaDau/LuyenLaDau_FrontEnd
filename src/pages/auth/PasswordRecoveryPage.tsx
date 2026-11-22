@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
 import Logo from "../../assets/LuyenLaDau-Logo.svg";
@@ -59,11 +59,12 @@ export default function PasswordRecoveryPage({ mode }: { mode: "forgot" | "reset
     } catch (failure) { if (mounted.current) setError(getApiErrorMessage(failure, "Chưa thể đặt lại mật khẩu. Vui lòng thử lại.")); }
     finally { busy.current = false; if (mounted.current) setPending(false); }
   };
+  if (mode === "reset" && !email) return <Navigate to="/forgot-password" replace state={state?.from ? { from: state.from } : undefined} />;
   return <div className="auth-card recovery-page">
     <header className="auth-card__header"><Link to="/" className="auth-card__brand" aria-label="Về trang chủ Luyện Là Đậu"><img src={Logo} alt="Logo Luyện Là Đậu" /><span>Luyện Là Đậu</span></Link><h1 className="auth-card__title">{mode === "forgot" ? "Quên mật khẩu" : "Đặt lại mật khẩu"}</h1></header>
     {success ? <p role="status" className="auth-notice auth-notice--success">{success}</p> : <form className="auth-card__form" onSubmit={submit} noValidate>
       <p className="auth-description">{mode === "forgot" ? "Nhập email của tài khoản để nhận mã OTP đặt lại mật khẩu." : "Nếu email thuộc tài khoản, bạn sẽ nhận được mã OTP gồm 6 số. Nhập mã và mật khẩu mới bên dưới. Mã có hiệu lực trong 10 phút; vui lòng kiểm tra cả thư rác."}</p>
-      <Input id="recovery-email" label="Email" type="email" maxLength={255} autoComplete="email" value={email} onChange={event => { setEmail(event.target.value); setOtp(""); }} disabled={pending} />
+      <Input id="recovery-email" label="Email" type="email" maxLength={255} autoComplete="email" value={email} onChange={event => { setEmail(event.target.value); setOtp(""); }} disabled={pending || mode === "reset"} />
       {mode === "reset" && <>
         <Input id="recovery-otp" label="Mã OTP" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} placeholder="Nhập 6 chữ số" value={otp} onChange={event => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} disabled={pending} className="tracking-[0.35em]" />
         <Input id="reset-password" label="Mật khẩu mới" type="password" autoComplete="new-password" maxLength={64} value={password} onChange={event => setPassword(event.target.value)} disabled={pending} />

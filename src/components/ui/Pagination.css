@@ -1,16 +1,16 @@
 .pagination { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1.25rem 0; margin-top: 1.5rem; border-top: 1px solid #d8d4c8; color: #1c1c1c; }
-.pagination__summary { display: flex; flex-direction: column; gap: .65rem; font-size: .75rem; color: #66645d; }
+.pagination__summary { display: flex; flex-direction: column; gap: .65rem; font-size: 1rem; color: #66645d; }
 .pagination__summary label { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
 .pagination__summary select { border: 1px solid #bfb9aa; background: #fffdf8; color: #1c1c1c; padding: .35rem .55rem; font: inherit; }
 .pagination__controls, .pagination__pages, .pagination__pages > span { display: flex; align-items: center; gap: .4rem; }
 .pagination__controls { flex-wrap: wrap; }
-.pagination button { display: inline-flex; justify-content: center; align-items: center; gap: .35rem; min-width: 36px; min-height: 36px; padding: .5rem .65rem; border: 1px solid #bfb9aa; background: #fffdf8; color: #1c1c1c; cursor: pointer; font: 600 .6875rem/1.5 var(--font-label); }
+.pagination button { display: inline-flex; justify-content: center; align-items: center; gap: .35rem; min-width: 36px; min-height: 36px; padding: .5rem .65rem; border: 1px solid #bfb9aa; background: #fffdf8; color: #1c1c1c; cursor: pointer; font: 600 1rem/1.5 var(--font-label); }
 .pagination button:hover:not(:disabled) { border-color: #8a6d1f; color: #755b17; background: #fbf7ee; }
 .pagination button:disabled { opacity: .45; cursor: default; }
 .pagination button[aria-current="page"] { opacity: 1; background: #1c1c1c; border-color: #1c1c1c; color: #fffdf8; }
 .pagination button:focus-visible, .pagination select:focus-visible { outline: 2px solid #8a6d1f; outline-offset: 3px; }
 .pagination__ellipsis { color: #787776; padding: 0 .2rem; }
-.pagination__position { font: .6875rem/1.7 var(--font-label); color: #66645d; }
+.pagination__position { font: 1rem/1.7 var(--font-label); color: #66645d; }
 @media (max-width: 600px) {
   .pagination { align-items: stretch; flex-direction: column; }
   .pagination__controls { justify-content: space-between; }

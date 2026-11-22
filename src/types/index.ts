@@ -7,7 +7,7 @@ export type {
   RunCodeRequest, SubmitCodeRequest, TestCaseResult,
   Verdict, Difficulty,
 } from "./codeExecution.types";
-export type { AdminUserResponse, UpdateRoleRequest, AdminUserFilters } from "./admin.types";
+export type { AdminUserResponse, AdminUserFilters } from "./admin.types";
 export type {
   AdminProblemResponse, CreateProblemRequest, UpdateProblemRequest,
   AdminProblemFilters, AdminProblemExampleItem, AdminProblemLanguageItem,

@@ -41,7 +41,7 @@ export default function AdminActionModal({ title, description, confirmLabel, req
     {requireIdentity && <><label>Mật khẩu quản trị hiện tại<input type="password" autoComplete="current-password" value={password} onChange={event => { setPassword(event.target.value); setGoogleToken(""); }} maxLength={128} disabled={pending} /></label>
       {(user?.googleLinked || user?.authProvider === "GOOGLE" || user?.authProvider === "BOTH") && !pending && <GoogleConfirmation onToken={token => { setGoogleToken(token); setPassword(""); }} />}
       {googleToken && <p role="status">Đã nhận xác nhận Google. Bấm nút bên dưới để thực hiện.</p>}
-      {user?.hasPassword === false && <p>Bạn cũng có thể <Link to="/profile">đặt mật khẩu trong tài khoản</Link> rồi quay lại.</p>}
+      {user?.hasPassword === false && <p>Bạn có thể xác nhận bằng Google đã liên kết hoặc <Link to="/forgot-password">thiết lập mật khẩu qua email</Link> rồi quay lại.</p>}
     </>}
     {error && <p className="admin-console__notice admin-console__notice--error" role="alert">{error}</p>}
     <div className="admin-confirm__footer"><button className="admin-button" disabled={pending} onClick={onClose}>Hủy</button><button className="admin-button admin-button--gold" disabled={pending} onClick={() => { void submit(); }}>{pending ? "Đang thực hiện…" : confirmLabel}</button></div>

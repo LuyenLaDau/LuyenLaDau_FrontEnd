@@ -1,12 +1,14 @@
 import { apiClient } from "../api";
 import type { ApiResponse, PaginatedResponse } from "../types";
 import type {
-  AdminUserResponse, AdminUserFilters, UpdateRoleRequest,
+  AdminUserResponse, AdminUserFilters,
   AdminProblemResponse, AdminProblemFilters, CreateProblemRequest, UpdateProblemRequest,
   AdminQuestionBankResponse, AdminQuestionBankFilters, CreateAdminQuestionRequest, UpdateAdminQuestionRequest,
 } from "../types/admin.types";
 import type { QuestionBankFilters } from "../types";
 import type { AdminConfirmation, AdminUserStatistics, AdminOverview, AdminAuditEvent, AdminMailJob, ContentStatus, AdminServices } from "../types/admin.types";
+import type { AdminAiStatus, AdminAiTestResult, KnowledgeDocument, KnowledgeDocumentInput } from "../types/admin.types";
+import type { AdminAnalytics } from "../types/admin.types";
 
 /**
  * Admin Service
@@ -19,8 +21,8 @@ const adminService = {
   // ══════════════════════════════════════════════════════
 
   /**
-   * GET /admin/users?keyword=...&role=...&page=0&size=10
-   * Paginated list of users with optional search and role filter.
+   * GET /admin/users?keyword=...&page=0&size=10
+   * Paginated list of users with optional search and status filter.
    */
   async getUsers(filters: AdminUserFilters, signal?: AbortSignal): Promise<PaginatedResponse<AdminUserResponse>> {
     const params: Record<string, string | number> = {
@@ -29,9 +31,6 @@ const adminService = {
     };
     if (filters.keyword?.trim()) {
       params.keyword = filters.keyword.trim();
-    }
-    if (filters.role) {
-      params.role = filters.role;
     }
     if (filters.enabled !== undefined) params.enabled = String(filters.enabled);
 
@@ -52,18 +51,6 @@ const adminService = {
   },
 
   /**
-   * PUT /admin/users/:id/role
-   * Update a user's role (USER ↔ ADMIN).
-   */
-  async updateUserRole(id: number, request: UpdateRoleRequest): Promise<AdminUserResponse> {
-    const { data } = await apiClient.put<ApiResponse<AdminUserResponse>>(
-      `/admin/users/${id}/role`,
-      request
-    );
-    return data.result;
-  },
-
-  /**
    * DELETE /admin/users/:id
    * Retired: suspend the account with setUserStatus to preserve its history.
    */
@@ -80,8 +67,38 @@ const adminService = {
   async getOverview(signal?: AbortSignal): Promise<AdminOverview> {
     return (await apiClient.get<ApiResponse<AdminOverview>>("/admin/overview", { signal })).data.result;
   },
+  async getAnalytics(days: number, signal?: AbortSignal): Promise<AdminAnalytics> {
+    return (await apiClient.get<ApiResponse<AdminAnalytics>>("/admin/analytics", { params: { days }, signal })).data.result;
+  },
   async getServices(signal?: AbortSignal): Promise<AdminServices> {
     return (await apiClient.get<ApiResponse<AdminServices>>("/admin/services", { signal })).data.result;
+  },
+  async getAiStatus(signal?: AbortSignal): Promise<AdminAiStatus> {
+    return (await apiClient.get<ApiResponse<AdminAiStatus>>("/admin/ai", { signal })).data.result;
+  },
+  async getAiSystemAccess(signal?: AbortSignal): Promise<{ enabled: boolean }> {
+    return (await apiClient.get<ApiResponse<{ enabled: boolean }>>("/admin/ai/access", { signal })).data.result;
+  },
+  async setAiSystemAccess(enabled: boolean, confirmation: AdminConfirmation): Promise<{ enabled: boolean }> {
+    return (await apiClient.put<ApiResponse<{ enabled: boolean }>>("/admin/ai/access", { enabled, ...confirmation })).data.result;
+  },
+  async setUserAiAccess(id: number, enabled: boolean, confirmation: AdminConfirmation): Promise<void> {
+    await apiClient.put(`/admin/users/${id}/ai-access`, { enabled, ...confirmation });
+  },
+  async testAi(prompt: string, signal?: AbortSignal): Promise<AdminAiTestResult> {
+    return (await apiClient.post<ApiResponse<AdminAiTestResult>>("/admin/ai/test", { prompt }, { signal, timeout: 150000 })).data.result;
+  },
+  async getKnowledge(page: number, size: number, keyword: string, signal?: AbortSignal): Promise<PaginatedResponse<KnowledgeDocument>> {
+    return (await apiClient.get<ApiResponse<PaginatedResponse<KnowledgeDocument>>>("/admin/ai/knowledge", { params: { page, size, keyword }, signal })).data.result;
+  },
+  async createKnowledge(input: KnowledgeDocumentInput, signal?: AbortSignal): Promise<KnowledgeDocument> {
+    return (await apiClient.post<ApiResponse<KnowledgeDocument>>("/admin/ai/knowledge", input, { signal, timeout: 150000 })).data.result;
+  },
+  async updateKnowledge(document: KnowledgeDocument, input: KnowledgeDocumentInput, signal?: AbortSignal): Promise<KnowledgeDocument> {
+    return (await apiClient.put<ApiResponse<KnowledgeDocument>>(`/admin/ai/knowledge/${document.id}`, { ...input, version: document.version }, { signal, timeout: 150000 })).data.result;
+  },
+  async deleteKnowledge(document: KnowledgeDocument): Promise<void> {
+    await apiClient.delete(`/admin/ai/knowledge/${document.id}`, { params: { version: document.version } });
   },
   async getAudit(page: number, size: number, filters: { actorId?: number; action?: string; targetType?: string }, signal?: AbortSignal): Promise<PaginatedResponse<AdminAuditEvent>> {
     return (await apiClient.get<ApiResponse<PaginatedResponse<AdminAuditEvent>>>("/admin/audit", { params: { page, size, ...filters }, signal })).data.result;

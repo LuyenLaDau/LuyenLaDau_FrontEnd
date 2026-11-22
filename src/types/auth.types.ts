@@ -4,7 +4,7 @@
  */
 
 export interface LoginCredentials {
-  email: string;
+  identifier: string;
   password: string;
 }
 
@@ -68,7 +68,7 @@ export interface AuthContextType {
   user: UserProfile | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string; code?: number }>;
+  login: (identifier: string, password: string) => Promise<{ success: boolean; error?: string; code?: number; email?: string }>;
   register: (
     username: string,
     email: string,
