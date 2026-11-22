@@ -26,13 +26,19 @@ export default function CVReviewPage() {
   const { id } = useParams<{ id: string }>();
   const [downloadError, setDownloadError] = useState("");
   const [isDownloading, setIsDownloading] = useState(false);
-  const downloadEvaluation = async () => {
-    if (!id) return;
-    setIsDownloading(true); setDownloadError("");
+  const [isExportingReport, setIsExportingReport] = useState(false);
+  const downloadEvaluation = async (includeReport = false) => {
+    if (!id || !data) return;
+    if (includeReport) setIsExportingReport(true);
+    else setIsDownloading(true);
+    setDownloadError("");
     try {
-      await downloadEvaluatedCvPdf(id, data?.fileName || "cv.pdf", data?.annotations || [], data?.cvStructured);
+      await downloadEvaluatedCvPdf(id, data.fileName || "cv.pdf", data.annotations || [], data.cvStructured, includeReport ? data : undefined);
     } catch (error) { setDownloadError(getApiErrorMessage(error, "Không thể tạo CV đánh giá. Vui lòng thử lại.")); }
-    finally { setIsDownloading(false); }
+    finally {
+      if (includeReport) setIsExportingReport(false);
+      else setIsDownloading(false);
+    }
   };
 
   const [loaded, setLoaded] = useState<{ id: string; data?: CvEvaluationDetailResponse; error?: string }>();
@@ -212,7 +218,7 @@ export default function CVReviewPage() {
         </button>
         <div className="cvr-btn-group">
           {downloadError && <p role="alert">{downloadError}</p>}
-          {(data.fileUrl || data.cvStructured) && <button onClick={downloadEvaluation} disabled={isDownloading} className="cvr-btn cvr-btn--ghost">
+          {(data.fileUrl || data.cvStructured) && <button onClick={() => void downloadEvaluation()} disabled={isDownloading || isExportingReport} className="cvr-btn cvr-btn--ghost">
             {isDownloading ? "Đang tạo PDF..." : "Tải CV đánh giá"}
           </button>}
           <button
@@ -223,11 +229,12 @@ export default function CVReviewPage() {
             Quét CV khác
           </button>
           <button
-            onClick={() => window.print()}
+            onClick={() => void downloadEvaluation(true)}
+            disabled={isDownloading || isExportingReport}
             className="cvr-btn cvr-btn--primary"
           >
             <FiDownload style={{ marginRight: "0.5rem" }} size={16} />
-            In / Xuất Bản Đánh Giá
+            {isExportingReport ? "Đang tạo báo cáo PDF..." : "Xuất bản đánh giá (PDF)"}
           </button>
         </div>
       </div>

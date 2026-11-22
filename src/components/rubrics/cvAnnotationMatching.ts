@@ -41,9 +41,25 @@ export function matchCvAnnotations(
   return annotations.flatMap((annotation, index) => {
     const phrase = normalizeText(annotation.targetPhrase || annotation.target_phrase || "").replace(/\s+/g, " ").trim();
     if (phrase.length < 2) return [];
-    const matchIndex = searchable.indexOf(phrase);
+    let matchedPhrase = phrase;
+    let matchIndex = searchable.indexOf(phrase);
+    if (matchIndex < 0) {
+      const words = phrase.split(/\s+/).filter(Boolean);
+      for (let length = Math.min(words.length, 6); length >= 1 && matchIndex < 0; length--) {
+        for (let start = 0; start + length <= words.length; start++) {
+          const candidate = words.slice(start, start + length).join(" ");
+          if (candidate.length < 6) continue;
+          const position = searchable.indexOf(candidate);
+          if (position >= 0 && searchable.indexOf(candidate, position + 1) < 0) {
+            matchedPhrase = candidate;
+            matchIndex = position;
+            break;
+          }
+        }
+      }
+    }
     const first = positions[matchIndex];
-    const last = positions[matchIndex + phrase.length - 1];
+    const last = positions[matchIndex + matchedPhrase.length - 1];
     if (!first || !last) return [];
     const range = document.createRange();
     range.setStart(first.node, first.offset);

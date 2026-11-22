@@ -7,6 +7,7 @@ import "./AuthenticCvDocumentViewer.css";
 import rough from "roughjs";
 import type { CvAnnotation } from "../../services/cvEvaluationService";
 import { matchCvAnnotations, type MatchedAnnotation } from "./cvAnnotationMatching";
+import { cvInkStyle } from "./cvInkStyle";
 import { downloadEvaluatedCvPdf } from "./cvEvaluationPdfExport";
 import {
   FiFileText,
@@ -316,10 +317,7 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
             ? "#8A6D1F"
             : "#D32F2F";
 
-      let annType: string = annotation.annotationType || annotation.annotation_type || "wavy_underline";
-      if (annotation.replacementText || annotation.replacement_text) {
-        annType = "strikethrough";
-      }
+      const { shape: annType, seed } = cvInkStyle(annotation);
 
       boxes.forEach(({ x, y, width, height }) => {
 
@@ -335,10 +333,19 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
             strokeWidth: 2.0,
             roughness: 1.3,
             bowing: 1.1,
+            seed,
           }
         );
         svg.appendChild(oval);
-      } else if (annType === "wavy_underline" || annType === "underline") {
+      } else if (annType === "box") {
+        svg.appendChild(rc.rectangle(x - 3, y - 2, width + 6, height + 5, {
+          stroke: strokeColor, strokeWidth: 1.7, roughness: 1.2, seed,
+        }));
+      } else if (annType === "bracket") {
+        svg.appendChild(rc.path(`M ${x - 3} ${y - 2} L ${x - 7} ${y - 2} L ${x - 7} ${y + height + 3} L ${x - 3} ${y + height + 3}`, {
+          stroke: strokeColor, strokeWidth: 2, roughness: 1.2, seed,
+        }));
+      } else if (annType === "wavy_underline" || annType === "underline" || annType === "double_underline") {
         // Snug under the text baseline
         const lineY = y + height + 1;
         if (annType === "wavy_underline") {
@@ -355,6 +362,7 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
             stroke: strokeColor,
             strokeWidth: 1.8,
             roughness: 1.1,
+            seed,
           });
           svg.appendChild(path);
         } else {
@@ -362,8 +370,12 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
             stroke: strokeColor,
             strokeWidth: 2.0,
             roughness: 1.2,
+            seed,
           });
           svg.appendChild(line);
+          if (annType === "double_underline") svg.appendChild(rc.line(x, lineY + 4, x + width, lineY + 4, {
+            stroke: strokeColor, strokeWidth: 1.3, roughness: 1.1, seed: seed + 1,
+          }));
         }
       } else if (annType === "strikethrough") {
         // Center strikethrough line
@@ -372,6 +384,7 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
           stroke: strokeColor,
           strokeWidth: 2.0,
           roughness: 1.3,
+          seed,
         });
         svg.appendChild(line);
       } else if (annType === "checkmark") {
@@ -379,11 +392,11 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
         const markY = y + 2;
         const l1 = rc.line(markX, markY + 6, markX + 4, markY + 11, {
           stroke: strokeColor,
-          strokeWidth: 2.2,
+          strokeWidth: 2.2, seed,
         });
         const l2 = rc.line(markX + 4, markY + 11, markX + 12, markY + 2, {
           stroke: strokeColor,
-          strokeWidth: 2.2,
+          strokeWidth: 2.2, seed: seed + 1,
         });
         svg.appendChild(l1);
         svg.appendChild(l2);
