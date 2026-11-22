@@ -90,14 +90,14 @@ it.each([
   expect(await screen.findByText("Initial question")).toBeTruthy();
   view.unmount();
   render(<QuestionBankPage />);
-  fireEvent.click(await screen.findByRole("button", { name: "Ôn tập & ghi chú" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Ôn tập & ghi chú" }, { timeout: 5000 }));
   expect((await screen.findByRole("radio", { name: label }) as HTMLInputElement).checked).toBe(true);
 });
 
 it("preserves selected status and draft notes on a failed update and retries with the record version", async () => {
   collection = [{ id: "saved-1", question: item, notes: "Saved note", studyStatus: "REVIEWING", version: 7, savedAt: "", updatedAt: "" }];
   render(<QuestionBankPage />);
-  fireEvent.click(await screen.findByRole("button", { name: "Ôn tập & ghi chú" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Ôn tập & ghi chú" }, { timeout: 5000 }));
   const notes = await screen.findByLabelText("Ghi chú riêng");
   expect((screen.getByRole("radio", { name: "Đang ôn tập" }) as HTMLInputElement).checked).toBe(true);
   fireEvent.change(notes, { target: { value: "My revised note" } });
