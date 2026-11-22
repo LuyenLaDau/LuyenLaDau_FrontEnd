@@ -6,6 +6,7 @@ import { WebAudioQueueManager } from "../../utils/audioQueue";
 import { createSpeechInput } from "../../utils/speechInput";
 import { getApiErrorMessage } from "../../utils/apiError";
 import type { VoiceTurnController } from "../../utils/voiceConversation";
+import { useAiAccess } from "../../hooks/aiAccessContext";
 
 interface SetupData { isInitializing?: boolean; startPayload?: StartInterviewSessionPayload; cvFile?: File;
   retrySourceId?: string; retryRequestId?: string;
@@ -16,6 +17,7 @@ const mapMessage = (m: SessionMessageResponse): Bubble => ({ id: m.id, clientTur
   time: new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
 
 export default function useInterviewRoom() {
+  const { allowed: aiAllowed, message: aiMessage } = useAiAccess();
   const location = useLocation();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -143,6 +145,7 @@ export default function useInterviewRoom() {
   }, [detail, stopSpeech]);
 
   const runTurn = useCallback(async (text: string) => {
+    if (!aiAllowed) { setErrorMessage(aiMessage); return false; }
     if (!detail || pending.current || !text.trim()) return false;
     stopSpeech();
     const turnId = retry.current?.text === text ? retry.current.id : crypto.randomUUID();
@@ -202,7 +205,7 @@ export default function useInterviewRoom() {
     pending.current = { id: turnId, controller, promise: operation };
     await operation;
     return candidateSaved;
-  }, [detail, speak, stopSpeech, setInputResponse]);
+  }, [detail, speak, stopSpeech, setInputResponse, aiAllowed, aiMessage]);
 
   const handleStopGenerating = useCallback(async () => {
     stopSpeech();
@@ -214,6 +217,7 @@ export default function useInterviewRoom() {
   }, [id, stopSpeech]);
 
   const handleFinishInterview = useCallback(async () => {
+    if (!aiAllowed) { setErrorMessage(aiMessage); return; }
     if (!detail || isFinishing) return;
     setIsFinishing(true); setErrorMessage(""); stopSpeech();
     try {
@@ -235,7 +239,7 @@ export default function useInterviewRoom() {
       setErrorMessage(getApiErrorMessage(error, "Chưa thể chấm điểm. Phiên và các câu trả lời đã được giữ lại để thử lại."));
     } finally { setIsFinishing(false); }
   }, [detail, isFinishing, stopSpeech, handleStopGenerating, runTurn, navigate, secondsElapsed,
-      monitoringAvailable, integrityScore, totalPenalties]);
+      monitoringAvailable, integrityScore, totalPenalties, aiAllowed, aiMessage]);
 
   useEffect(() => {
     if (!deadline || detail?.status !== "IN_PROGRESS") return;
@@ -249,6 +253,7 @@ export default function useInterviewRoom() {
   }, [redirectAt, handleFinishInterview]);
 
   const handleToggleMic = () => {
+    if (!aiAllowed) { setErrorMessage(aiMessage); return; }
     if (isTranscribing && !isMicActive) return;
     if (isMicActive) { speech.current?.stop(); return; }
     stopSpeech();

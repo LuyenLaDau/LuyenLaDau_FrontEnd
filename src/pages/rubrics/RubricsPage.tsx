@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect, type DragEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAiAccess } from "../../hooks/aiAccessContext";
+import { activateOnKeyboard } from "../../utils/keyboard";
 import { Badge } from "../../components";
 import {
   cvEvaluationService,
@@ -24,6 +26,7 @@ const SCAN_STAGES = [
 ];
 
 export default function RubricsPage() {
+  const { allowed: aiAllowed } = useAiAccess();
   const navigate = useNavigate();
   const [history, setHistory] = useState<RatingHistoryItem[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
@@ -213,6 +216,10 @@ export default function RubricsPage() {
             {/* Dropzone */}
             <div
               className={`cvs__dropzone ${isDragging ? "cvs__dropzone--active" : ""} ${file ? "cvs__dropzone--has-file" : ""}`}
+                role={file ? undefined : "button"}
+                tabIndex={file ? undefined : 0}
+                aria-label={file ? undefined : "Chọn CV để đánh giá"}
+                onKeyDown={event => activateOnKeyboard(event, () => { if (!file) fileInputRef.current?.click(); })}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
@@ -283,7 +290,7 @@ export default function RubricsPage() {
             <div className="rubrics-scanner-actions">
               <button
                 className="rubrics-scan-btn"
-                disabled={!file || isScanning}
+                disabled={!file || isScanning || !aiAllowed}
                 onClick={handleScan}
               >
                 {isScanning ? (
@@ -391,11 +398,14 @@ export default function RubricsPage() {
                 {history.map((item) => (
                   <tr
                     key={item.id}
+                    tabIndex={0}
+                    aria-label={`Xem đánh giá ${item.fileName}`}
+                    onKeyDown={event => activateOnKeyboard(event, () => navigate(`/rubrics/review/${item.id}`))}
                     onClick={() => navigate(`/rubrics/review/${item.id}`)}
                     className="rating-history__row"
                   >
                     <td>
-                      <span className="rubric-slip__name" style={{ textTransform: "none", fontSize: "0.8125rem" }}>
+                      <span className="rubric-slip__name" style={{ textTransform: "none", fontSize: "1rem" }}>
                         {item.targetRole}
                       </span>
                     </td>

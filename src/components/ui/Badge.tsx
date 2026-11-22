@@ -28,7 +28,7 @@ export default function Badge({
     <span
       className={`
         inline-flex items-center px-2.5 py-0.5
-        font-label text-[10px] font-bold uppercase tracking-wider
+        font-label text-base font-bold uppercase tracking-wider
         rounded-none whitespace-nowrap
         ${variant !== "custom" ? variantClasses[variant] : ""}
         ${className}

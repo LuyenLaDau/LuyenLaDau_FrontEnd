@@ -12,6 +12,9 @@ import {
   FiUsers,
   FiUser,
   FiSettings,
+  FiActivity,
+  FiMail,
+  FiCpu,
 } from "react-icons/fi";
 
 const navItems = [
@@ -27,6 +30,9 @@ const adminItems = [
   { label: "Quản lý người dùng", icon: FiUsers, path: ROUTES.ADMIN_USERS },
   { label: "Quản lý bài tập", icon: FiCode, path: ROUTES.ADMIN_PROBLEMS },
   { label: "Quản lý câu hỏi", icon: FiBook, path: ROUTES.ADMIN_QUESTIONS },
+  { label: "Quản lý AI", icon: FiCpu, path: ROUTES.ADMIN_AI },
+  { label: "Nhật ký hoạt động", icon: FiActivity, path: ROUTES.ADMIN_AUDIT },
+  { label: "Hàng đợi email", icon: FiMail, path: ROUTES.ADMIN_MAIL_JOBS },
 ];
 
 export default function Sidebar() {
@@ -108,7 +114,7 @@ export default function Sidebar() {
 
       {/* ── Bottom Items ── */}
       <div className="sidebar__bottom">
-        <NavLink to={ROUTES.PROFILE} className={({ isActive }) => `sidebar__nav-item ${isActive ? "sidebar__nav-item--active" : ""}`}><FiSettings size={17} /><span>Tài khoản và bảo mật</span></NavLink>
+        {!isAdmin && <NavLink to={ROUTES.PROFILE} className={({ isActive }) => `sidebar__nav-item ${isActive ? "sidebar__nav-item--active" : ""}`}><FiSettings size={17} /><span>Tài khoản và bảo mật</span></NavLink>}
         <button
           type="button"
           onClick={handleSignOut}

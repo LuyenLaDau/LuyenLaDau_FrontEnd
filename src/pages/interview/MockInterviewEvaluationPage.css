@@ -1,23 +1,23 @@
 .mie-evaluation .mie-body { grid-template-columns: minmax(0, 1fr) 340px; }
 .mie-evaluation .mie-main, .mie-evaluation .mie-sidebar { min-width: 0; overflow-wrap: anywhere; }
 .mie-evaluation .mie-header__meta-item { white-space: normal; flex-wrap: wrap; }
-.mie-evaluation .mie-header__verdict { padding: .3rem .65rem; font-size: .6875rem; }
-.mie-mode-badge { padding: .25rem .5rem; border: 1px solid #bca66a; background: #f5eace; color: #755b17; font: 700 .625rem/1.5 var(--font-label); }
+.mie-evaluation .mie-header__verdict { padding: .3rem .65rem; font-size: 1rem; }
+.mie-mode-badge { padding: .25rem .5rem; border: 1px solid #bca66a; background: #f5eace; color: #755b17; font: 700 1rem/1.5 var(--font-label); }
 .mie-evaluation .mie-header__warning-pill { align-items: flex-start; line-height: 1.7; }
 .mie-evaluation .mie-header__warning-pill svg { flex-shrink: 0; margin-top: .2rem; }
 .mie-evaluation .proctor-audit-card > p + p { margin-top: .75rem; }
 .mie-evaluation .mie-bottom-bar, .mie-evaluation .mie-bottom-bar__actions { gap: .75rem; flex-wrap: wrap; }
 .mie-evaluation .mie-btn:disabled { opacity: .55; cursor: not-allowed; }
 .mie-evaluation button:focus-visible { outline: 2px solid #8a6d1f; outline-offset: 3px; }
-.mie-evaluation .mie-report-error { display: flex; align-items: flex-start; flex-wrap: wrap; gap: .75rem; padding: 1rem; margin-bottom: 1.5rem; border: 1px solid #d32f2f; background: #fff5f5; color: #a32929; font-size: .8125rem; line-height: 1.7; }
+.mie-evaluation .mie-report-error { display: flex; align-items: flex-start; flex-wrap: wrap; gap: .75rem; padding: 1rem; margin-bottom: 1.5rem; border: 1px solid #d32f2f; background: #fff5f5; color: #a32929; font-size: 1rem; line-height: 1.7; }
 .mie-report-error button { border: 1px solid currentColor; padding: .35rem .65rem; background: #fff; cursor: pointer; }
 .mie-transcript { border: 1px solid #1c1c1c; background: #fffdf8; margin-top: 2rem; padding: 1.5rem; }
 .mie-transcript > h2 { font: 700 1.35rem/1.5 var(--font-headline); padding-bottom: 1rem; border-bottom: 1px solid #d8d4c8; }
 .mie-transcript__message { margin-top: 1.25rem; padding: 1rem 1.25rem; border-left: 3px solid #8a6d1f; background: #f7f4ec; }
 .mie-transcript__message--candidate { border-color: #4c6b4f; background: #f1f5ee; }
-.mie-transcript__message strong { display: block; margin-bottom: .5rem; color: #755b17; font-size: .8125rem; }
+.mie-transcript__message strong { display: block; margin-bottom: .5rem; color: #755b17; font-size: 1rem; }
 .mie-transcript__message--candidate strong { color: #4c6b4f; }
-.mie-transcript__message p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .875rem; line-height: 1.85; }
+.mie-transcript__message p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1rem; line-height: 1.85; }
 @media (max-width: 1200px) {
   .mie-evaluation .mie-body { grid-template-columns: minmax(0, 1fr); }
 }

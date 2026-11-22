@@ -7,15 +7,15 @@ export function parseProblemLanguages(json: string): Record<string, AdminProblem
   try {
     parsed = JSON.parse(json);
   } catch {
-    throw new Error("JSON boilerplate không hợp lệ. Vui lòng kiểm tra cú pháp.");
+    throw new Error("JSON mã nguồn khởi đầu không hợp lệ. Vui lòng kiểm tra cú pháp.");
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || Object.keys(parsed).length === 0) {
-    throw new Error("Boilerplate phải là một object có ít nhất một ngôn ngữ.");
+    throw new Error("Mã nguồn khởi đầu phải là một đối tượng JSON có ít nhất một ngôn ngữ.");
   }
   for (const [key, value] of Object.entries(parsed)) {
     if (!LANGUAGE_KEYS.has(key)) throw new Error(`Ngôn ngữ không được hỗ trợ: ${key}.`);
     if (!value || typeof value !== "object" || Array.isArray(value)) {
-      throw new Error(`Cấu hình ${key} phải là một object.`);
+      throw new Error(`Cấu hình ${key} phải là một đối tượng JSON.`);
     }
     const item = value as Record<string, unknown>;
     for (const field of ["label", "filename", "monacoLanguage", "code"]) {

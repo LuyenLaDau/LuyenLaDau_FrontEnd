@@ -30,7 +30,7 @@ export default function ScoreCircle({
   };
 
   const subFontClasses = {
-    sm: "text-xs",
+    sm: "text-base",
     md: "text-base",
     lg: "text-lg",
   };

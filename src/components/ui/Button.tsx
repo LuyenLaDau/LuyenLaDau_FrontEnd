@@ -25,8 +25,8 @@ const variantClasses: Record<ButtonVariant, string> = {
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: "px-4 py-1.5 text-xs",
-  md: "px-6 py-2.5 text-sm",
+  sm: "px-4 py-1.5 text-base",
+  md: "px-6 py-2.5 text-base",
   lg: "px-8 py-3.5 text-base",
 };
 
@@ -45,6 +45,7 @@ export default function Button({
   return (
     <button
       className={`
+        ui-button
         inline-flex items-center justify-center gap-2
         font-label font-bold uppercase tracking-wider
         rounded-none

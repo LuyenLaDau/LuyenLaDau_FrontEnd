@@ -42,7 +42,7 @@
 
 .authentic-cv-toolbar__filename {
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #1c1c1c;
   max-width: 320px;
   overflow: hidden;
@@ -51,7 +51,7 @@
 }
 
 .authentic-cv-toolbar__pages-badge {
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 500;
   padding: 0.15rem 0.5rem;
   background: #f7f4ec;
@@ -70,7 +70,7 @@
   background: #ffffff;
   color: #1c1c1c;
   border: 1px solid #d8d4c8;
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 500;
   cursor: pointer;
   text-decoration: none;
@@ -91,7 +91,7 @@
   padding: 0.55rem 1.25rem;
   background: #faf8f5;
   border-bottom: 1px solid #e5e2e1;
-  font-size: 0.75rem;
+  font-size: 1rem;
   flex-wrap: wrap;
 }
 
@@ -100,7 +100,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  font-size: 0.725rem;
+  font-size: 1rem;
 }
 
 .authentic-cv-legend__pill {
@@ -110,7 +110,7 @@
   padding: 0.2rem 0.6rem;
   border-radius: 9999px;
   font-weight: 600;
-  font-size: 0.725rem;
+  font-size: 1rem;
 }
 
 .authentic-cv-legend__pill--good {
@@ -229,7 +229,7 @@
   position: absolute;
   pointer-events: auto;
   font-family: var(--font-body, "Be Vietnam Pro", sans-serif);
-  font-size: 0.775rem;
+  font-size: 1rem;
   line-height: 1.35;
   font-weight: 600;
   padding: 0.3rem 0.6rem;
@@ -276,7 +276,7 @@
 
 .authentic-callout-replacement {
   display: block;
-  font-size: 0.725rem;
+  font-size: 1rem;
   font-weight: 600;
   color: #8a6d1f;
   margin-top: 0.15rem;
@@ -301,7 +301,7 @@
 }
 
 .authentic-cv-error-text {
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: #787776;
   margin: 0.75rem 0 1.25rem 0;
   line-height: 1.5;
@@ -315,7 +315,7 @@
   background: var(--color-secondary, #8a6d1f);
   color: #ffffff;
   border-radius: 6px;
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 600;
   border: none;
   cursor: pointer;
@@ -342,7 +342,7 @@
 }
 
 .authentic-cv-loading__text {
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 500;
   color: #787776;
 }

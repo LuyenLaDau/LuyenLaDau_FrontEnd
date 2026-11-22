@@ -10,14 +10,14 @@ import Logo from "../../assets/LuyenLaDau-Logo.svg";
 /**
  * LoginPage - REF: AUTH-01
  * Main authentication page for the "Luyện Là Đậu" platform.
- * Supports email/password login AND Google OAuth.
+ * Supports email or username with a password, and Google OAuth.
  */
 export default function LoginPage() {
   const location = useLocation();
-  const [email, setEmail] = useState((location.state as { email?: string } | null)?.email || "");
+  const [identifier, setIdentifier] = useState((location.state as { email?: string } | null)?.email || "");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string; general?: string }>(
+  const [errors, setErrors] = useState<{ identifier?: string; password?: string; general?: string }>(
     {}
   );
 
@@ -28,12 +28,13 @@ export default function LoginPage() {
   const redirectTo = getAuthReturnPath(location.state);
 
   const validate = (): boolean => {
-    const newErrors: { email?: string; password?: string } = {};
+    const newErrors: { identifier?: string; password?: string } = {};
 
-    if (!email.trim()) {
-      newErrors.email = "Vui lòng nhập email";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      newErrors.email = "Email không hợp lệ";
+    const value = identifier.trim();
+    if (!value) {
+      newErrors.identifier = "Vui lòng nhập email hoặc tên đăng nhập";
+    } else if (value.includes("@") ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) : !/^[a-zA-Z0-9._-]{3,50}$/.test(value)) {
+      newErrors.identifier = "Email hoặc tên đăng nhập không hợp lệ";
     }
 
     if (!password.trim()) {
@@ -51,7 +52,7 @@ export default function LoginPage() {
    */
   const mapBackendError = (message: string): string => {
     const errorMap: Record<string, string> = {
-      "Invalid email or password": "Email hoặc mật khẩu không đúng",
+      "Invalid email or password": "Email, tên đăng nhập hoặc mật khẩu không đúng.",
       "This account uses Google login. Please sign in with Google.":
         "Tài khoản này sử dụng đăng nhập Google. Vui lòng đăng nhập bằng Google.",
     };
@@ -66,12 +67,12 @@ export default function LoginPage() {
     setIsLoading(true);
     setErrors({});
     try {
-      const result = await login(email.trim(), password);
+      const result = await login(identifier.trim(), password);
       if (result.success) {
         navigate(redirectTo);
       } else if (result.code === 1024) {
         setPassword("");
-        navigate("/verify-email", { state: { verificationEmail: email.trim().toLowerCase(), from: redirectTo } });
+        navigate("/verify-email", { state: { verificationEmail: result.email || (identifier.includes("@") ? identifier.trim().toLowerCase() : ""), from: redirectTo } });
       } else {
         setErrors({ general: mapBackendError(result.error || "Đăng nhập thất bại") });
       }
@@ -96,7 +97,7 @@ export default function LoginPage() {
 
         {/* ── General error ── */}
         {errors.general && (
-          <p role="alert" className="font-body text-sm text-error text-center mb-4">
+          <p role="alert" className="font-body text-base text-error text-center mb-4">
             {errors.general}
           </p>
         )}
@@ -104,14 +105,18 @@ export default function LoginPage() {
         {/* ── Form ── */}
         <form onSubmit={handleSubmit} className="auth-card__form" noValidate>
           <Input
-            id="login-email"
-            label="Email"
-            type="email"
-            placeholder="ban@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            error={errors.email}
-            autoComplete="email"
+            id="login-identifier"
+            label="Email hoặc tên đăng nhập"
+            type="text"
+            placeholder="Email hoặc tên đăng nhập"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            error={errors.identifier}
+            aria-invalid={!!errors.identifier}
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={255}
             autoFocus
           />
 
@@ -143,13 +148,13 @@ export default function LoginPage() {
 
         {/* ── Navigate to register ── */}
         <div className="auth-card__switch">
-          <span className="font-body text-sm text-neutral-400">
+          <span className="font-body text-base text-neutral-400">
             Chưa có tài khoản?
           </span>
           <Link
             to={ROUTES.REGISTER}
             state={{ from: redirectTo }}
-            className="font-body text-sm font-semibold text-secondary hover:text-secondary-600 transition-colors"
+            className="font-body text-base font-semibold text-secondary hover:text-secondary-600 transition-colors"
           >
             Đăng ký
           </Link>

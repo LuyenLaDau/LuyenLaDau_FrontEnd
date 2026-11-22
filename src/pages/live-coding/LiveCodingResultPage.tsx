@@ -239,7 +239,7 @@ function CodingResult() {
                     </div>
                   ))
                 ) : (
-                  <p style={{ fontFamily: "var(--font-body)", color: "#787776", fontSize: "0.875rem" }}>
+                  <p style={{ fontFamily: "var(--font-body)", color: "#787776", fontSize: "1rem" }}>
                     Chưa có kết quả kiểm thử chi tiết.
                   </p>
                 )}

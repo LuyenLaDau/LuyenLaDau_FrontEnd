@@ -27,6 +27,9 @@ export const ROUTES = {
 
   // ── Admin ──
   ADMIN: "/admin",
+  ADMIN_AI: "/admin/ai",
+  ADMIN_AUDIT: "/admin/audit",
+  ADMIN_MAIL_JOBS: "/admin/mail-jobs",
   ADMIN_EXAMS: "/admin/exams",
   ADMIN_USERS: "/admin/users",
   ADMIN_PROBLEMS: "/admin/problems",

@@ -50,7 +50,7 @@ export default function QuickSetupPage() {
           <h1 className="quick-setup__title">Luyện Là Đậu</h1>
           <div className="quick-setup__init">
             <FiFileText size={16} />
-            <span className="font-label text-xs uppercase tracking-widest">
+            <span className="font-label text-base uppercase tracking-widest">
               Initialization
             </span>
           </div>
@@ -58,10 +58,10 @@ export default function QuickSetupPage() {
 
         {/* ── Step indicator ── */}
         <div className="quick-setup__step">
-          <span className="font-label text-xs font-semibold uppercase tracking-widest text-secondary">
+          <span className="font-label text-base font-semibold uppercase tracking-widest text-secondary">
             Step 3 of 3
           </span>
-          <span className="font-label text-xs uppercase tracking-widest text-neutral-400">
+          <span className="font-label text-base uppercase tracking-widest text-neutral-400">
             Preferences
           </span>
         </div>
@@ -73,7 +73,7 @@ export default function QuickSetupPage() {
 
         {/* Target Role */}
         <div className="quick-setup__field">
-          <label className="font-label text-xs font-semibold uppercase tracking-widest text-primary">
+          <label className="font-label text-base font-semibold uppercase tracking-widest text-primary">
             Target Role
           </label>
           <div className="relative mt-2">
@@ -105,7 +105,7 @@ export default function QuickSetupPage() {
 
         {/* Candidate Classification */}
         <div className="quick-setup__field mt-6">
-          <label className="font-label text-xs font-semibold uppercase tracking-widest text-primary">
+          <label className="font-label text-base font-semibold uppercase tracking-widest text-primary">
             Candidate Classification
           </label>
           <div className="flex gap-2 mt-2">
@@ -123,7 +123,7 @@ export default function QuickSetupPage() {
 
         {/* Primary Interview Language */}
         <div className="quick-setup__field mt-6">
-          <label className="font-label text-xs font-semibold uppercase tracking-widest text-primary">
+          <label className="font-label text-base font-semibold uppercase tracking-widest text-primary">
             Primary Interview Language
           </label>
           <div className="flex gap-2 mt-2">

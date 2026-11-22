@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import QuestionBankPage from "../src/pages/library/QuestionBankPage";
 import type { QuestionBankItem } from "../src/types/questionBank.types";
-import type { SavedQuestion } from "../src/types/questionBank.types";
+import type { QuestionStudyStatus, SavedQuestion } from "../src/types/questionBank.types";
 
 const { getQuestions, getFilters, getSavedIds, getSavedSummary, getSavedQuestions, getSavedQuestion, saveQuestion, unsaveQuestion } = vi.hoisted(() => ({
   getQuestions: vi.fn(), getFilters: vi.fn(), getSavedIds: vi.fn(), getSavedSummary: vi.fn(), getSavedQuestions: vi.fn(), getSavedQuestion: vi.fn(), saveQuestion: vi.fn(), unsaveQuestion: vi.fn(),
@@ -25,7 +25,10 @@ beforeEach(() => {
   getSavedIds.mockImplementation(async (ids: string[]) => collection.map(record => record.question.id).filter(id => ids.includes(id)));
   getSavedSummary.mockImplementation(async () => ({ total: collection.length, toReview: collection.filter(record => record.studyStatus === "TO_REVIEW").length,
     reviewing: collection.filter(record => record.studyStatus === "REVIEWING").length, mastered: collection.filter(record => record.studyStatus === "MASTERED").length }));
-  getSavedQuestions.mockImplementation(async () => ({ content: collection, totalElements: collection.length, totalPages: collection.length ? 1 : 0 }));
+  getSavedQuestions.mockImplementation(async ({ studyStatus }: { studyStatus?: QuestionStudyStatus }) => {
+    const content = collection.filter(record => !studyStatus || record.studyStatus === studyStatus);
+    return { content, totalElements: content.length, totalPages: content.length ? 1 : 0 };
+  });
   getSavedQuestion.mockImplementation(async (id: string) => collection.find(record => record.question.id === id));
   saveQuestion.mockImplementation(async (id: string, body = {}) => {
     const existing = collection.find(record => record.question.id === id);
@@ -42,11 +45,11 @@ it("saves a question, reads the collection, edits private notes and status, and 
   await waitFor(() => expect((bookmark as HTMLButtonElement).disabled).toBe(false)); fireEvent.click(bookmark);
   await screen.findByRole("button", { name: "Bỏ lưu: Initial question" }, { timeout: 5000 });
   fireEvent.click(screen.getByRole("button", { name: /Câu hỏi đã lưu/ }));
-  fireEvent.click(await screen.findByRole("button", { name: "Ghi chú" }, { timeout: 5000 }));
+  fireEvent.click(await screen.findByRole("button", { name: "Ôn tập & ghi chú" }, { timeout: 5000 }));
   const notes = await screen.findByLabelText("Ghi chú riêng", {}, { timeout: 5000 });
   fireEvent.change(notes, { target: { value: "Ví dụ của riêng tôi" } });
-  fireEvent.change(screen.getByLabelText("Mức độ ghi nhớ"), { target: { value: "MASTERED" } });
-  fireEvent.click(screen.getByRole("button", { name: "Lưu ghi chú" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Đã nắm vững" }));
+  fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
   await waitFor(() => expect(collection[0].notes).toBe("Ví dụ của riêng tôi"), { timeout: 5000 });
   expect(collection[0].studyStatus).toBe("MASTERED");
   await screen.findByRole("button", { name: "Bỏ lưu: Initial question" }, { timeout: 5000 });
@@ -63,6 +66,51 @@ it("keeps the bookmark unsaved and reports an error when the server rejects savi
   expect((await screen.findByRole("alert")).textContent).toContain("Chưa lưu được");
   expect(screen.queryByRole("button", { name: "Bỏ lưu: Initial question" })).toBeNull();
   expect(collection).toHaveLength(0);
+  expect(screen.queryByRole("radio")).toBeNull();
+});
+
+it.each([
+  ["TO_REVIEW", "Muốn ôn tập"], ["REVIEWING", "Đang ôn tập"], ["MASTERED", "Đã nắm vững"],
+] as const)("opens study choices after saving and persists %s through reopening and filtering", async (status, label) => {
+  const view = render(<QuestionBankPage />);
+  const bookmark = await screen.findByRole("button", { name: "Lưu câu hỏi: Initial question" });
+  await waitFor(() => expect((bookmark as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(bookmark);
+  const choice = await screen.findByRole("radio", { name: label });
+  fireEvent.click(choice);
+  expect((choice as HTMLInputElement).checked).toBe(true);
+  expect(screen.getAllByRole("radio").filter(radio => (radio as HTMLInputElement).checked)).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+  await waitFor(() => expect(saveQuestion).toHaveBeenCalledTimes(2));
+  expect(saveQuestion).toHaveBeenLastCalledWith(item.id, { notes: "", studyStatus: status, version: 0 });
+  await waitFor(() => expect(collection[0].studyStatus).toBe(status));
+  const progressFilter = await screen.findByRole("button", { name: new RegExp(label + "\\s*1") });
+  fireEvent.click(progressFilter);
+  await waitFor(() => expect(getSavedQuestions).toHaveBeenLastCalledWith(expect.objectContaining({ studyStatus: status, page: 0 }), expect.any(AbortSignal)));
+  expect(await screen.findByText("Initial question")).toBeTruthy();
+  view.unmount();
+  render(<QuestionBankPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Ôn tập & ghi chú" }));
+  expect((await screen.findByRole("radio", { name: label }) as HTMLInputElement).checked).toBe(true);
+});
+
+it("preserves selected status and draft notes on a failed update and retries with the record version", async () => {
+  collection = [{ id: "saved-1", question: item, notes: "Saved note", studyStatus: "REVIEWING", version: 7, savedAt: "", updatedAt: "" }];
+  render(<QuestionBankPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Ôn tập & ghi chú" }));
+  const notes = await screen.findByLabelText("Ghi chú riêng");
+  expect((screen.getByRole("radio", { name: "Đang ôn tập" }) as HTMLInputElement).checked).toBe(true);
+  fireEvent.change(notes, { target: { value: "My revised note" } });
+  fireEvent.click(screen.getByRole("radio", { name: "Đã nắm vững" }));
+  saveQuestion.mockRejectedValueOnce(new Error("Update failed"));
+  fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("Update failed");
+  expect(collection[0]).toMatchObject({ studyStatus: "REVIEWING", notes: "Saved note" });
+  expect((notes as HTMLTextAreaElement).value).toBe("My revised note");
+  expect((screen.getByRole("radio", { name: "Đã nắm vững" }) as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+  await waitFor(() => expect(collection[0]).toMatchObject({ notes: "My revised note", studyStatus: "MASTERED" }));
+  expect(saveQuestion).toHaveBeenLastCalledWith(item.id, { notes: "My revised note", studyStatus: "MASTERED", version: 7 });
 });
 
 it("ignores old responses after the user changes category again", async () => {

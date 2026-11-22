@@ -167,8 +167,11 @@ export default function SubmissionHistoryPanel({
               }`}
             >
               {/* Card header — always visible */}
-              <div
+              <button
+                type="button"
                 className="sh-card__header"
+                aria-expanded={isExpanded}
+                aria-label={`Xem bài nộp ${submissions.length - idx}`}
                 onClick={() => handleToggleExpand(sub.id)}
               >
                 <div className="sh-card__left">
@@ -194,12 +197,12 @@ export default function SubmissionHistoryPanel({
                     )}
                   </span>
                 </div>
-              </div>
+              </button>
 
               {/* Timestamp */}
-              <div className="sh-card__timestamp" onClick={() => handleToggleExpand(sub.id)}>
+              <button type="button" className="sh-card__timestamp" aria-expanded={isExpanded} aria-label={`Xem thời gian và chi tiết bài nộp ${submissions.length - idx}`} onClick={() => handleToggleExpand(sub.id)}>
                 {formatDate(sub.createdAt)}
-              </div>
+              </button>
 
               {/* Expanded detail */}
               {isExpanded && (

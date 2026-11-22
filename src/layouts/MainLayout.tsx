@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "../components/layout/Sidebar";
+import { AiAccessProvider, AiAccessNotice } from "../hooks/AiAccessProvider";
 
 /**
  * MainLayout - Layout wrapper for authenticated pages
@@ -11,11 +12,12 @@ export default function MainLayout() {
   const { pathname } = useLocation();
   useEffect(() => { content.current?.scrollTo({ top: 0, left: 0 }); }, [pathname]);
   return (
-    <div className="main-layout">
+    <AiAccessProvider><div className="main-layout">
       <Sidebar />
       <main className="main-layout__content" ref={content}>
+        <AiAccessNotice />
         <Outlet />
       </main>
-    </div>
+    </div></AiAccessProvider>
   );
 }
