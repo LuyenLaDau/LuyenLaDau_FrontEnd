@@ -10,6 +10,7 @@ import {
 import StructuredCvPreview from "../../components/rubrics/StructuredCvPreview";
 import { getApiErrorMessage } from "../../utils/apiError";
 import { AuthenticCvDocumentViewer } from "../../components/rubrics/AuthenticCvDocumentViewer";
+import { downloadEvaluatedCvPdf } from "../../components/rubrics/cvEvaluationPdfExport";
 import "./CVReviewPage.css";
 import {
   FiArrowLeft,
@@ -25,15 +26,12 @@ export default function CVReviewPage() {
   const { id } = useParams<{ id: string }>();
   const [downloadError, setDownloadError] = useState("");
   const [isDownloading, setIsDownloading] = useState(false);
-  const downloadOriginal = async () => {
+  const downloadEvaluation = async () => {
     if (!id) return;
     setIsDownloading(true); setDownloadError("");
     try {
-      const blob = await cvEvaluationService.downloadOriginal(id);
-      const url = URL.createObjectURL(blob), link = document.createElement("a");
-      link.href = url; link.download = data?.fileName || "cv"; link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (error) { setDownloadError(getApiErrorMessage(error, "Không thể tải CV gốc. Vui lòng thử lại.")); }
+      await downloadEvaluatedCvPdf(id, data?.fileName || "cv.pdf", data?.annotations || [], data?.cvStructured);
+    } catch (error) { setDownloadError(getApiErrorMessage(error, "Không thể tạo CV đánh giá. Vui lòng thử lại.")); }
     finally { setIsDownloading(false); }
   };
 
@@ -147,7 +145,7 @@ export default function CVReviewPage() {
         {/* CV Document Canvas with Academic Paper Background */}
         <div className="cvr-canvas">
           {data.fileUrl && /\.pdf$/i.test(data.fileName) ? <AuthenticCvDocumentViewer
-            fileUrl={data.fileUrl} fileName={data.fileName} annotations={annotations}
+            fileUrl={data.fileUrl} fileName={data.fileName} annotations={annotations} evaluationId={data.id}
           /> : <StructuredCvPreview cv={data.cvStructured} annotations={annotations} />}
         </div>
 
@@ -214,8 +212,8 @@ export default function CVReviewPage() {
         </button>
         <div className="cvr-btn-group">
           {downloadError && <p role="alert">{downloadError}</p>}
-          {data.fileUrl && <button onClick={downloadOriginal} disabled={isDownloading} className="cvr-btn cvr-btn--ghost">
-            {isDownloading ? "Đang tải..." : "Tải CV gốc"}
+          {(data.fileUrl || data.cvStructured) && <button onClick={downloadEvaluation} disabled={isDownloading} className="cvr-btn cvr-btn--ghost">
+            {isDownloading ? "Đang tạo PDF..." : "Tải CV đánh giá"}
           </button>}
           <button
             onClick={() => navigate("/rubrics")}

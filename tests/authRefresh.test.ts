@@ -3,85 +3,59 @@ import axios, { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from
 import apiClient from "../src/api/apiClient";
 import "../src/api/interceptors";
 import { refreshAccessToken } from "../src/api/refreshAccessToken";
-import { AUTH_STORAGE_KEYS } from "../src/constants";
-import { clearAccessToken, getAccessToken, setAccessToken } from "../src/utils/tokenStore";
+import { clearSession, hasSession, setSession } from "../src/utils/tokenStore";
 
 const originalAdapter = apiClient.defaults.adapter;
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>(done => { resolve = done; }); return { promise, resolve }; }
 function unauthorized(config: InternalAxiosRequestConfig) {
-  return new AxiosError("Expired", "ERR_BAD_REQUEST", config, undefined, { config, data: {}, status: 401, statusText: "Unauthorized", headers: new AxiosHeaders() });
+  return new AxiosError("Expired", "ERR_BAD_REQUEST", config, undefined,
+    { config, data: {}, status: 401, statusText: "Unauthorized", headers: new AxiosHeaders() });
 }
 beforeEach(() => {
-  localStorage.clear(); clearAccessToken(); setAccessToken("old-access");
+  localStorage.clear(); clearSession(); setSession();
+  const attempts = new Map<string, number>();
   apiClient.defaults.adapter = async config => {
-    if (config.headers.get("Authorization") === "Bearer old-access") throw unauthorized(config);
+    expect(config.headers.get("Authorization")).toBeFalsy();
+    expect(config.withCredentials).toBe(true);
+    const count = attempts.get(config.url || "") || 0;
+    attempts.set(config.url || "", count + 1);
+    if (count === 0) throw unauthorized(config);
     return { config, data: { result: "ok" }, status: 200, statusText: "OK", headers: new AxiosHeaders() };
   };
 });
-afterEach(() => { vi.restoreAllMocks(); apiClient.defaults.adapter = originalAdapter; clearAccessToken(); localStorage.clear(); });
+afterEach(() => { vi.restoreAllMocks(); apiClient.defaults.adapter = originalAdapter; clearSession(); localStorage.clear(); });
 
-it("shares one token rotation for concurrent failed requests", async () => {
-  const pending = deferred<{ data: { result: { accessToken: string } } }>();
+it("shares one cookie refresh for concurrent failed requests", async () => {
+  const pending = deferred<{ data: { result: { userId: number } } }>();
   const rotate = vi.spyOn(axios, "post").mockReturnValue(pending.promise);
   const requests = [apiClient.get("/one"), apiClient.get("/two")];
   await vi.waitFor(() => expect(rotate).toHaveBeenCalledTimes(1));
-  pending.resolve({ data: { result: { accessToken: "new-access" } } });
+  pending.resolve({ data: { result: { userId: 1 } } });
   expect((await Promise.all(requests)).map(response => response.data.result)).toEqual(["ok", "ok"]);
   expect(rotate).toHaveBeenCalledTimes(1);
-  expect(getAccessToken()).toBe("new-access");
   expect(rotate).toHaveBeenCalledWith(`${apiClient.defaults.baseURL}/auth/refresh`, {}, expect.objectContaining({ withCredentials: true }));
-  expect(localStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN)).toBeNull();
+  expect(hasSession()).toBe(true);
+  expect(localStorage.getItem("accessToken")).toBeNull();
 });
-it("reuses the new token when an old 401 arrives after rotation finished", async () => {
-  const late = deferred<void>();
-  const adapter = apiClient.defaults.adapter;
-  apiClient.defaults.adapter = async config => {
-    if (config.url === "/late" && config.headers.get("Authorization") === "Bearer old-access") {
-      await late.promise; throw unauthorized(config);
-    }
-    if (typeof adapter !== "function") throw new Error("Test adapter unavailable");
-    return adapter(config);
-  };
-  const rotate = vi.spyOn(axios, "post").mockResolvedValue({ data: { result: { accessToken: "new-access" } } });
-  const slow = apiClient.get("/late");
-  await apiClient.get("/first");
-  late.resolve();
-  await expect(slow).resolves.toHaveProperty("status", 200);
-  expect(rotate).toHaveBeenCalledTimes(1);
-});
-it("preserves credentials when refresh fails temporarily", async () => {
+it("preserves the session marker when refresh fails temporarily", async () => {
   vi.spyOn(axios, "post").mockRejectedValue(new AxiosError("Temporary server error", "ERR_BAD_RESPONSE", undefined, undefined,
     { status: 500, statusText: "Error", data: {}, config: { headers: new AxiosHeaders() }, headers: new AxiosHeaders() }));
   await expect(apiClient.get("/private")).rejects.toThrow("Temporary server error");
-  expect(getAccessToken()).toBe("old-access");
-  expect(localStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN)).toBeNull();
+  expect(hasSession()).toBe(true);
 });
 it("does not refresh a rejected login mutation", async () => {
   const rotate = vi.spyOn(axios, "post");
   await expect(apiClient.post("/auth/login", {})).rejects.toThrow("Expired");
   expect(rotate).not.toHaveBeenCalled();
 });
-it("does not overwrite a newer login when an earlier refresh completes", async () => {
-  const pending = deferred<{ data: { result: { accessToken: string } } }>();
-  const rotate = vi.spyOn(axios, "post").mockReturnValue(pending.promise);
-  const request = apiClient.get("/private");
-  const assertion = expect(request).rejects.toThrow("Authentication changed");
-  await vi.waitFor(() => expect(rotate).toHaveBeenCalled());
-  setAccessToken("another-login-access");
-  pending.resolve({ data: { result: { accessToken: "stale-new-access" } } });
-  await assertion;
-  expect(getAccessToken()).toBe("another-login-access");
-  expect(localStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN)).toBeNull();
-});
-it("does not restore an access token after logout during initial refresh", async () => {
-  clearAccessToken();
-  const pending = deferred<{ data: { result: { accessToken: string } } }>();
+it("does not restore a session after logout during refresh", async () => {
+  const pending = deferred<{ data: { result: { userId: number } } }>();
   const rotate = vi.spyOn(axios, "post").mockReturnValue(pending.promise);
   const refresh = refreshAccessToken();
   const assertion = expect(refresh).rejects.toThrow("Authentication changed");
   await vi.waitFor(() => expect(rotate).toHaveBeenCalledTimes(1));
-  clearAccessToken();
-  pending.resolve({ data: { result: { accessToken: "stale-access" } } });
+  clearSession();
+  pending.resolve({ data: { result: { userId: 1 } } });
   await assertion;
-  expect(getAccessToken()).toBeNull();
+  expect(hasSession()).toBe(false);
 });

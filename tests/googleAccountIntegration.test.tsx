@@ -6,15 +6,15 @@ import apiClient from "../src/api/apiClient";
 import "../src/api/interceptors";
 import { AuthProvider } from "../src/hooks/AuthProvider";
 import GoogleAuthButton from "../src/components/auth/GoogleAuthButton";
-import { clearAccessToken, getAccessToken } from "../src/utils/tokenStore";
+import { clearSession, hasSession } from "../src/utils/tokenStore";
 vi.mock("@react-oauth/google", () => ({
   useGoogleOAuth: () => ({ clientId: "fixture", scriptLoadedSuccessfully: true }),
   GoogleLogin: ({ onSuccess }: { onSuccess: (response: { credential: string }) => void }) => <button onClick={() => onSuccess({ credential: "google-credential-fixture" })}>Choose Google</button>,
 }));
 const original = apiClient.defaults.adapter;
-afterEach(() => { vi.restoreAllMocks(); apiClient.defaults.adapter = original; localStorage.clear(); clearAccessToken(); });
+afterEach(() => { vi.restoreAllMocks(); apiClient.defaults.adapter = original; localStorage.clear(); clearSession(); });
 it("carries the password proof through the real auth provider and HTTP service without persisting the Google credential", async () => {
-  localStorage.clear(); clearAccessToken();
+  localStorage.clear(); clearSession();
   vi.spyOn(axios, "post").mockRejectedValue(new AxiosError("No session", "ERR_BAD_REQUEST", undefined, undefined,
     { status: 401, statusText: "Unauthorized", data: {}, config: { headers: new AxiosHeaders() }, headers: new AxiosHeaders() }));
   const requests: { idToken: string; currentPassword?: string }[] = [];
@@ -29,7 +29,7 @@ it("carries the password proof through the real auth provider and HTTP service w
     }
     return { config, status: 200, statusText: "OK", headers: new AxiosHeaders(), data: { result: {
       userId: 42, username: "owner", email: "owner@example.test", role: "USER", createdAt: "", avatarUrl: null,
-      accessToken: "fixture-access", refreshToken: "fixture-refresh", googleLinked: true, hasPassword: true, authProvider: "BOTH",
+      googleLinked: true, hasPassword: true, authProvider: "BOTH",
     } } };
   };
   render(<AuthProvider><MemoryRouter initialEntries={["/login"]}><Routes>
@@ -42,7 +42,7 @@ it("carries the password proof through the real auth provider and HTTP service w
   fireEvent.change(screen.getByLabelText("Mật khẩu hiện tại"), { target: { value: "Password123!" } });
   fireEvent.click(screen.getByRole("button", { name: "Xác nhận liên kết" })); await screen.findByText("Linked account");
   expect(requests).toHaveLength(3); expect(requests[2]).toEqual({ idToken: "google-credential-fixture", currentPassword: "Password123!" });
-  expect(getAccessToken()).toBe("fixture-access");
+  expect(hasSession()).toBe(true);
   expect(localStorage.getItem("accessToken")).toBeNull();
   expect(localStorage.getItem("lld_auth_user")).not.toContain("google-credential-fixture");
   expect(localStorage.getItem("lld_auth_user")).not.toContain("Password123!");

@@ -1,6 +1,6 @@
 import { apiClient } from "../api";
 import { AUTH_STORAGE_KEYS } from "../constants";
-import { clearAccessToken, getAccessToken, setAccessToken } from "../utils/tokenStore";
+import { clearSession, hasSession, setSession } from "../utils/tokenStore";
 import { refreshAccessToken } from "../api/refreshAccessToken";
 import type { ApiResponse, AuthResponse, LoginCredentials, RegisterCredentials, RegistrationResponse } from "../types";
 
@@ -9,18 +9,17 @@ import type { ApiResponse, AuthResponse, LoginCredentials, RegisterCredentials, 
  * Calls real backend endpoints: /auth/login, /auth/register, /auth/logout, /auth/me, /auth/refresh
  *
  * Token storage strategy:
- *  - Access token  → memory (short-lived)
- *  - Refresh token → server-managed HttpOnly cookie
+ *  - Access and refresh tokens are held in server-managed HttpOnly cookies.
  *
  * Backend wraps all responses in ApiResponse<T> = { code, message, result: T }
  */
 const authService = {
   storeSession(response: AuthResponse) {
-    if (!response.accessToken) throw new Error("Không nhận được phiên đăng nhập hợp lệ.");
-    setAccessToken(response.accessToken);
+    if (!response.userId) throw new Error("Không nhận được phiên đăng nhập hợp lệ.");
+    setSession();
   },
   clearSession() {
-    clearAccessToken();
+    clearSession();
     localStorage.removeItem(AUTH_STORAGE_KEYS.USER);
   },
   /** POST /auth/login */
@@ -44,12 +43,12 @@ const authService = {
     try {
       await apiClient.post("/auth/logout", {});
     } finally {
-      clearAccessToken();
+      clearSession();
       localStorage.removeItem(AUTH_STORAGE_KEYS.USER);
     }
   },
 
-  /** GET /auth/me — requires valid JWT in Authorization header */
+  /** GET /auth/me — authenticated by the access cookie */
   async getCurrentUser(): Promise<AuthResponse> {
     const { data } = await apiClient.get<ApiResponse<AuthResponse>>("/auth/me");
     return data.result;
@@ -57,10 +56,10 @@ const authService = {
 
   /** POST /auth/refresh */
   async refreshToken(): Promise<AuthResponse> {
-    return refreshAccessToken(getAccessToken());
+    return refreshAccessToken();
   },
 
-  /** POST /auth/google — send Google ID token, backend verifies and returns JWT */
+  /** POST /auth/google — send Google ID token; backend sets session cookies */
   async googleLogin(idToken: string, currentPassword?: string): Promise<AuthResponse> {
     const { data } = await apiClient.post<ApiResponse<AuthResponse>>("/auth/google", {
       idToken,
@@ -71,12 +70,8 @@ const authService = {
     return authData;
   },
 
-  getAccessToken(): string | null {
-    return getAccessToken();
-  },
-
   isAuthenticated(): boolean {
-    return !!getAccessToken();
+    return hasSession();
   },
 };
 

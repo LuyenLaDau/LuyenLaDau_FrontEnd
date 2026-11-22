@@ -6,6 +6,8 @@ import "pdfjs-dist/web/pdf_viewer.css";
 import "./AuthenticCvDocumentViewer.css";
 import rough from "roughjs";
 import type { CvAnnotation } from "../../services/cvEvaluationService";
+import { matchCvAnnotations, type MatchedAnnotation } from "./cvAnnotationMatching";
+import { downloadEvaluatedCvPdf } from "./cvEvaluationPdfExport";
 import {
   FiFileText,
   FiDownload,
@@ -15,8 +17,8 @@ import {
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
-// Fixed scale locked at 125% for optimal legibility and tight rough.js drawing
-const FIXED_SCALE = 1.25;
+const MAX_SCALE = 1.6;
+const NOTE_GUTTER = 220;
 
 export interface AuthenticCvDocumentViewerProps {
   /** Hosted document URL */
@@ -29,30 +31,6 @@ export interface AuthenticCvDocumentViewerProps {
   evaluationId?: string;
 }
 
-interface BoundingRect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-interface PageMatch {
-  annotation: CvAnnotation;
-  box: BoundingRect;
-}
-
-/**
- * Normalizes string for fuzzy/diacritic-insensitive matching.
- */
-function normalizeText(str: string): string {
-  return str
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 /**
  * Authentic CV Document Viewer with Academic Paper Backdrop:
  * Layer 1 (Base): 100% Original PDF Document layout rendered via PDF.js.
@@ -62,8 +40,14 @@ export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps>
   fileUrl,
   fileName = "candidate_cv.pdf",
   annotations = [],
+  evaluationId,
 }) => {
   const [attempt, setAttempt] = useState(0);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [availableWidth, setAvailableWidth] = useState(0);
+  const [basePageWidth, setBasePageWidth] = useState(595);
   const requestKey = `${fileUrl || ""}:${attempt}`;
   const [loaded, setLoaded] = useState<{ key: string; url?: string; doc?: pdfjsLib.PDFDocumentProxy; error?: string }>();
   const current = loaded?.key === requestKey ? loaded : undefined;
@@ -98,6 +82,43 @@ export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps>
     };
   }, [fileUrl, requestKey]);
 
+  useEffect(() => {
+    if (!pdfDoc) return;
+    let cancelled = false;
+    void pdfDoc.getPage(1).then(page => {
+      if (!cancelled) setBasePageWidth(page.getViewport({ scale: 1 }).width);
+    });
+    return () => { cancelled = true; };
+  }, [pdfDoc]);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const updateWidth = () => {
+      const style = getComputedStyle(viewport);
+      setAvailableWidth(Math.max(0, viewport.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)));
+    };
+    updateWidth();
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, []);
+
+  const noteGutter = availableWidth >= 760 ? NOTE_GUTTER : 0;
+  const scale = Math.min(MAX_SCALE, availableWidth > 0 ? (availableWidth - noteGutter) / basePageWidth : MAX_SCALE);
+  const downloadEvaluation = async () => {
+    if (!evaluationId || isExporting) return;
+    setIsExporting(true);
+    setExportError("");
+    try {
+      await downloadEvaluatedCvPdf(evaluationId, fileName, annotations);
+    } catch {
+      setExportError("Không thể tạo CV đánh giá. Vui lòng thử lại.");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   return (
     <div className="authentic-cv-viewer">
       {/* ══════════════════════════════════════
@@ -115,20 +136,15 @@ export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps>
         </div>
 
         <div className="authentic-cv-toolbar__right">
-          {activeUrl && (
-            <a
-              href={activeUrl}
-              download={fileName}
-              target="_blank"
-              rel="noreferrer"
-              className="authentic-cv-toolbar__btn"
-              title="Tải file CV gốc"
-            >
-              <FiDownload size={14} /> Tải CV gốc
-            </a>
+          {activeUrl && evaluationId && (
+            <button type="button" onClick={downloadEvaluation} disabled={isExporting}
+              className="authentic-cv-toolbar__btn" title="Tải CV kèm chú thích đánh giá">
+              <FiDownload size={14} /> {isExporting ? "Đang tạo PDF..." : "Tải CV đánh giá"}
+            </button>
           )}
         </div>
       </div>
+      {exportError && <p className="authentic-cv-export-error" role="alert">{exportError}</p>}
 
       {/* ══════════════════════════════════════
          LEGEND (Natural Teacher Ink Notes)
@@ -152,7 +168,7 @@ export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps>
       {/* ══════════════════════════════════════
          DOCUMENT VIEWPORT (Paper Background)
          ══════════════════════════════════════ */}
-      <div className="authentic-cv-viewport">
+      <div className="authentic-cv-viewport" ref={viewportRef}>
         {isLoading && (
           <div className="authentic-cv-loading">
             <FiRefreshCw className="animate-spin authentic-cv-loading__spinner" size={28} />
@@ -179,7 +195,8 @@ export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps>
                 key={`page-${pageNum}`}
                 pdfDoc={pdfDoc}
                 pageNum={pageNum}
-                scale={FIXED_SCALE}
+                scale={scale}
+                noteGutter={noteGutter}
                 annotations={annotations}
               />
             ))}
@@ -199,6 +216,7 @@ interface AuthenticCvPageProps {
   pdfDoc: pdfjsLib.PDFDocumentProxy;
   pageNum: number;
   scale: number;
+  noteGutter: number;
   annotations: CvAnnotation[];
 }
 
@@ -206,6 +224,7 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
   pdfDoc,
   pageNum,
   scale,
+  noteGutter,
   annotations,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -213,7 +232,8 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
   const textLayerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
-  const [matches, setMatches] = useState<PageMatch[]>([]);
+  const [matches, setMatches] = useState<MatchedAnnotation[]>([]);
+  const [activeNote, setActiveNote] = useState<number | null>(null);
   const [pageDimensions, setPageDimensions] = useState<{ width: number; height: number }>({
     width: 744,
     height: 1052,
@@ -263,106 +283,7 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
 
         if (isCancelled) return;
 
-        // 3. Multi-span precision matching algorithm
-        const pageMatches: PageMatch[] = [];
-        const spans = Array.from(textLayerDiv.querySelectorAll("span"));
-        if (!spans.length) return;
-
-        // Construct continuous string map with span ranges
-        let fullPageText = "";
-        const spanRanges: Array<{ span: HTMLSpanElement; start: number; end: number; text: string }> = [];
-
-        spans.forEach((s) => {
-          const t = s.textContent || "";
-          const start = fullPageText.length;
-          fullPageText += t;
-          const end = fullPageText.length;
-          spanRanges.push({ span: s, start, end, text: t });
-        });
-
-        const normFullPageText = normalizeText(fullPageText);
-        const containerRect = containerRef.current?.getBoundingClientRect();
-        if (!containerRect) return;
-
-        annotations.forEach((ann) => {
-          const phrase = (ann.targetPhrase || ann.target_phrase || "").trim();
-          if (!phrase || phrase.length < 2) return;
-
-          const normPhrase = normalizeText(phrase);
-          const matchIdx = normFullPageText.indexOf(normPhrase);
-
-          // Pass 1: Multi-span continuous range match
-          if (matchIdx !== -1) {
-            const targetStart = matchIdx;
-            const targetEnd = matchIdx + normPhrase.length;
-
-            const overlappingSpans: HTMLSpanElement[] = [];
-            spanRanges.forEach((sr) => {
-              if (Math.max(sr.start, targetStart) < Math.min(sr.end, targetEnd)) {
-                overlappingSpans.push(sr.span);
-              }
-            });
-
-            if (overlappingSpans.length > 0) {
-              let minLeft = Infinity;
-              let minTop = Infinity;
-              let maxRight = -Infinity;
-              let maxBottom = -Infinity;
-
-              overlappingSpans.forEach((s) => {
-                const r = s.getBoundingClientRect();
-                if (r.width > 0 && r.height > 0) {
-                  minLeft = Math.min(minLeft, r.left);
-                  minTop = Math.min(minTop, r.top);
-                  maxRight = Math.max(maxRight, r.right);
-                  maxBottom = Math.max(maxBottom, r.bottom);
-                }
-              });
-
-              if (minLeft < Infinity && maxRight > -Infinity) {
-                const relX = minLeft - containerRect.left;
-                const relY = minTop - containerRect.top;
-                const width = maxRight - minLeft;
-                const height = maxBottom - minTop;
-
-                pageMatches.push({
-                  annotation: ann,
-                  box: {
-                    x: Math.max(0, relX),
-                    y: Math.max(0, relY),
-                    width: Math.max(width, 24),
-                    height: Math.max(height, 16),
-                  },
-                });
-                return;
-              }
-            }
-          }
-
-          // Pass 2: Single-span exact or token match fallback
-          for (const s of spans) {
-            const sNorm = normalizeText(s.textContent || "");
-            if (sNorm.includes(normPhrase)) {
-              const spanRect = s.getBoundingClientRect();
-              if (spanRect.width > 0 && spanRect.height > 0) {
-                const relX = spanRect.left - containerRect.left;
-                const relY = spanRect.top - containerRect.top;
-                pageMatches.push({
-                  annotation: ann,
-                  box: {
-                    x: Math.max(0, relX),
-                    y: Math.max(0, relY),
-                    width: Math.max(spanRect.width, 24),
-                    height: Math.max(spanRect.height, 16),
-                  },
-                });
-                break;
-              }
-            }
-          }
-        });
-
-        setMatches(pageMatches);
+        if (containerRef.current) setMatches(matchCvAnnotations(textLayerDiv, containerRef.current, annotations));
       }
     }).catch(() => { /* Cancellation while loading another document is expected. */ });
 
@@ -376,7 +297,7 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
   // Draw Rough.js SVG annotations (Layer 2)
   useEffect(() => {
     const svg = svgRef.current;
-    if (!svg || !matches.length) return;
+    if (!svg) return;
 
     // Clear previous drawings
     while (svg.firstChild) {
@@ -385,7 +306,7 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
 
     const rc = rough.svg(svg);
 
-    matches.forEach(({ annotation, box }) => {
+    matches.forEach(({ annotation, boxes }) => {
       const sentiment = annotation.sentiment || "bad";
       // Authentic academic ink colors: Green #2E7D32, Amber #8A6D1F, Red #D32F2F
       const strokeColor =
@@ -400,7 +321,7 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
         annType = "strikethrough";
       }
 
-      const { x, y, width, height } = box;
+      boxes.forEach(({ x, y, width, height }) => {
 
       if (annType === "circle") {
         // Tight ellipse hugging the word with minimal padding
@@ -467,66 +388,66 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
         svg.appendChild(l1);
         svg.appendChild(l2);
       }
+      });
     });
   }, [matches, pageDimensions]);
 
+  const commented = matches.flatMap(({ annotation, boxes }, index) =>
+    (annotation.comment || annotation.replacementText || annotation.replacement_text) && boxes[0]
+      ? [{ annotation, anchor: boxes[0], index }]
+      : []
+  );
+  const noteLayout = [...commented].sort((a, b) => a.anchor.y - b.anchor.y).reduce<{
+    notes: Array<(typeof commented)[number] & { top: number }>;
+    bottom: number;
+  }>((layout, note) => {
+    const textLength = (note.annotation.comment || "").length + (note.annotation.replacementText || note.annotation.replacement_text || "").length;
+    const estimatedHeight = 42 + Math.ceil(textLength / 24) * 17;
+    const top = Math.max(12, note.anchor.y - 8, layout.bottom);
+    return { notes: [...layout.notes, { ...note, top }], bottom: top + estimatedHeight + 10 };
+  }, { notes: [], bottom: 12 });
+  const placedNotes = noteLayout.notes;
+  const groupHeight = noteGutter ? Math.max(pageDimensions.height, noteLayout.bottom) : pageDimensions.height;
+
   return (
-    <div
-      ref={containerRef}
-      className="authentic-cv-page-container"
-      style={{
-        width: pageDimensions.width,
-        height: pageDimensions.height,
-      }}
-    >
-      {/* Layer 1: Native Canvas Render */}
-      <canvas ref={canvasRef} className="authentic-cv-page-canvas" />
-
-      {/* Layer 1: PDF.js Text Layer (Selectable text) */}
-      <div ref={textLayerRef} className="textLayer" />
-
-      {/* Layer 2: Pen Annotation Layer (Rough.js SVG) */}
-      <svg
-        ref={svgRef}
-        className="authentic-cv-pen-svg"
-        viewBox={`0 0 ${pageDimensions.width} ${pageDimensions.height}`}
-        style={{
-          width: pageDimensions.width,
-          height: pageDimensions.height,
-        }}
-      />
-
-      {/* Layer 2: Natural Teacher Notes (Clean Margin Post-its) */}
-      <div className="authentic-cv-comments-layer">
-        {matches.map(({ annotation, box }, idx) => {
-          const comment = annotation.comment;
-          const repl = annotation.replacementText || annotation.replacement_text;
-          if (!comment && !repl) return null;
-
-          const sentiment = annotation.sentiment || "bad";
-          const bubbleX = Math.min(box.x + box.width + 10, pageDimensions.width - 240);
-          const bubbleY = Math.max(box.y - 10, 8);
-
-          return (
-            <div
-              key={`comment-${idx}`}
-              className={`authentic-callout-bubble authentic-callout-bubble--${sentiment}`}
-              style={{
-                left: `${bubbleX}px`,
-                top: `${bubbleY}px`,
-              }}
-              title={comment || repl}
-            >
-              {comment && <span className="authentic-callout-text">{comment}</span>}
-              {repl && (
-                <span className="authentic-callout-replacement">
-                  Gợi ý: "{repl}"
-                </span>
-              )}
-            </div>
-          );
-        })}
+    <div className={`authentic-cv-page-group${noteGutter ? " authentic-cv-page-group--with-notes" : ""}`}
+      style={{ width: pageDimensions.width + noteGutter, minHeight: groupHeight }}>
+      <div ref={containerRef} className="authentic-cv-page-container" style={{ width: pageDimensions.width, height: pageDimensions.height }}>
+        <canvas ref={canvasRef} className="authentic-cv-page-canvas" />
+        <div ref={textLayerRef} className="textLayer" />
+        <svg ref={svgRef} className="authentic-cv-pen-svg"
+          viewBox={`0 0 ${pageDimensions.width} ${pageDimensions.height}`}
+          style={{ width: pageDimensions.width, height: pageDimensions.height }} />
       </div>
+      {noteGutter > 0 && <svg className="authentic-cv-note-leaders" width={pageDimensions.width + noteGutter} height={groupHeight} aria-hidden="true">
+        {placedNotes.map(({ annotation, anchor, index, top }) =>
+          <path key={index} d={`M ${Math.min(anchor.x + anchor.width + 3, pageDimensions.width)} ${anchor.y + anchor.height / 2} Q ${pageDimensions.width + 6} ${anchor.y + anchor.height / 2} ${pageDimensions.width + 12} ${top + 14}`}
+            stroke={annotation.sentiment === "good" ? "#2e7d32" : annotation.sentiment === "warning" ? "#8a6d1f" : "#b23a2e"} />
+        )}
+      </svg>}
+      {noteGutter > 0 ? placedNotes.map(({ annotation, index, top }) => (
+        <div key={index} className={`authentic-cv-ink-note authentic-cv-ink-note--${annotation.sentiment || "bad"}`}
+          style={{ left: pageDimensions.width + 12, top }}>
+          <strong>{annotation.targetPhrase || annotation.target_phrase}</strong>
+          {annotation.comment && <span>{annotation.comment}</span>}
+          {(annotation.replacementText || annotation.replacement_text) && <em>Gợi ý: {annotation.replacementText || annotation.replacement_text}</em>}
+        </div>
+      )) : commented.map(({ annotation, anchor, index }) => (
+        <React.Fragment key={index}>
+          <button type="button" className={`authentic-cv-note-pin authentic-cv-note-pin--${annotation.sentiment || "bad"}`}
+            style={{ left: Math.min(anchor.x + anchor.width + 3, pageDimensions.width - 22), top: Math.max(0, anchor.y - 3) }}
+            aria-label={`Xem nhận xét: ${annotation.comment || annotation.replacementText || annotation.replacement_text}`}
+            aria-expanded={activeNote === index}
+            onClick={() => setActiveNote(activeNote === index ? null : index)}>{index + 1}</button>
+          {activeNote === index && <div className={`authentic-cv-ink-note authentic-cv-ink-note--popover authentic-cv-ink-note--${annotation.sentiment || "bad"}`}
+            style={{ left: Math.max(8, Math.min(anchor.x, pageDimensions.width - 268)), top: Math.max(8, Math.min(anchor.y + 24, pageDimensions.height - 100)) }}>
+            <button type="button" className="authentic-cv-ink-note__close" onClick={() => setActiveNote(null)} aria-label="Đóng nhận xét">×</button>
+            <strong>{annotation.targetPhrase || annotation.target_phrase}</strong>
+            {annotation.comment && <span>{annotation.comment}</span>}
+            {(annotation.replacementText || annotation.replacement_text) && <em>Gợi ý: {annotation.replacementText || annotation.replacement_text}</em>}
+          </div>}
+        </React.Fragment>
+      ))}
     </div>
   );
 };

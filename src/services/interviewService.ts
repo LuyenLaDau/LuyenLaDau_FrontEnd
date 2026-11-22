@@ -1,5 +1,4 @@
 import { apiClient } from "../api";
-import { getAccessToken } from "../utils/tokenStore";
 import { getApiErrorMessage } from "../utils/apiError";
 import type { InterviewAttemptPage, InterviewAttemptGroupPage, InterviewMemoryStatus } from "../types/interview.types";
 import type { ApiResponse, StartInterviewSessionPayload, SubmitTurnPayload, InterviewSessionDetailResponse,
@@ -48,8 +47,7 @@ export async function readEventStream(response: Response, onEvent: (event: Strea
 
 async function authenticatedStream(path: string, payload: unknown, signal: AbortSignal): Promise<Response> {
   const request = () => fetch(`${apiClient.defaults.baseURL}${path}`, {
-    method: "POST", headers: { "Content-Type": "application/json",
-      Authorization: `Bearer ${getAccessToken() || ""}` },
+    method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
     body: JSON.stringify(payload), signal,
   });
   let response = await request();
