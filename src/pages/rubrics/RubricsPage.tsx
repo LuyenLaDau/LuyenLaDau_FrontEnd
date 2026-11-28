@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAiAccess } from "../../hooks/aiAccessContext";
 import { activateOnKeyboard } from "../../utils/keyboard";
 import { Badge } from "../../components";
+import Pagination from "../../components/ui/Pagination";
 import {
   cvEvaluationService,
   type RatingHistoryItem,
@@ -20,6 +21,8 @@ import {
 import "./RubricsPage.css";
 import "../../styles/workspaces.css";
 
+const HISTORY_PAGE_SIZE = 5;
+
 const SCAN_STAGES = [
   "Đang tiếp nhận và đồng bộ tệp hồ sơ...",
   "Đang phân tích cấu trúc văn bản và nội dung chuyên môn...",
@@ -32,6 +35,13 @@ export default function RubricsPage() {
   const navigate = useNavigate();
   const [history, setHistory] = useState<RatingHistoryItem[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
+  const [historyPage, setHistoryPage] = useState(0);
+  const historyTotalPages = Math.ceil(history.length / HISTORY_PAGE_SIZE);
+  const currentHistoryPage = Math.min(historyPage, Math.max(0, historyTotalPages - 1));
+  const visibleHistory = history.slice(
+    currentHistoryPage * HISTORY_PAGE_SIZE,
+    (currentHistoryPage + 1) * HISTORY_PAGE_SIZE,
+  );
 
   // Inputs
   const [targetRole, setTargetRole] = useState("Backend Developer");
@@ -365,10 +375,10 @@ export default function RubricsPage() {
       {/* ══════════════════════════════════════
          SECTION 2: RATING HISTORY
          ══════════════════════════════════════ */}
-      <section className="rubrics-section">
+      <section className="rubrics-section" aria-labelledby="rubrics-history-title">
         <div className="rubrics-section__header">
           <div>
-            <h2 className="rubrics-section__title">
+            <h2 className="rubrics-section__title" id="rubrics-history-title">
               Lịch Sử Đánh Giá CV
             </h2>
             <p className="rubrics-section__sub">
@@ -403,7 +413,7 @@ export default function RubricsPage() {
                 </tr>
               </thead>
               <tbody>
-                {history.map((item) => (
+                {visibleHistory.map((item) => (
                   <tr
                     key={item.id}
                     tabIndex={0}
@@ -452,6 +462,13 @@ export default function RubricsPage() {
             </table>
           )}
         </div>
+        {!isLoadingHistory && history.length > 0 && <Pagination
+          page={currentHistoryPage}
+          pageSize={HISTORY_PAGE_SIZE}
+          totalElements={history.length}
+          totalPages={historyTotalPages}
+          onPageChange={setHistoryPage}
+        />}
       </section>
     </div>
   );

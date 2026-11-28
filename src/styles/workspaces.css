@@ -1,4 +1,4 @@
-/* Only the dashboard, CV scanner and question library opt into this theme.
+/* Dashboard, CV scanner, question library and account settings share this theme.
    Match the interview setup's paper, ink, borders and shared depth tokens. */
 #root .practice-workspace {
   --workspace-paper: #fff;
@@ -23,7 +23,7 @@
     translate var(--interaction-duration) ease;
 }
 
-#root .practice-workspace :is(.dashboard__title, .rubrics-header__title, .question-library__hero h1) {
+#root .practice-workspace :is(.dashboard__title, .rubrics-header__title, .question-library__hero h1, .account-page__header h1) {
   color: var(--color-primary);
   font: 800 1.85rem/1.4 var(--font-headline);
   letter-spacing: -.01em;
@@ -31,7 +31,7 @@
   overflow-wrap: anywhere;
 }
 
-#root .practice-workspace :is(.dashboard__header, .rubrics-header, .question-library__hero) {
+#root .practice-workspace :is(.dashboard__header, .rubrics-header, .question-library__hero, .account-page__header) {
   border-bottom: 2px solid var(--color-primary);
 }
 
@@ -47,7 +47,7 @@
 
 #root .practice-workspace :is(.dashboard__section, .dashboard__metric,
   .rubrics-section, .rubrics-result-card, .question-library__card,
-  .question-library__progress, .question-study) {
+  .question-library__progress, .question-study, .account-card) {
   background: var(--workspace-paper);
   border: 2px solid var(--color-primary);
   box-shadow: var(--shadow-surface);
@@ -65,16 +65,16 @@
 }
 
 #root .practice-workspace :is(.dashboard__section h2, .rubrics-section__title,
-  .question-library__progress h2, .question-library__content-heading h2) {
+  .question-library__progress h2, .question-library__content-heading h2, .account-card h2) {
   color: var(--color-primary);
   font: 800 1.35rem/1.5 var(--font-headline);
   text-transform: uppercase;
 }
 
-/* Primary actions follow the dark interview action, with gold on hover. */
+/* Primary actions use the brand gold, switching to charcoal on hover. */
 #root .practice-workspace :is(.dashboard__btn--primary, .rubrics-scan-btn) {
   border: 2px solid var(--color-primary);
-  background: var(--color-primary);
+  background: var(--color-secondary);
   color: var(--color-primary-50);
   font-size: 1rem;
   font-weight: 800;
@@ -234,7 +234,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   #root .practice-workspace :is(.dashboard__btn--primary, .rubrics-scan-btn):not(:disabled):hover {
-    background: var(--color-secondary);
+    background: var(--color-primary);
     color: var(--color-primary-50);
   }
   #root .practice-workspace :is(.dashboard__action-card, .dashboard__btn--ghost,
@@ -263,7 +263,7 @@
 }
 
 @media (max-width: 600px) {
-  #root .practice-workspace :is(.dashboard__title, .rubrics-header__title, .question-library__hero h1) {
+  #root .practice-workspace :is(.dashboard__title, .rubrics-header__title, .question-library__hero h1, .account-page__header h1) {
     font-size: 1.7rem;
   }
 }

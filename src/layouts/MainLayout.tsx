@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "../components/layout/Sidebar";
 import { AiAccessProvider, AiAccessNotice } from "../hooks/AiAccessProvider";
+import "./MainLayout.css";
 
 /**
  * MainLayout - Layout wrapper for authenticated pages

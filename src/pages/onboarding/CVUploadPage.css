@@ -1,0 +1,33 @@
+#root .cv-upload { width: 100%; max-width: 1400px; margin: 0 auto; padding: 2.5rem 3rem 4rem; text-align: left; }
+.cv-upload__header { padding-bottom: 1.5rem; margin-bottom: 2rem; border-bottom: 2px solid var(--color-primary); }
+#root .cv-upload .cv-upload__title { font: 800 1.85rem/1.4 var(--font-headline); letter-spacing: -.01em; }
+#root .cv-upload .cv-upload__subtitle { color: var(--workspace-muted); line-height: 1.8; }
+.cv-upload__workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 1.5rem; align-items: start; }
+#root .cv-upload :is(.cv-upload__card, .cv-upload__guide) { min-width: 0; padding: 1.75rem; border: 2px solid var(--color-primary); background: #fff; box-shadow: var(--shadow-surface); }
+.cv-upload h2 { font: 800 1.35rem/1.5 var(--font-headline); text-transform: uppercase; padding-bottom: 1rem; border-bottom: 1px solid var(--workspace-rule); }
+#root .cv-upload .cv-upload__dropzone { border: 2px dashed var(--color-primary); background: var(--color-primary-50); margin-top: 1.5rem; padding: 2rem 1rem; }
+#root .cv-upload .cv-upload__dropzone--active { border-color: var(--color-secondary); background: var(--color-secondary-100); }
+#root .cv-upload .cv-upload__dropzone--has-file { border-style: solid; border-color: var(--color-success); background: rgb(46 125 50 / 8%); }
+.cv-upload__dropzone[aria-disabled="true"] { opacity: .6; cursor: wait; }
+.cv-upload__placeholder, .cv-upload__file-info { gap: .5rem; text-align: center; min-width: 0; }
+.cv-upload__file-info p { max-width: 100%; overflow-wrap: anywhere; }
+.cv-upload__placeholder svg { color: var(--color-secondary); flex-shrink: 0; }
+#root .cv-upload button.ui-button { min-height: 48px; border: 2px solid var(--color-primary); background: var(--color-secondary); color: var(--color-primary-50); font: 800 1rem/1.6 var(--font-label); padding: .75rem 1rem; letter-spacing: .04em; }
+#root .cv-upload .cv-upload__skip { min-height: 44px; width: 100%; margin-top: 1rem; padding: .65rem 1rem; border: 2px solid var(--color-primary); background: var(--color-primary-50); color: var(--color-primary); font: 700 1rem/1.6 var(--font-label); text-decoration: none; letter-spacing: .02em; }
+.cv-upload__guide ol { display: grid; gap: 1.25rem; list-style: decimal; padding-left: 1.5rem; margin: 1.5rem 0; }
+.cv-upload__guide li::marker { color: var(--color-secondary); font-weight: 800; }
+.cv-upload__guide p { color: var(--workspace-muted); font-size: 1rem; line-height: 1.8; margin-top: .4rem; }
+.cv-upload__guide > p { border-top: 1px solid var(--workspace-rule); padding-top: 1rem; }
+.cv-upload__error { padding: 1rem; margin-top: 1rem; border: 2px solid var(--color-error); color: var(--color-error); background: #fff5f5; overflow-wrap: anywhere; }
+#root .public-layout:has(.cv-upload) .header-academic { flex-wrap: wrap; gap: 1.5rem; }
+@media (hover: hover) and (pointer: fine) {
+  #root .cv-upload button.ui-button:not(:disabled):hover { background: var(--color-primary); }
+  #root .cv-upload .cv-upload__skip:not(:disabled):hover { background: var(--color-secondary-200); }
+}
+@media (max-width: 1000px) { .cv-upload__workspace { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  #root .cv-upload { padding: 1.5rem 1rem 3rem; }
+  #root .cv-upload :is(.cv-upload__card, .cv-upload__guide) { padding: 1rem; }
+  #root .cv-upload .cv-upload__title { font-size: 1.7rem; }
+  #root .public-layout:has(.cv-upload) .header-academic { padding: 1rem; gap: 1rem; }
+}

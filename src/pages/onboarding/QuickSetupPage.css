@@ -1,0 +1,86 @@
+/* Use the actual interview setup classes for the form, chips and review cards. */
+#root .guest-setup { width: 100%; max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem 4rem; scroll-margin-top: 100px; }
+#root .guest-setup .mis-setup__header { display: block; }
+#root .guest-setup .mis-setup__ref { margin-bottom: .5rem; color: var(--color-secondary); }
+#root .guest-setup h1 { font: 800 1.85rem/1.4 var(--font-headline); text-transform: uppercase; letter-spacing: -.01em; }
+#root .guest-setup fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
+#root .guest-setup legend { display: flex; align-items: center; gap: .5rem; padding: 0; margin-bottom: 1rem; }
+#root .guest-setup legend svg { color: var(--color-secondary); flex-shrink: 0; }
+#root .guest-setup__sections { display: grid; gap: 1.75rem; }
+#root .guest-setup__hint { margin-top: .75rem; color: var(--workspace-muted); }
+#root .guest-setup__validation { color: var(--color-secondary-700); }
+#root .guest-setup__context { display: flex; align-items: center; gap: .75rem; padding: 1rem; border: 1px solid var(--color-neutral-200); background: var(--color-primary-50); color: var(--workspace-muted); }
+#root .guest-setup__context > svg { flex-shrink: 0; color: var(--color-secondary); }
+#root .guest-setup__context > svg:last-child { margin-left: auto; }
+#root .guest-setup__context strong { color: var(--color-primary); }
+#root .guest-setup__chat-mode { cursor: default; }
+#root .guest-setup__chat-mode > svg:last-child { margin-left: auto; flex-shrink: 0; }
+#root .guest-setup .mis-setup__mode-grid { margin-bottom: 0; }
+#root .guest-setup__choice { position: relative; gap: .5rem; }
+#root .guest-setup .guest-setup__choice-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+#root .guest-setup .guest-setup__choice:has(input:focus-visible) { outline: 2px solid var(--color-secondary); outline-offset: 4px; }
+#root .guest-setup :is(.mis-setup__scope-btn, .mis-setup__chip) { transition: color var(--interaction-duration) ease, background-color var(--interaction-duration) ease, box-shadow var(--interaction-duration) ease; box-shadow: var(--shadow-control); }
+#root .guest-setup :is(.mis-setup__scope-btn--active, .mis-setup__chip--active) { box-shadow: 2px 2px 0 var(--color-secondary); }
+#root .guest-setup .mis-setup__card-footer { flex-wrap: wrap; gap: 1rem; }
+#root .guest-setup .mis-setup__card-footer > * { justify-content: center; text-decoration: none; }
+#root .guest-setup .guest-setup__primary { background: var(--color-secondary); color: var(--color-primary-50); }
+#root .guest-setup button:disabled { opacity: .55; box-shadow: none; cursor: not-allowed; }
+#root .guest-setup .mis-setup__summary-box { margin: 0; }
+#root .guest-setup .mis-setup__summary-row { align-items: baseline; gap: 1.5rem; }
+#root .guest-setup .mis-setup__summary-key { flex-shrink: 0; }
+#root .guest-setup .mis-setup__summary-val { margin: 0; text-align: right; overflow-wrap: anywhere; }
+#root .guest-setup .proctor-choice-card { justify-content: flex-start; }
+#root .guest-setup .proctor-choice-card__header { flex-wrap: wrap; gap: .5rem; }
+#root .guest-setup .proctor-choice-card__title svg { color: var(--color-secondary); }
+#root .guest-setup .proctor-choice-card:has(input:checked) { box-shadow: 5px 5px 0 var(--color-secondary); outline: 2px solid var(--color-secondary); outline-offset: 2px; }
+
+/* Numbered steps retain the requested gold palette and the interview progress track. */
+#root .guest-setup__stepper .mis-stepper__track { height: 8px; background: var(--color-secondary-100); border-color: var(--color-secondary); margin-bottom: 1.25rem; }
+#root .guest-setup__steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; padding: 0; margin: 0; list-style: none; }
+#root .guest-setup__steps li { display: flex; align-items: flex-start; gap: .75rem; min-width: 0; padding: 1.25rem 1rem; border: 2px solid var(--color-secondary-200); background: var(--color-secondary-50); color: var(--color-secondary-700); }
+#root .guest-setup__step-number { display: grid; place-items: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border: 2px solid var(--color-secondary-200); color: var(--color-secondary); background: var(--color-primary-50); font-weight: 800; }
+#root .guest-setup__step-copy { display: grid; gap: .3rem; min-width: 0; }
+#root .guest-setup__step-copy small { font-size: .75rem; font-weight: 800; letter-spacing: .05em; }
+#root .guest-setup__step-copy strong { font: 800 1rem/1.5 var(--font-headline); text-transform: uppercase; }
+#root .guest-setup__step-copy > span { font-size: .875rem; line-height: 1.6; }
+#root .guest-setup__step-icon { margin-left: auto; padding-top: .25rem; flex-shrink: 0; opacity: .65; }
+#root .guest-setup__steps .is-complete { border-color: var(--color-secondary); background: var(--color-secondary-100); }
+#root .guest-setup__steps .is-complete .guest-setup__step-number { background: var(--color-secondary); border-color: var(--color-secondary); color: var(--color-primary-50); }
+#root .guest-setup__steps [aria-current] { border-color: var(--color-secondary); background: var(--color-secondary); color: var(--color-primary-50); box-shadow: var(--shadow-control-raised); }
+#root .guest-setup__steps [aria-current] .guest-setup__step-number { border-color: var(--color-primary-50); }
+
+#root .guest-setup__camera { padding: 1.5rem; border: 2px solid var(--color-secondary); background: var(--color-primary-50); }
+#root .guest-setup__camera h2 { font: 800 1.15rem/1.5 var(--font-headline); text-transform: uppercase; }
+#root .guest-setup__camera p { margin-top: .75rem; color: var(--workspace-muted); }
+#root .guest-setup__camera video { display: block; width: min(100%, 560px); aspect-ratio: 4 / 3; margin: 1.25rem 0; background: var(--color-primary); object-fit: cover; border: 2px solid var(--color-primary); }
+#root .guest-setup__camera button { padding: .75rem 1rem; border: 2px solid var(--color-primary); background: var(--color-secondary); color: var(--color-primary-50); font-weight: 800; cursor: pointer; }
+#root .guest-setup__camera label { display: flex; align-items: center; gap: .75rem; margin-top: 1rem; }
+#root .guest-setup__camera input { accent-color: var(--color-secondary); }
+#root .guest-setup__error { flex-wrap: wrap; justify-content: space-between; }
+#root .public-layout:has(.guest-setup) .header-academic { flex-wrap: wrap; gap: 1rem; }
+@media (hover: hover) and (pointer: fine) {
+  #root .guest-setup .guest-setup__primary:not(:disabled):hover, #root .guest-setup__camera button:not(:disabled):hover { background: var(--color-primary); color: var(--color-primary-50); }
+  #root .guest-setup .guest-setup__choice:hover { box-shadow: var(--shadow-control-raised); }
+  #root .guest-setup .proctor-choice-card:hover { box-shadow: var(--shadow-surface-raised); translate: 0 -2px; transform: none; }
+  #root .guest-setup :is(.mis-setup__scope-btn--active, .mis-setup__chip--active):hover { background: var(--color-secondary-500); color: var(--color-primary-50); }
+}
+@media (max-width: 700px) {
+  #root .guest-setup { padding: 1.5rem 1rem 3rem; }
+  #root .guest-setup__steps { grid-template-columns: 1fr; gap: .75rem; }
+  #root .guest-setup__steps li { padding: 1rem; align-items: center; }
+  #root .guest-setup__step-copy { gap: .15rem; }
+  #root .guest-setup .mis-setup__card { padding: 1.25rem; }
+  #root .guest-setup .mis-setup__card-header, #root .guest-setup .mis-setup__body, #root .guest-setup .mis-setup__card-footer { padding: 0; }
+  #root .guest-setup .mis-setup__card-header { padding-bottom: 1rem; }
+  #root .guest-setup .mis-setup__card-footer { padding-top: 1.25rem; }
+  #root .guest-setup .mis-setup__card-footer > * { width: 100%; white-space: normal; }
+  #root .guest-setup .mis-setup__summary-box { padding: 1rem; }
+  #root .guest-setup .mis-setup__summary-row { flex-direction: column; gap: .35rem; }
+  #root .guest-setup .mis-setup__summary-val { text-align: left; }
+  #root .guest-setup .proctor-choice-grid { grid-template-columns: 1fr; }
+  #root .guest-setup__camera { padding: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .guest-setup .mis-stepper__progress { transition: none; }
+  #root .guest-setup .proctor-choice-card { translate: none !important; transform: none !important; }
+}

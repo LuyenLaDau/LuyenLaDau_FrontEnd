@@ -34,7 +34,7 @@
   .cvr-page--report .cvr-btn { flex: 1 1 auto; }
 }
 @media print {
-  .main-layout:has(.cvr-page--report) > .sidebar { display: none; }
+  .main-layout:has(.cvr-page--report) > .app-sidebar { display: none; }
   .main-layout:has(.cvr-page--report) > .main-layout__content { padding: 0; overflow: visible; }
   .cvr-page--report .cvr-bottom-bar, .cvr-page--report .cvr-header__back-btn { display: none; }
   .cvr-page--report .cvr-body { display: block; }

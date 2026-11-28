@@ -102,6 +102,12 @@
 .rubrics-section--scanner .rubrics-error-box { margin-top: 1rem; }
 .rubrics-section--scanner .rubrics-scanner-actions { padding-top: 1.5rem; }
 
+.rubrics-page .pagination button { border: 2px solid var(--color-primary); background: var(--color-primary-50); color: var(--color-primary); font-weight: 700; }
+.rubrics-page .pagination button[aria-current="page"] { background: var(--color-primary); color: var(--color-primary-50); }
+@media (hover: hover) and (pointer: fine) {
+  .rubrics-page .pagination button:hover:not(:disabled) { background: var(--color-secondary-200); color: var(--color-primary); }
+}
+
 @media (max-width: 600px) {
   .rubrics-scanner__input { max-width: none; }
   .rubrics-section--scanner .rubrics-scanner-actions { justify-content: stretch; }

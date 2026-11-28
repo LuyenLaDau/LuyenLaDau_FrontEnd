@@ -1,0 +1,42 @@
+/* Reuse the interview setup's grid and card styles; keep native radio selection. */
+#root .trial-personas .mis-persona-card--minimal { min-width: 0; }
+#root .trial-personas .trial-personas__radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+#root .trial-personas__tools { position: relative; z-index: 2; display: flex; align-items: center; gap: .375rem; }
+#root .guest-setup .trial-personas__tools button {
+  min-height: 0;
+  padding: .15rem;
+  gap: 0;
+  background: transparent;
+  color: var(--color-primary-400);
+  border: 1px solid transparent;
+  border-radius: 2px;
+  letter-spacing: normal;
+}
+#root .guest-setup .mis-persona-card--minimal-selected .trial-personas__tools button { color: var(--color-primary-50); }
+#root .trial-personas .mis-persona-card--minimal-selected {
+  box-shadow: 5px 5px 0 var(--color-secondary);
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+#root .trial-personas .mis-persona-card--minimal:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 5px; }
+#root .trial-persona-dialog { margin: auto; color: var(--color-primary); font-family: var(--font-body); }
+#root .trial-persona-dialog::backdrop { background: rgb(0 0 0 / 60%); backdrop-filter: blur(4px); }
+#root .trial-persona-dialog .mis-persona-modal__header { padding-right: 1.5rem; }
+#root .trial-persona-dialog .mis-persona-modal__avatar img { width: 100%; height: 100%; object-fit: cover; }
+#root .trial-persona-dialog .mis-persona-modal__footer { flex-wrap: wrap; }
+#root .trial-personas__error { color: var(--color-error); margin-top: 1rem; }
+@media (hover: hover) and (pointer: fine) {
+  #root .trial-personas .mis-persona-card--minimal:hover { box-shadow: var(--shadow-surface-raised); translate: 0 -2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .trial-personas .mis-persona-card--minimal { transition: none; translate: none; }
+}

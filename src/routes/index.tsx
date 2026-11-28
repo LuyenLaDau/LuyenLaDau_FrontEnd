@@ -66,15 +66,11 @@ const router = createBrowserRouter([
   {
     element: <ProtectedRoute />,
     children: [
-      // Onboarding (authenticated but no sidebar)
-      {
-        element: <OnboardingLayout />,
-        children: [
-          { path: "/cv-upload", element: <CVUploadPage /> },
-          { path: "/setup", element: <QuickSetupPage /> },
-        ],
-      },
-
+      // Isolated first-session onboarding; authentication is the current workaround.
+      { element: <OnboardingLayout />, children: [
+        { path: "/cv-upload", element: <CVUploadPage /> },
+        { path: "/setup", element: <QuickSetupPage /> },
+      ] },
       // Fullscreen (authenticated, distraction-free, no sidebar)
       {
         path: "/interviews/session",

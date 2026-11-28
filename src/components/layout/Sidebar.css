@@ -1,0 +1,26 @@
+/* Avoid the PDF viewer's global .sidebar styles and keep Vietnamese labels readable. */
+.app-sidebar {
+  width: 17.5rem;
+  min-width: 17.5rem;
+}
+
+.sidebar__new-session {
+  padding: .7rem .65rem;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+
+.sidebar__nav-item {
+  gap: .65rem;
+  padding-inline: 1rem;
+  white-space: nowrap;
+}
+
+.sidebar__nav-item > svg {
+  flex-shrink: 0;
+}
+
+.sidebar__nav-item > span {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}

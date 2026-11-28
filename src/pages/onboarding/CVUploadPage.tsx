@@ -5,6 +5,8 @@ import { FiUpload } from "react-icons/fi";
 import { interviewService } from "../../services";
 import { getApiErrorMessage } from "../../utils/apiError";
 import { activateOnKeyboard } from "../../utils/keyboard";
+import "./CVUploadPage.css";
+import "../../styles/workspaces.css";
 
 /**
  * CVUploadPage - Welcome & CV Upload (Onboarding Step 1)
@@ -20,6 +22,7 @@ export default function CVUploadPage() {
 
   const handleDragOver = (e: DragEvent) => {
     e.preventDefault();
+    if (isParsing) return;
     setIsDragging(true);
   };
 
@@ -28,6 +31,7 @@ export default function CVUploadPage() {
   const handleDrop = (e: DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
+    if (isParsing) return;
     const droppedFile = e.dataTransfer.files[0];
     if (droppedFile && isValidFile(droppedFile)) {
       setFile(droppedFile);
@@ -53,7 +57,7 @@ export default function CVUploadPage() {
 
   const handleContinue = async () => {
     if (isParsing) return;
-    if (!file) { navigate("/setup"); return; }
+    if (!file) { setError("Vui lòng chọn CV trước khi tiếp tục."); return; }
     setIsParsing(true); setError("");
     try {
       const parsed = await interviewService.parseCv(file);
@@ -64,13 +68,17 @@ export default function CVUploadPage() {
   };
 
   return (
-    <div className="cv-upload">
+    <div className="cv-upload practice-workspace">
+      <header className="cv-upload__header">
+        <h1 className="cv-upload__title">Chuẩn bị hồ sơ phỏng vấn</h1>
+        <p className="cv-upload__subtitle">Tải CV để cá nhân hóa buổi luyện tập theo kỹ năng và kinh nghiệm của bạn.</p>
+      </header>
+      <div className="cv-upload__workspace">
       <div className="cv-upload__card">
         {/* ── Header ── */}
-        <h1 className="cv-upload__title">Let's see where you stand</h1>
+        <h2>CV của bạn</h2>
         <p className="cv-upload__subtitle">
-          Upload your current curriculum vitae or resume. Our system will analyze your
-          credentials to tailor your examination parameters.
+          Chọn hồ sơ hiện tại của bạn. Nội dung CV sẽ được dùng để thiết lập buổi phỏng vấn phù hợp.
         </p>
 
         {/* ── Drop Zone ── */}
@@ -79,16 +87,19 @@ export default function CVUploadPage() {
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          onClick={() => fileInputRef.current?.click()}
+          onClick={() => { if (!isParsing) fileInputRef.current?.click(); }}
           role="button"
-          tabIndex={0}
+          tabIndex={isParsing ? -1 : 0}
+          aria-disabled={isParsing}
           aria-label="Chọn CV để tải lên"
-          onKeyDown={event => activateOnKeyboard(event, () => fileInputRef.current?.click())}
+          onKeyDown={event => activateOnKeyboard(event, () => { if (!isParsing) fileInputRef.current?.click(); })}
         >
           <input
             ref={fileInputRef}
             type="file"
             accept=".pdf,.docx"
+            aria-label="Tệp CV"
+            disabled={isParsing}
             onChange={handleFileSelect}
             className="hidden"
           />
@@ -107,35 +118,37 @@ export default function CVUploadPage() {
             <div className="cv-upload__placeholder">
               <FiUpload size={28} className="text-neutral-400" />
               <p className="font-label text-base font-semibold uppercase tracking-widest text-neutral-500 mt-3">
-                Drop CV Here · PDF/DOCX · Max 10MB
+                Kéo thả CV hoặc nhấn để chọn tệp
               </p>
               <p className="font-label text-base uppercase tracking-widest text-neutral-400 mt-1">
-                or click to browse
+                PDF hoặc DOCX · Tối đa 10 MB
               </p>
             </div>
           )}
         </div>
 
-        {error && <p role="alert">{error}</p>}
+        {error && <p className="cv-upload__error" role="alert">{error}</p>}
         <Button
           id="btn-cv-continue"
-          variant="secondary"
+          variant="primary"
           size="lg"
           fullWidth
           onClick={handleContinue}
           disabled={isParsing}
           className="mt-6"
         >
-          {isParsing ? "Đang đọc CV..." : "Continue"}
+          {isParsing ? "Đang đọc CV..." : "Tiếp tục"}
         </Button>
 
-        <button
-          onClick={() => navigate("/setup")}
-          disabled={isParsing}
-          className="cv-upload__skip font-label text-base uppercase tracking-widest text-neutral-400 hover:text-secondary transition-colors underline mt-3"
-        >
-          Skip for now
-        </button>
+      </div>
+      <aside className="cv-upload__guide" aria-label="Hướng dẫn chuẩn bị CV">
+        <h2>Sẵn sàng cho buổi luyện tập</h2>
+        <ol>
+          <li><strong>Chọn hồ sơ</strong><p>Dùng tệp PDF hoặc DOCX có nội dung, tối đa 10 MB.</p></li>
+          <li><strong>Đọc nội dung CV</strong><p>Hệ thống trích xuất thông tin để chuẩn bị ngữ cảnh phỏng vấn.</p></li>
+          <li><strong>Thiết lập buổi luyện tập</strong><p>Tiếp tục chọn vị trí ứng tuyển và các tùy chọn phỏng vấn.</p></li>
+        </ol>
+      </aside>
       </div>
     </div>
   );

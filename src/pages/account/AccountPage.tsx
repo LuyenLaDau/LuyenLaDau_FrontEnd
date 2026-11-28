@@ -8,6 +8,7 @@ import { getApiErrorMessage } from "../../utils/apiError";
 import { validateNewPassword } from "../../utils/passwordValidation";
 import { ROUTES } from "../../constants";
 import "./AccountPage.css";
+import "../../styles/workspaces.css";
 
 export default function AccountPage() {
   const { user } = useAuth();
@@ -50,7 +51,7 @@ function AccountSettings() {
       await reload(); return `${hasPassword ? "Đã đổi mật khẩu." : "Đã thiết lập mật khẩu."} Các phiên đăng nhập khác đã được kết thúc.`;
     });
   };
-  return <div className="account-page">
+  return <div className="account-page practice-workspace">
     <header className="account-page__header"><Link to="/dashboard" className="account-page__back">← Về trang tổng quan</Link><h1>Tài khoản và bảo mật</h1><p>Quản lý thông tin và cách đăng nhập của bạn.</p></header>
     {error && <p className="auth-notice auth-notice--error" role="alert">{error}</p>}
     {message && <p className="auth-notice auth-notice--success" role="status">{message}</p>}
@@ -59,7 +60,7 @@ function AccountSettings() {
         <form onSubmit={update} noValidate><Input id="account-username" label="Tên đăng nhập" value={username} maxLength={50} onChange={event => setUsername(event.target.value)} disabled={pending} />
           <Input id="account-email" label="Email" value={profile.email} disabled />
           <p>Bạn có thể dùng email hoặc tên đăng nhập này cùng mật khẩu để đăng nhập. Tên đăng nhập là duy nhất, không phân biệt chữ hoa/thường.</p>
-          <p className="account-card__status">{profile.emailVerified ? "Email đã xác minh" : "Email chưa xác minh"}</p>
+          <p className={`account-card__status account-card__status--${profile.emailVerified ? "verified" : "unverified"}`}>{profile.emailVerified ? "Email đã xác minh" : "Email chưa xác minh"}</p>
           <Button type="submit" disabled={pending}>Lưu thông tin</Button></form>
         {!profile.emailVerified && <Button variant="outlined" disabled={pending || !profile.emailDeliveryAvailable} onClick={() => { void run(async () => {
           const result = await accountService.requestVerification();
@@ -80,7 +81,7 @@ function AccountSettings() {
           <Button type="submit" disabled={pending}>{profile.hasPassword ? "Đổi mật khẩu" : "Thiết lập mật khẩu"}</Button>
         </form>
       </section>
-      <section className="account-card"><h2>Phiên đăng nhập</h2><p>Kết thúc mọi phiên đăng nhập, gồm phiên hiện tại, nếu bạn đã dùng máy lạ hoặc nghi ngờ có người khác truy cập.</p>
+      <section className="account-card account-card--sessions"><h2>Phiên đăng nhập</h2><p>Kết thúc mọi phiên đăng nhập, gồm phiên hiện tại, nếu bạn đã dùng máy lạ hoặc nghi ngờ có người khác truy cập.</p>
         <Button variant="outlined" disabled={pending} onClick={() => { void run(async () => { await accountService.logoutAll(); clearSession(); navigate("/login", { replace: true }); return "Đã đăng xuất tất cả các phiên."; }); }}>Đăng xuất tất cả các phiên</Button>
       </section>
       {!profile.emailDeliveryAvailable && <p className="auth-notice" role="status">Chức năng gửi email hiện chưa sẵn sàng. Bạn vẫn có thể cập nhật thông tin và dùng các cách đăng nhập đã thiết lập.</p>}

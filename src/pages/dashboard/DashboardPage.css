@@ -32,6 +32,11 @@
 .dashboard__sessions { list-style: none; padding: 0; }
 .dashboard__session { padding: 1.25rem 0; border-bottom: 1px solid #d8d4c8; }
 .dashboard__session:last-child { border-bottom: 0; padding-bottom: 0; }
+.dashboard--overview .pagination button { border: 2px solid var(--color-primary); background: var(--color-primary-50); color: var(--color-primary); font-weight: 700; }
+.dashboard--overview .pagination button[aria-current="page"] { background: var(--color-primary); color: var(--color-primary-50); }
+@media (hover: hover) and (pointer: fine) {
+  .dashboard--overview .pagination button:hover:not(:disabled) { background: var(--color-secondary-200); color: var(--color-primary); }
+}
 .dashboard__session-heading, .dashboard__session-footer { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; }
 .dashboard__session-heading strong { font-size: 1rem; overflow-wrap: anywhere; }
 /* Match the coding stamps and CV verdicts: bold type and a status-colored border. */

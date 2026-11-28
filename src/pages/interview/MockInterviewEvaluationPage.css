@@ -44,7 +44,7 @@
   .mie-transcript__message { padding: .85rem; }
 }
 @media print {
-  .main-layout:has(.mie-evaluation) > .sidebar { display: none; }
+  .main-layout:has(.mie-evaluation) > .app-sidebar { display: none; }
   .main-layout:has(.mie-evaluation) > .main-layout__content { padding: 0; overflow: visible; }
   .mie-evaluation .mie-body { display: block; }
   .mie-evaluation .mie-sidebar { margin-top: 1.5rem; }

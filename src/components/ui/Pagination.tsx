@@ -8,7 +8,7 @@ interface Props {
   totalElements: number;
   totalPages: number;
   onPageChange: (page: number) => void;
-  onPageSizeChange: (size: number) => void;
+  onPageSizeChange?: (size: number) => void;
   disabled?: boolean;
 }
 
@@ -19,9 +19,9 @@ export default function Pagination({ page, pageSize, totalElements, totalPages, 
   return <nav className="pagination" aria-label="Phân trang">
     <div className="pagination__summary">
       <p aria-live="polite">Hiển thị {start}–{Math.min((page + 1) * pageSize, totalElements)} / {totalElements} kết quả</p>
-      <label htmlFor={sizeId}>Số mục mỗi trang<select id={sizeId} value={pageSize} disabled={disabled} onChange={event => onPageSizeChange(Number(event.target.value))}>
+      {onPageSizeChange && <label htmlFor={sizeId}>Số mục mỗi trang<select id={sizeId} value={pageSize} disabled={disabled} onChange={event => onPageSizeChange(Number(event.target.value))}>
         {[12, 24, 48].map(size => <option value={size} key={size}>{size}</option>)}
-      </select></label>
+      </select></label>}
     </div>
     <div className="pagination__controls">
       <button type="button" disabled={disabled || page === 0 || totalPages === 0} onClick={() => onPageChange(page - 1)}><FiChevronLeft size={16} />Trước</button>

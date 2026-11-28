@@ -6,6 +6,7 @@ import { cvEvaluationService } from "../../services/cvEvaluationService";
 import { deleteCvDraft, loadCvDraft, saveCvDraft } from "../../utils/cvDraftStore";
 import { getApiErrorMessage } from "../../utils/apiError";
 import "./TrialCVPage.css";
+import "../../styles/workspaces.css";
 
 export default function TrialCVPage() {
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
@@ -89,7 +90,7 @@ export default function TrialCVPage() {
   const disabled = isSubmitting || isAuthLoading || isRestoring;
   const authState = { from: "/try-cv" };
 
-  return <section className="trial trial--scanner" aria-labelledby="trial-title">
+  return <section className="trial trial--scanner practice-workspace" aria-labelledby="trial-title">
     <Link to="/" className="trial__back"><FiArrowLeft size={15} /> Về trang chủ</Link>
     <header className="trial__header">
       <h1 className="trial__title" id="trial-title">Đánh giá CV với AI</h1>

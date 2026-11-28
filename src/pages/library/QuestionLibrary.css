@@ -191,7 +191,7 @@
   text-align: left;
 }
 #root .question-library.practice-workspace button:is(.question-library__primary, .question-library__answer-toggle) {
-  background: var(--color-primary);
+  background: var(--color-secondary);
   color: var(--color-primary-50);
   font-weight: 800;
 }
@@ -234,11 +234,11 @@
     box-shadow: var(--shadow-control-raised);
   }
   #root .question-library.practice-workspace :is(.question-library__primary, .question-library__answer-toggle):not(:disabled):hover {
-    background: var(--color-secondary);
+    background: var(--color-primary);
     color: var(--color-primary-50);
   }
   #root .question-library.practice-workspace button[aria-pressed="true"]:not(:disabled, .question-library__study-status):hover {
-    background: var(--color-secondary-500);
+    background: var(--color-primary);
     color: var(--color-primary-50);
   }
 }

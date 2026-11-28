@@ -10,6 +10,7 @@ export default function Footer() {
   const location = useLocation();
   const currentYear = new Date().getFullYear();
   const isHomePage = location.pathname === ROUTES.HOME;
+  const isTrialPage = ["/try-cv", "/cv-upload", "/setup"].includes(location.pathname);
 
   const footerLinks = {
     product: [
@@ -28,7 +29,7 @@ export default function Footer() {
     ],
   };
 
-  if (isHomePage) {
+  if (isHomePage || isTrialPage) {
     return (
       <footer className="footer-academic">
         <div className="footer-academic__inner">
@@ -58,7 +59,7 @@ export default function Footer() {
                 <ul className="footer-academic__links-list">
                   {footerLinks.product.map((link) => (
                     <li key={link.label}>
-                      <a href={link.href} className="footer-academic__link">
+                      <a href={isTrialPage ? `/${link.href}` : link.href} className="footer-academic__link">
                         {link.label}
                       </a>
                     </li>
@@ -70,7 +71,7 @@ export default function Footer() {
                 <ul className="footer-academic__links-list">
                   {footerLinks.resources.map((link) => (
                     <li key={link.label}>
-                      <a href={link.href} className="footer-academic__link">
+                      <a href={isTrialPage ? `/${link.href}` : link.href} className="footer-academic__link">
                         {link.label}
                       </a>
                     </li>
@@ -82,7 +83,7 @@ export default function Footer() {
                 <ul className="footer-academic__links-list">
                   {footerLinks.legal.map((link) => (
                     <li key={link.label}>
-                      <a href={link.href} className="footer-academic__link">
+                      <a href={isTrialPage ? `/${link.href}` : link.href} className="footer-academic__link">
                         {link.label}
                       </a>
                     </li>

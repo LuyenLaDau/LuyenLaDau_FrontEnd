@@ -2,6 +2,7 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { ROUTES } from "../../constants";
 import { useAuth } from "../../hooks/useAuth";
 import Logo from "../../assets/LuyenLaDau-Logo.svg";
+import "./Sidebar.css";
 import {
   FiGrid,
   FiMessageSquare,
@@ -48,7 +49,7 @@ export default function Sidebar() {
 
   return (
     <aside
-      className="sidebar"
+      className="app-sidebar"
       style={{
         backgroundColor: "#F7F4EC",
         color: "#1C1C1C",

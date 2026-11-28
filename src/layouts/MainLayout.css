@@ -1,0 +1,18 @@
+/* The shell owns the available page width and responsive outer gutters.
+   Apply to route roots so lists, details, loading and error views align.
+   Inner reading columns, CV paper and editor panels keep their own sizing. */
+.main-layout__content {
+  scrollbar-gutter: stable;
+}
+
+#root .main-layout__content > :not(.ai-access-notice) {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin-inline: 0;
+}
+
+/* These interview wrappers previously added a second horizontal gutter. */
+#root .main-layout__content > :is(.mis-setup, .interview-history) {
+  padding-inline: 0;
+}
