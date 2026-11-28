@@ -26,6 +26,7 @@ export function createSpeechInput(_language: "vi" | "en", onText: (text: string)
   let queue: Promise<void> = Promise.resolve();
   let closed = false, stopping = false, started = false, speaking = false;
   let lastSound = -Infinity, pending = 0;
+  let voicedSamples = 0;
   let failure: Error | null = null;
   const controller = new AbortController();
   const release = () => {
@@ -58,6 +59,7 @@ export function createSpeechInput(_language: "vi" | "en", onText: (text: string)
   };
   const beginSegment = () => {
     if (closed || stopping || !stream) return;
+    voicedSamples = 0;
     const mimeType = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"]
       .find(type => MediaRecorder.isTypeSupported(type));
     const current = new MediaRecorder(stream, mimeType ? { mimeType, audioBitsPerSecond: 64000 } : undefined);
@@ -67,7 +69,8 @@ export function createSpeechInput(_language: "vi" | "en", onText: (text: string)
       current.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
       current.onerror = () => { fail(new Error("Thu âm bị gián đoạn. Hãy kiểm tra micro và thử lại.")); resolve(); };
       current.onstop = () => {
-        upload(new Blob(chunks, { type: current.mimeType }));
+        // Never ask Whisper to infer words from an empty or brief noisy recording.
+        if (voicedSamples >= 3) upload(new Blob(chunks, { type: current.mimeType }));
         resolve();
         if (!closed && !stopping) {
           try { beginSegment(); } catch (error) { fail(error); }
@@ -98,7 +101,7 @@ export function createSpeechInput(_language: "vi" | "en", onText: (text: string)
         if (closed || stopping) return;
         analyser.getFloatTimeDomainData(samples);
         const rms = Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length);
-        if (rms > 0.018) lastSound = performance.now();
+        if (rms > 0.018) { lastSound = performance.now(); voicedSamples++; }
         const active = performance.now() - lastSound < 180;
         if (active !== speaking) { speaking = active; options.onSpeech?.(active); }
         options.onLevel?.(Math.min(1, rms * 7), active);

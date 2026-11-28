@@ -50,9 +50,26 @@
     background-color var(--interaction-duration) ease, border-color var(--interaction-duration) ease, color var(--interaction-duration) ease;
 }
 
-#root :is(button, a[href], [role="button"], [role="tab"], [role="radio"], [role="option"], summary, select, input, textarea, [tabindex="0"]):not(.monaco-editor *, :disabled, [aria-disabled="true"]):focus-visible {
+#root :is(button, a[href], [role="button"], [role="tab"], [role="radio"], [role="option"], summary, [tabindex="0"]):not(.monaco-editor *, input, textarea, select, :disabled, [aria-disabled="true"]):focus-visible {
   outline: 2px solid var(--color-secondary);
   outline-offset: 3px;
+}
+
+/* Text controls keep a neutral focus treatment across page-specific styles. */
+#root :is(input, textarea, select):not(.monaco-editor *):focus {
+  border-color: var(--color-neutral-200) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+#root :is(
+  .live-session__input-card, .question-library__search, .question-study__status-choice,
+  .admin-accounts__search, .admin-ai-console__search,
+  .admin-problem-console__search, .admin-question-console__search
+):focus-within {
+  border-color: var(--color-neutral-200) !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 #root :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"]):is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]) {
@@ -99,19 +116,11 @@
     transform: none;
   }
 
-  #root :is(.cv-upload__dropzone, .cvs__dropzone, .mis-setup__dropzone, .trial__dropzone):not([aria-disabled="true"]):hover {
-    border-color: var(--color-secondary);
-    box-shadow: inset 0 0 0 1px var(--color-secondary), 3px 3px 0 var(--color-primary);
-  }
-
   #root :is(.rating-history__row, .sh-card__header, .sh-card__timestamp):hover {
     background-color: var(--color-secondary-50);
     box-shadow: inset 3px 0 0 var(--color-secondary);
   }
 
-  #root :is(input:not([type="hidden"]), textarea):not(:disabled, [readonly]):hover {
-    border-color: var(--color-secondary);
-  }
 }
 
 #root :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], summary):not(.monaco-editor *, :disabled, [aria-disabled="true"]):active,
@@ -165,6 +174,42 @@
 @media (hover:hover) and (pointer:fine) {
   #root .question-study__status-choice:has(input:not(:disabled)):hover { box-shadow:var(--shadow-control-raised); }
   #root .auth-card__google-btn:not([aria-disabled="true"]):hover { box-shadow:var(--shadow-control-raised); }
+}
+
+/* The main workspaces share the interview setup's ink, paper and motion. */
+#root :is(.dashboard, .rubrics-page, .live-coding-list, .question-library) {
+  color: var(--color-primary);
+  font-family: var(--font-body);
+}
+
+#root :is(.dashboard, .rubrics-page, .live-coding-list, .question-library)
+  :is(button, a, input, textarea, select, [role="button"], [tabindex="0"]) {
+  font-family: inherit;
+  transition-property: color, background-color, border-color, box-shadow, translate;
+  transition-duration: var(--interaction-duration);
+  transition-timing-function: ease;
+}
+
+#root :is(.dashboard, .rubrics-page, .live-coding-list, .question-library)
+  :is(button, a, [role="button"]):not(:disabled, [aria-disabled="true"]):focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #root :is(.cv-upload__dropzone, .cvs__dropzone, .trial__dropzone, .rubrics-scanner__dropzone):not(.cvs__dropzone--active, .trial__dropzone--active):hover {
+    border-color: var(--color-primary);
+    box-shadow: 3px 3px 0 var(--color-primary);
+  }
+
+  #root .dashboard__action-card:hover,
+  #root .question-library__levels button:not(.is-active):hover,
+  #root .question-library__collection button:not(.is-active):hover,
+  #root .question-library__subjects button:not(.question-library__subject--active):hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+    background-color: var(--color-primary-50);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

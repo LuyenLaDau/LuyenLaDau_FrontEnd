@@ -53,8 +53,11 @@ export default function MockInterviewEvaluationPage() {
 
   // Extract data from feedback or use fallback values
   const totalScore = feedback?.overallScore !== undefined && feedback?.overallScore !== null
-    ? Math.round(Number(feedback.overallScore))
+    ? Number(feedback.overallScore)
     : null;
+  const scoreBreakdown = auditReport?.score_breakdown;
+  const contentScore = scoreBreakdown?.content_score ?? totalScore;
+  const cameraDeduction = isStrictMode ? scoreBreakdown?.camera_deduction : 0;
   const verdictText =
     feedback?.overallRating ||
     (totalScore === null ? "CHƯA CHẤM" : totalScore >= 80 ? "GIỎI" : totalScore >= 60 ? "KHÁ" : "YẾU");
@@ -212,6 +215,15 @@ export default function MockInterviewEvaluationPage() {
       <div className="mie-body">
         {/* Left Column */}
         <div className="mie-main">
+          <section className="mie-score-breakdown" aria-label="Đối soát điểm phỏng vấn">
+            <h3>ĐỐI SOÁT ĐIỂM</h3>
+            <p><span>Điểm nội dung phỏng vấn</span><strong>{contentScore === null ? "—" : `${contentScore}/100`}</strong></p>
+            <p><span>Điểm trừ camera</span><strong>{cameraDeduction === undefined ? "Chưa xác định" : `−${cameraDeduction}`}</strong></p>
+            <p className="mie-score-breakdown__final"><span>Điểm kết quả</span><strong>{totalScore === null ? "—" : `${totalScore}/100`}</strong></p>
+            <small>{!isStrictMode ? "Chế độ thường không áp dụng điểm trừ camera."
+              : scoreBreakdown ? "Điểm trừ camera được ghi trong biên bản giám sát bên dưới. Nếu giám sát gián đoạn, chỉ trừ các vi phạm đã ghi nhận."
+                : "Chưa có dữ liệu đối soát điểm camera cho phiên này; điểm kết quả là điểm nội dung."}</small>
+          </section>
           {/* Integrity Audit Transcript (If Strict Mode) */}
           {isStrictMode && (
             <IntegrityAuditCard

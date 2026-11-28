@@ -12,7 +12,6 @@ export interface VoiceConversationOptions {
   transcribe: (audio: Blob, signal: AbortSignal) => Promise<string>;
   onTranscribing?: (value: boolean) => void;
   language: "vi" | "en";
-  audioOutput?: "speakers" | "headphones";
   getDraft: () => string;
   setDraft: (text: string) => void;
   submit: (text: string) => Promise<boolean>;
@@ -39,6 +38,7 @@ export class VoiceConversation implements VoiceTurnController {
   private processing = false;
   private draining = false;
   private playing = false;
+  private outputIdle = true;
   private ignoreOutput = false;
   private muted = false;
   private disposed = false;
@@ -56,10 +56,14 @@ export class VoiceConversation implements VoiceTurnController {
   constructor(options: VoiceConversationOptions) {
     this.options = options;
     const callbacks: SpeechOutputCallbacks = {
-      onPlaying: value => { this.playing = value; if (!value) this.echoUntil = Date.now() + 900; options.onPlaying(value); },
-      onIdle: () => this.resumeInputAfterPlayback(), onError: message => this.fail(message),
+      onPlaying: value => {
+        this.playing = value;
+        if (!value) this.echoUntil = Date.now() + 900;
+        options.onPlaying(this.active && (value || (this.playbackProtected && !this.outputIdle)));
+      },
+      onIdle: () => { this.outputIdle = true; options.onPlaying(false); this.resumeInputAfterPlayback(); }, onError: message => this.fail(message),
       onSpoken: text => { this.audible = [...this.audible.slice(-11), text]; }, onNotice: options.onNotice,
-      onBeforePlayback: () => this.protectSpeakerPlayback(),
+      onBeforePlayback: () => this.protectOutputPlayback(),
     };
     this.output = options.createOutput?.(callbacks) || new StreamingSpeech(options.language, callbacks.onPlaying, callbacks.onIdle, callbacks.onError, callbacks.onSpoken, callbacks.onBeforePlayback);
   }
@@ -68,7 +72,10 @@ export class VoiceConversation implements VoiceTurnController {
     // Verify capture support before speaking.
     this.makeInput().abort();
     this.active = true; this.muted = false; this.options.onActive(true);
-    this.listen();
+    this.outputIdle = false;
+    // Protect the whole output turn, including synthesis and network gaps.
+    if (question.trim()) this.protectOutputPlayback();
+    else this.listen();
     if (!this.active) return;
     this.output.begin(); this.output.push(question); this.output.finish();
   }
@@ -96,7 +103,7 @@ export class VoiceConversation implements VoiceTurnController {
       onSpeech: speaking => {
         if (!this.active || this.muted || this.playbackProtected || this.draining) return;
         this.options.onUserSpeaking?.(speaking);
-        if (speaking) { if (!this.ignoreOutput) this.interrupt(); }
+        if (speaking) { if (!this.ignoreOutput && !this.outputIdle) this.interrupt(); }
         else this.scheduleSubmission(1000);
       },
       onEnd: () => {
@@ -142,37 +149,42 @@ export class VoiceConversation implements VoiceTurnController {
   }
   begin() {
     this.clearTimers(); this.processing = true; this.ignoreOutput = false;
+    this.outputIdle = false;
+    this.protectOutputPlayback();
     this.output.begin();
-    if (this.playbackProtected) this.resumeInputAfterPlayback(180); else this.listen();
+    if (!this.playbackProtected) this.listen();
   }
   push(token: string) { if (!this.ignoreOutput && this.active) this.output.push(token); }
   settled(committed: boolean) {
     this.processing = false;
     if (!committed) { this.fail("Phản hồi chưa hoàn tất. Câu trả lời đã nhận được giữ lại; hãy thử gửi lại."); return; }
     if (!this.ignoreOutput && this.active) this.output.finish();
-    this.listen();
+    if (!this.playbackProtected) this.listen();
     if (this.queued && this.active && Date.now() >= this.speechEndsAt) void this.submit();
   }
-  interrupt() { this.ignoreOutput = true; this.output.cancel(); this.resumeInputAfterPlayback(180); }
-  private protectSpeakerPlayback() {
-    if (this.options.audioOutput === "headphones" || !this.active || this.disposed) return;
+  interrupt() { this.ignoreOutput = true; this.outputIdle = true; this.output.cancel(); this.options.onPlaying(false); this.resumeInputAfterPlayback(180); }
+  private protectOutputPlayback() {
+    if (!this.active || this.disposed) return;
     if (this.resumeCapture) clearTimeout(this.resumeCapture);
     this.resumeCapture = null;
     if (this.playbackProtected) return;
     this.playbackProtected = true;
+    this.options.onPlaying(true);
     this.clearTimers();
-    // Abort instead of stop: speaker sound must never be finalized as a candidate answer.
+    // Abort instead of stop: interviewer audio must never become a candidate answer.
     this.input?.abort(); this.input = null; this.inputPresent = false;
     this.stopMeter();
     this.options.onListening(false); this.options.onInterim(""); this.options.onUserSpeaking?.(false);
   }
   private resumeInputAfterPlayback(delay = 400) {
     if (!this.playbackProtected) { this.listen(); return; }
-    if (!this.active || this.disposed) return;
+    if (!this.active || this.disposed || this.muted) return;
     if (this.resumeCapture) clearTimeout(this.resumeCapture);
     // Keep the same recognizer closed throughout all chunks and the room's short echo tail.
     this.resumeCapture = setTimeout(() => {
-      this.resumeCapture = null; this.playbackProtected = false; this.listen();
+      this.resumeCapture = null;
+      if (!this.active || this.disposed || this.muted) return;
+      this.playbackProtected = false; this.listen();
     }, delay);
   }
   private candidateText(text: string) {
@@ -181,7 +193,7 @@ export class VoiceConversation implements VoiceTurnController {
   }
   private activity(text: string) {
     if (!this.active || this.draining) return;
-    if (!this.ignoreOutput) this.interrupt();
+    if (!this.ignoreOutput && !this.outputIdle) this.interrupt();
     this.options.onUserSpeaking?.(true);
     this.queued = false;
     this.scheduleSubmission(/[.!?。！？]$/.test(text) ? 700 : 1000);
@@ -198,7 +210,8 @@ export class VoiceConversation implements VoiceTurnController {
       this.submissionEpoch++;
       this.clearTimers(); this.draining = true;
       try { await this.input?.stopAndWait(); } finally { this.inputPresent = false; this.draining = false; this.options.onInterim(""); this.options.onUserSpeaking?.(false); }
-    } else this.listen();
+    } else if (this.playbackProtected && this.outputIdle) this.resumeInputAfterPlayback();
+    else this.listen();
   }
   stop(): Promise<void> {
     if (this.stopping) return this.stopping;

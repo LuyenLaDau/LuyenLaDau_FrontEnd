@@ -23,7 +23,9 @@ export interface ProctorTelemetry {
     face_luminance: number;
     is_backlight: boolean;
     backlight_diff: number;
+    is_overexposed?: boolean;
   };
+  instant_violations?: Record<string, string>;
   active_alerts: Array<{
     rule: string;
     message: string;
@@ -32,6 +34,7 @@ export interface ProctorTelemetry {
   }>;
   penalty_occurred: boolean;
   penalty_deduction: number;
+  penalty_events?: Array<{ timestamp: number; rule: string; message: string; deduction: number }>;
   current_integrity_score: number;
   total_penalties_count: number;
   frame_size: [number, number];
@@ -46,13 +49,25 @@ export interface ProctorAuditReport {
   monitoring_complete: boolean;
   monitoring_gap_seconds?: number;
   violations_breakdown: Record<string, number>;
+  deductions_breakdown?: Record<string, number>;
+  score_breakdown?: { content_score: number; camera_deduction: number; final_score: number };
   conduct_rating: "XUẤT SẮC" | "ĐẠT CHUẨN" | "CẦN CHÚ Ý";
+  incidents?: Array<{
+    timestamp: number;
+    stage: string;
+    rule: string;
+    message: string;
+    duration: number;
+    deduction?: number;
+    integrity_score_at_time: number;
+  }>;
   recent_incidents: Array<{
     timestamp: number;
     stage: string;
     rule: string;
     message: string;
     duration: number;
+    deduction?: number;
     integrity_score_at_time: number;
   }>;
 }

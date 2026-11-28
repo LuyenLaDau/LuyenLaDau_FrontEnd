@@ -81,7 +81,7 @@
 .question-library__level--senior { color: #755b17; }
 .question-library__card h3 { font: 600 1rem/1.75 var(--font-body); margin: .75rem 0; overflow-wrap: anywhere; }
 .question-library__skills { display: flex; flex-wrap: wrap; gap: .4rem; }
-.question-library__skills > span { max-width: 100%; overflow-wrap: anywhere; font-size: 1rem; line-height: 1.7; color: var(--ql-muted); background: var(--color-primary-50); padding: .2rem .5rem; border: 1px solid var(--ql-line); }
+.question-library__skills > span { max-width: 100%; overflow-wrap: anywhere; font: 700 1rem/1.6 var(--font-label); color: var(--color-primary); background: var(--color-primary-50); padding: .25rem .6rem; border: 2px solid var(--color-primary); }
 .question-library__card-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--ql-line); }
 .question-library__card-actions button { display: inline-flex; align-items: center; gap: .4rem; border: 0; background: none; color: var(--ql-muted); font-size: 1rem; line-height: 1.7; padding: .4rem 0; min-height: 36px; text-align: left; }
 .question-library__card-actions > div { display: flex; gap: 1rem; flex-wrap: wrap; margin-left: auto; }
@@ -166,6 +166,88 @@
   .question-library__levels button { min-height: 40px; }
 }
 
+/* Library controls use complete ink frames, including card actions and retries.
+   The extra page scope keeps the app's generic button rules from winning. */
+#root .question-library.practice-workspace button:not(.question-library__study-status) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 44px;
+  max-width: 100%;
+  padding: .55rem .8rem;
+  border: 2px solid var(--color-primary);
+  border-radius: 0;
+  background: var(--color-primary-50);
+  color: var(--color-primary);
+  font: 700 1rem/1.6 var(--font-label);
+  letter-spacing: .02em;
+  text-decoration: none;
+  box-shadow: var(--shadow-control);
+  translate: none;
+}
+#root .question-library.practice-workspace :is(.question-library__collection, .question-library__subjects) button {
+  justify-content: flex-start;
+  text-align: left;
+}
+#root .question-library.practice-workspace button:is(.question-library__primary, .question-library__answer-toggle) {
+  background: var(--color-primary);
+  color: var(--color-primary-50);
+  font-weight: 800;
+}
+#root .question-library.practice-workspace button:is([aria-pressed="true"], [aria-current="page"]):not(.question-library__study-status) {
+  border-color: var(--color-primary);
+  background: var(--color-secondary);
+  color: var(--color-primary-50);
+  box-shadow: var(--shadow-control);
+}
+#root .question-library.practice-workspace .question-library__collection button > span {
+  border: 2px solid currentColor;
+  font-weight: 800;
+}
+#root .question-library.practice-workspace .question-library__subject-index {
+  flex: 0 0 auto;
+  min-width: 2ch;
+  white-space: nowrap;
+}
+#root .question-library.practice-workspace button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+#root .question-library.practice-workspace .pagination button[aria-current="page"] {
+  opacity: 1;
+  cursor: default;
+  box-shadow: none;
+}
+#root .question-library.practice-workspace .question-study__heading button {
+  flex-shrink: 0;
+  width: 44px;
+  padding: .5rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #root .question-library.practice-workspace button:not(:disabled, .question-library__study-status):hover {
+    background: var(--color-secondary-200);
+    color: var(--color-primary);
+    border-color: var(--color-primary);
+    box-shadow: var(--shadow-control-raised);
+  }
+  #root .question-library.practice-workspace :is(.question-library__primary, .question-library__answer-toggle):not(:disabled):hover {
+    background: var(--color-secondary);
+    color: var(--color-primary-50);
+  }
+  #root .question-library.practice-workspace button[aria-pressed="true"]:not(:disabled, .question-library__study-status):hover {
+    background: var(--color-secondary-500);
+    color: var(--color-primary-50);
+  }
+}
+#root .question-library.practice-workspace button:not(:disabled, .question-library__study-status):active {
+  box-shadow: 1px 1px 0 var(--color-primary);
+  translate: 1px 1px;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  #root .question-library.practice-workspace button { translate: none; }
   .question-library *, .question-library *::before, .question-library *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }

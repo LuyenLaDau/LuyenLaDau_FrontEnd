@@ -172,6 +172,7 @@ export class WebAudioQueueManager {
     } catch (err) {
       console.warn("[WebAudioQueue] Failed to decode and schedule audio chunk:", err);
       this.onError?.(err);
+      throw err;
     }
   }
 

@@ -18,6 +18,7 @@ import {
   FiAlignLeft,
 } from "react-icons/fi";
 import "./RubricsPage.css";
+import "../../styles/workspaces.css";
 
 const SCAN_STAGES = [
   "Đang tiếp nhận và đồng bộ tệp hồ sơ...",
@@ -153,7 +154,7 @@ export default function RubricsPage() {
   };
 
   return (
-    <div className="rubrics-page">
+    <div className="rubrics-page practice-workspace">
       {/* ══════════════════════════════════════
          PAGE HEADER
          ══════════════════════════════════════ */}

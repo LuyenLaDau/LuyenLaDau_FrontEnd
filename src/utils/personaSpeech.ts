@@ -25,7 +25,7 @@ export class PersonaSpeech implements SpeechOutput {
   constructor(language: "vi" | "en", persona: string, callbacks: SpeechOutputCallbacks) {
     this.callbacks = callbacks; this.language = language; this.persona = persona.toLowerCase();
     this.queue = new WebAudioQueueManager({ onPlaybackStateChange: callbacks.onPlaying, addPauses: false,
-      onError: () => this.fallbackToBrowser(true), onPlaybackStart: callbacks.onSpoken });
+      onPlaybackStart: callbacks.onSpoken });
     // VieNeu's installed voices are Vietnamese; retain the configured English output when needed.
     this.useFallback = language === "en";
   }
@@ -79,17 +79,21 @@ export class PersonaSpeech implements SpeechOutput {
         if (!text) continue;
         this.currentText = text; this.deliveredText = "";
         const controller = new AbortController(); this.controller = controller;
-        let timeout = window.setTimeout(() => controller.abort(), 8000);
+        const audioTasks: Promise<void>[] = [];
+        let playbackError: unknown = null;
+        let timeout = window.setTimeout(() => controller.abort(), 30000);
         try {
           if (!this.access || Date.now() - this.access.time > 240000) this.access = { token: await interviewService.getAiAccess(), time: Date.now() };
           if (generation !== this.generation) return;
           await interviewService.readTts(text, this.persona, this.access.token, (audio, sentence) => {
             if (generation !== this.generation || controller.signal.aborted) return;
-            clearTimeout(timeout); timeout = window.setTimeout(() => controller.abort(), 8000);
-            this.deliveredText += `${sentence} `;
+            clearTimeout(timeout); timeout = window.setTimeout(() => controller.abort(), 30000);
             this.callbacks.onBeforePlayback?.();
-            void this.queue.enqueueBase64Audio(audio, sentence);
+            audioTasks.push(this.queue.enqueueBase64Audio(audio, sentence).then(
+              () => { this.deliveredText += `${sentence} `; }, error => { playbackError = error; }));
           }, controller.signal);
+          await Promise.all(audioTasks);
+          if (playbackError) throw playbackError;
           this.currentText = ""; this.deliveredText = "";
         } finally { clearTimeout(timeout); }
       }
@@ -117,13 +121,15 @@ export class PersonaSpeech implements SpeechOutput {
   private fallbackToBrowser(replayAll = false) {
     if (this.useFallback) return;
     this.useFallback = true; this.fallbackWaiting = true; this.controller?.abort();
-    this.fallbackBuffer = replayAll ? this.fullTurn : [this.unreadCurrentText(), ...this.sentences, this.buffer].filter(Boolean).join(" ");
+    const remaining = [...this.sentences, this.buffer].filter(Boolean).join(" ");
+    this.fallbackBuffer = replayAll ? this.fullTurn : remaining;
     this.sentences = []; this.buffer = "";
     if (replayAll) this.queue.stopAll();
     this.callbacks.onNotice?.("Giọng người phỏng vấn chưa sẵn sàng hoặc bị gián đoạn. Đang dùng giọng hệ thống; bạn vẫn có thể tiếp tục nói chuyện.");
     const generation = this.generation;
     void this.queue.whenIdle().then(() => {
       if (generation !== this.generation) return;
+      if (!replayAll) this.fallbackBuffer = [this.unreadCurrentText(), remaining].filter(Boolean).join(" ");
       this.fallbackWaiting = false;
       const speech = this.browser(); speech.begin(); speech.push(this.fallbackBuffer); this.fallbackBuffer = "";
       if (this.finished) speech.finish();

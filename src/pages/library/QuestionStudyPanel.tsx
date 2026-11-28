@@ -43,7 +43,8 @@ export default function QuestionStudyPanel({ questionId, onSaved, onClose }: {
         <legend>Mức độ ghi nhớ</legend>
         <div className="question-study__status-options">
           {(Object.entries(studyLabels) as [QuestionStudyStatus, string][]).map(([value, label]) => <label key={value}
-            className={`question-study__status-choice ${status === value ? "question-study__status-choice--selected" : ""}`}>
+            data-study-status={value}
+            className={`question-study__status-choice question-library__study-status ${status === value ? "question-study__status-choice--selected" : ""}`}>
             <input type="radio" name={`study-status-${questionId}`} value={value} checked={status === value} onChange={() => setStatus(value)} />
             <span>{label}</span>
           </label>)}

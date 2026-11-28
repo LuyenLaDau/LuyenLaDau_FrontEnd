@@ -3,6 +3,7 @@ import { FiArrowRight, FiClock, FiCode, FiFileText, FiMessageSquare, FiRefreshCw
 import { useAuth } from "../../hooks/useAuth";
 import { useDashboardOverview } from "../../hooks/useDashboardOverview";
 import "./DashboardPage.css";
+import "../../styles/workspaces.css";
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -15,7 +16,7 @@ export default function DashboardPage() {
     { label: "Phút luyện phỏng vấn", value: data.interviewMinutes, icon: FiClock },
   ] : [];
 
-  return <div className="dashboard dashboard--overview">
+  return <div className="dashboard dashboard--overview practice-workspace">
     <header className="dashboard__header">
       <div>
         <h1 className="dashboard__title">Xin chào, {user?.username || "bạn"}</h1>
