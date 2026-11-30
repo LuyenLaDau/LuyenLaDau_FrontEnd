@@ -62,10 +62,10 @@ export default function HomePage() {
                 <FiArrowRight size={16} />
               </Link>
               <Link
-                to={user ? ROUTES.DASHBOARD : ROUTES.REGISTER}
+                to={user ? "/interviews" : "/try-interview"}
                 className="btn-outline-charcoal"
               >
-                {user ? "VỀ DASHBOARD" : "TẠO TÀI KHOẢN MIỄN PHÍ"}
+                {user ? "LUYỆN PHỎNG VẤN" : "THỬ PHỎNG VẤN MIỄN PHÍ"}
               </Link>
             </div>
           </div>

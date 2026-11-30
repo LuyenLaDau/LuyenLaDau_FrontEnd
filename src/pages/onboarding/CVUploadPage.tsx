@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "../../components";
 import { FiUpload } from "react-icons/fi";
 import { interviewService } from "../../services";
+import { trialService } from "../../services/trialService";
 import { getApiErrorMessage } from "../../utils/apiError";
 import { activateOnKeyboard } from "../../utils/keyboard";
 import "./CVUploadPage.css";
@@ -12,7 +13,7 @@ import "../../styles/workspaces.css";
  * CVUploadPage - Welcome & CV Upload (Onboarding Step 1)
  * Drag-and-drop CV upload with file validation
  */
-export default function CVUploadPage() {
+export default function CVUploadPage({ isTrial = false }: { isTrial?: boolean }) {
   const [isDragging, setIsDragging] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [isParsing, setIsParsing] = useState(false);
@@ -60,9 +61,10 @@ export default function CVUploadPage() {
     if (!file) { setError("Vui lòng chọn CV trước khi tiếp tục."); return; }
     setIsParsing(true); setError("");
     try {
-      const parsed = await interviewService.parseCv(file);
+      if (isTrial) await trialService.bootstrap();
+      const parsed = isTrial ? await trialService.parseInterviewCv(file) : await interviewService.parseCv(file);
       if (parsed.status !== "success" || !parsed.markdown_text) throw new Error("Chưa đọc được nội dung CV.");
-      navigate("/setup", { state: { cvMarkdown: parsed.markdown_text } });
+      navigate(isTrial ? "/try-interview/setup" : "/setup", { state: { cvMarkdown: parsed.markdown_text } });
     } catch (failure) { setError(getApiErrorMessage(failure, "Không thể đọc CV. Vui lòng thử lại.")); }
     finally { setIsParsing(false); }
   };

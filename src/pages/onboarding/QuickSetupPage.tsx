@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FiArrowLeft, FiArrowRight, FiCheck, FiClock, FiFileText, FiMessageSquare, FiShield, FiTarget, FiUser, FiUserCheck } from "react-icons/fi";
 import { interviewService } from "../../services";
+import { trialService } from "../../services/trialService";
 import type { PersonaResponse } from "../../types";
 import { getApiErrorMessage } from "../../utils/apiError";
 import { AiAccessNotice, AiAccessProvider } from "../../hooks/AiAccessProvider";
@@ -19,15 +20,20 @@ const focusOptions = [
   { value: "Culture Fit", label: "Văn hóa và làm việc nhóm" },
 ];
 
-/** Isolated onboarding UI. Authentication remains the temporary transport. */
-export default function QuickSetupPage() {
-  return <AiAccessProvider><TrialSetup /><AiAccessNotice /></AiAccessProvider>;
+/** Reuse the setup UI for both account onboarding and the guest trial flow. */
+export default function QuickSetupPage({ isTrial = false }: { isTrial?: boolean }) {
+  if (isTrial) return <TrialSetup isTrial allowed />;
+  return <AiAccessProvider><AuthenticatedQuickSetup /><AiAccessNotice /></AiAccessProvider>;
 }
 
-function TrialSetup() {
+function AuthenticatedQuickSetup() {
+  const { allowed } = useAiAccess();
+  return <TrialSetup allowed={allowed} />;
+}
+
+function TrialSetup({ isTrial = false, allowed }: { isTrial?: boolean; allowed: boolean }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { allowed } = useAiAccess();
   const cvMarkdown = (location.state as { cvMarkdown?: string } | null)?.cvMarkdown || "";
   const [step, setStep] = useState<2 | 3>(2);
   const setupRoot = useRef<HTMLElement>(null);
@@ -60,9 +66,30 @@ function TrialSetup() {
   }, [attempt, cvMarkdown]);
   const persona = personas.find(item => item.code === personaCode);
   const valid = !!cvMarkdown && !!persona && focus.length > 0 && !loading;
-  const start = () => {
-    if (!valid || !allowed || (strict && !cameraReady) || started.current) return;
+  const start = async () => {
+    if (!valid || !allowed || (!isTrial && strict && !cameraReady) || started.current) return;
     started.current = true; setStarting(true);
+    if (isTrial) {
+      try {
+        const session = await trialService.startInterview({
+          startRequestId: requestId.current,
+          interviewMode: "chat",
+          personaCode,
+          targetRole: "Software Engineer",
+          seniorityLevel: "FRESHER",
+          durationMinutes: 10,
+          focusAreas: focus,
+          strictMode: false,
+          language: "vi",
+          cvMarkdown,
+        });
+        navigate(`/try-interview/session/${session.sessionId}`);
+      } catch (failure) {
+        started.current = false; setStarting(false);
+        setError(getApiErrorMessage(failure, "Chưa thể bắt đầu buổi phỏng vấn dùng thử."));
+      }
+      return;
+    }
     // Do not change the main setup or write its sessionStorage preferences.
     navigate("/interviews/session", { state: {
       isInitializing: true, isTrial: true,
@@ -74,7 +101,7 @@ function TrialSetup() {
   };
   if (!cvMarkdown) return <section className="guest-setup practice-workspace">
     <h1>Chọn CV để bắt đầu</h1><p>Bước 1 cần hoàn tất trước khi cấu hình buổi phỏng vấn.</p>
-    <Link className="guest-setup__primary" to="/cv-upload">Quay lại bước chọn CV</Link>
+    <Link className="guest-setup__primary" to={isTrial ? "/try-interview" : "/cv-upload"}>Quay lại bước chọn CV</Link>
   </section>;
   return <section ref={setupRoot} className="mis-setup guest-setup practice-workspace" aria-labelledby="guest-setup-title">
     <header className="mis-setup__header">
@@ -110,7 +137,7 @@ function TrialSetup() {
             <div className="mis-setup__mode-grid"><div className="mis-setup__mode-card mis-setup__mode-card--active guest-setup__chat-mode"><FiMessageSquare size={22} className="mis-setup__mode-icon" aria-hidden="true" /><div><h3 className="mis-setup__mode-title">Phỏng vấn bằng Chat</h3><p className="mis-setup__mode-sub">Trả lời câu hỏi bằng văn bản, dựa trên nội dung CV của bạn.</p></div><FiCheck aria-hidden="true" /></div></div>
           </fieldset>
           <fieldset><legend className="mis-setup__label"><FiClock aria-hidden="true" /> Thời lượng mong muốn</legend><div className="mis-setup__scope-grid">
-            {([5, 10, 15] as const).map(minutes => <label key={minutes} className={`mis-setup__scope-btn guest-setup__choice ${duration === minutes ? "mis-setup__scope-btn--active" : ""}`}>
+            {(isTrial ? [10] as const : [5, 10, 15] as const).map(minutes => <label key={minutes} className={`mis-setup__scope-btn guest-setup__choice ${duration === minutes ? "mis-setup__scope-btn--active" : ""}`}>
               <input className="guest-setup__choice-input" type="radio" name="trial-duration" aria-label={`${minutes} phút`} checked={duration === minutes} onChange={() => setDuration(minutes)} />
               {minutes === 5 ? "Nhanh" : minutes === 10 ? "Trung bình" : "Tiêu chuẩn"} ({minutes} phút)
             </label>)}
@@ -123,7 +150,7 @@ function TrialSetup() {
           </div><p className="guest-setup__hint">Chọn ít nhất một khía cạnh bạn muốn luyện tập.</p></fieldset>
           {!focus.length && <p className="guest-setup__validation" role="status">Chọn ít nhất một khía cạnh trọng tâm để tiếp tục.</p>}
         </div>
-        <div className="mis-setup__card-footer"><Link className="mis-setup__btn mis-setup__btn--ghost" to="/cv-upload"><FiArrowLeft aria-hidden="true" /> Chọn CV khác</Link><button type="button" className="mis-setup__btn mis-setup__btn--gold guest-setup__primary" disabled={!valid} onClick={() => { setCameraReady(false); setStep(3); }}>Tiếp tục: Xem lại cấu hình <FiArrowRight aria-hidden="true" /></button></div>
+          <div className="mis-setup__card-footer"><Link className="mis-setup__btn mis-setup__btn--ghost" to={isTrial ? "/try-interview" : "/cv-upload"}><FiArrowLeft aria-hidden="true" /> Chọn CV khác</Link><button type="button" className="mis-setup__btn mis-setup__btn--gold guest-setup__primary" disabled={!valid} onClick={() => { setCameraReady(false); setStep(3); }}>Tiếp tục: Xem lại cấu hình <FiArrowRight aria-hidden="true" /></button></div>
       </div> : <div className="mis-setup__card">
         <div className="mis-setup__card-header"><h2 className="mis-setup__card-title">Xác Nhận & Khởi Tạo Phỏng Vấn</h2><span className="mis-setup__card-sub">Kiểm tra lại toàn bộ cấu hình trước khi mở phòng phỏng vấn thực tế.</span></div>
         <div className="mis-setup__body guest-setup__sections">
@@ -135,7 +162,7 @@ function TrialSetup() {
               ["Hình thức giám sát", strict ? "Chế Độ Nghiêm Ngặt (Camera)" : "Phỏng Vấn Thường"],
             ].map(([key, value]) => <div className="mis-setup__summary-row" key={key}><dt className="mis-setup__summary-key">{key}:</dt><dd className="mis-setup__summary-val">{value}</dd></div>)}
           </dl>
-          <fieldset><legend className="mis-setup__label">Hình thức phỏng vấn & giám sát</legend><div className="proctor-choice-grid">
+          {isTrial ? <div className="guest-setup__context"><FiMessageSquare aria-hidden="true" /><span><strong>Buổi dùng thử: Chat · 10 phút</strong> · Camera và các chế độ giám sát không bật trong lượt dùng thử.</span><FiCheck aria-hidden="true" /></div> : <><fieldset><legend className="mis-setup__label">Hình thức phỏng vấn & giám sát</legend><div className="proctor-choice-grid">
             {[false, true].map(isStrict => <label key={String(isStrict)} className={`proctor-choice-card guest-setup__choice ${strict === isStrict ? `proctor-choice-card--active-${isStrict ? "strict" : "standard"}` : ""}`}>
               <input className="guest-setup__choice-input" type="radio" name="trial-mode" aria-label={isStrict ? "Nghiêm ngặt (chat và giám sát camera)" : "Phỏng vấn chat"} checked={strict === isStrict} onChange={() => { setStrict(isStrict); setCameraReady(false); }} />
               <span className="proctor-choice-card__header"><span className={`proctor-choice-card__tag ${isStrict ? "proctor-choice-card__tag--strict" : ""}`}>{isStrict ? "QUY CHẾ NGHIÊM NGẶT" : "TIÊU CHUẨN // CHAT"}</span><span className={`proctor-choice-card__badge proctor-choice-card__badge--${strict === isStrict ? `active-${isStrict ? "strict" : "standard"}` : "inactive"}`}>{strict === isStrict ? "✓ ĐÃ CHỌN" : "CHỌN"}</span></span>
@@ -143,7 +170,7 @@ function TrialSetup() {
               <span className="proctor-choice-card__desc">{isStrict ? "Chat và giám sát camera, kiểm tra độ tập trung và tác phong trong buổi phỏng vấn." : "Tập trung rèn luyện câu trả lời bằng văn bản, không bắt buộc bật camera giám sát."}</span>
             </label>)}
           </div></fieldset>
-          {strict && <TrialCameraCheck onReady={setCameraReady} />}
+          {strict && <TrialCameraCheck onReady={setCameraReady} />}</>}
         </div>
         <div className="mis-setup__card-footer"><button type="button" className="mis-setup__btn mis-setup__btn--ghost" disabled={starting} onClick={() => { setCameraReady(false); setStep(2); }}><FiArrowLeft aria-hidden="true" /> Quay lại cấu hình</button><button type="button" className="mis-setup__btn mis-setup__btn--gold guest-setup__primary" disabled={!valid || !allowed || starting || (strict && !cameraReady)} onClick={start}><FiUserCheck aria-hidden="true" />{starting ? "Đang mở phiên..." : "Bắt đầu phỏng vấn"}</button></div>
       </div>}

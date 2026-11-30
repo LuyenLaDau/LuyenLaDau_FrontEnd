@@ -10,7 +10,8 @@ export default function Footer() {
   const location = useLocation();
   const currentYear = new Date().getFullYear();
   const isHomePage = location.pathname === ROUTES.HOME;
-  const isTrialPage = ["/try-cv", "/cv-upload", "/setup"].includes(location.pathname);
+  const isTrialPage = ["/try-cv", "/cv-upload", "/setup"].includes(location.pathname)
+    || location.pathname.startsWith("/try-cv/") || location.pathname === "/try-interview" || location.pathname.startsWith("/try-interview/");
 
   const footerLinks = {
     product: [

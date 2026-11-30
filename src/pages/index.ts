@@ -12,6 +12,8 @@ export {
 export { default as QuestionBankPage } from "./library/QuestionBankPage";
 export { default as HomePage } from "./home/HomePage";
 export { default as TrialCVPage } from "./home/TrialCVPage";
+export { default as TrialCvResultPage } from "./home/TrialCvResultPage";
+export { TrialInterviewSetupPage, TrialInterviewRoomPage, TrialInterviewResultPage } from "./home/TrialInterviewPages";
 export { default as CVScannerPage } from "./cv/CVScannerPage";
 export { default as PerformancePage } from "./performance/PerformancePage";
 export { default as RubricsPage } from "./rubrics/RubricsPage";

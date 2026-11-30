@@ -23,3 +23,11 @@ it.each([false, true])("keeps both trial header actions and the homepage chrome 
   expect(within(footer).getByRole("link", { name: "CV Scanner (ATS)" }).getAttribute("href")).toBe("/#features");
   expect(screen.getByRole("heading", { name: "Đánh giá CV với AI" })).toBeTruthy();
 });
+
+it("uses the trial chrome on a CV result deep link", () => {
+  render(<MemoryRouter initialEntries={["/try-cv/result/report-42"]}><Routes>
+    <Route element={<PublicLayout />}><Route path="/try-cv/result/:id" element={<p>Result</p>} /></Route>
+  </Routes></MemoryRouter>);
+  expect(screen.getByRole("banner").className).toBe("header-academic");
+  expect(screen.getByRole("contentinfo").className).toBe("footer-academic");
+});

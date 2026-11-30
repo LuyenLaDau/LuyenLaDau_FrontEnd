@@ -1,0 +1,20 @@
+.trial-upgrade__backdrop { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; padding:1rem; background:rgb(20 22 31 / 58%); }
+.trial-upgrade { position:relative; width:min(100%, 34rem); padding:2rem; color:var(--color-primary); background:var(--workspace-paper); border:2px solid var(--color-primary); box-shadow:var(--shadow-surface); font-family:var(--font-body); }
+.trial-upgrade__eyebrow { font-size:.8rem; font-weight:800; letter-spacing:.06em; }
+.trial-upgrade__close { position:absolute; top:.75rem; right:.75rem; display:grid; place-items:center; width:2.5rem; height:2.5rem; color:var(--color-primary); background:var(--workspace-paper); border:2px solid var(--color-primary); box-shadow:var(--shadow-control); cursor:pointer; }
+.trial-upgrade__features { display:grid; gap:.75rem; padding:0; margin:1.5rem 0; list-style:none; }
+.trial-upgrade__features li { display:flex; align-items:center; gap:.75rem; }
+.trial-upgrade__features svg { flex:none; color:var(--color-secondary); }
+.trial-upgrade__actions { display:flex; flex-wrap:wrap; gap:.75rem; }
+.trial-upgrade__actions a { display:inline-flex; justify-content:center; padding:.75rem 1rem; border:2px solid var(--color-primary); color:var(--color-primary); font-weight:800; text-decoration:none; box-shadow:var(--shadow-control); }
+.trial-upgrade__primary { background:var(--color-secondary); }
+.trial-upgrade__secondary { background:var(--color-primary-50); }
+.trial-upgrade__later { margin-top:1rem; padding:.5rem 0; color:var(--color-primary); background:transparent; border:0; text-decoration:underline; cursor:pointer; font:inherit; }
+.trial-upgrade :focus-visible { outline:2px solid var(--color-secondary); outline-offset:3px; }
+.trial-result__header { margin-bottom:1.5rem; padding-bottom:1rem; border-bottom:2px solid var(--color-primary); }
+.trial-result__header h1 { font:800 1.85rem/1.4 var(--font-headline); text-transform:uppercase; }
+.trial-result__eyebrow { font-weight:800; letter-spacing:.06em; }
+.trial-result__card { padding:1.75rem; background:var(--workspace-paper); border:2px solid var(--color-primary); box-shadow:var(--shadow-surface); }
+.trial-result__score { display:block; font:800 3rem/1.1 var(--font-headline); color:var(--color-secondary); }
+.trial-result__scores { display:flex; flex-wrap:wrap; gap:1rem; padding-top:1rem; border-top:1px solid var(--workspace-rule); }
+@media (max-width: 36rem) { .trial-upgrade { padding:1.5rem 1.1rem; } .trial-upgrade__actions { display:grid; } }

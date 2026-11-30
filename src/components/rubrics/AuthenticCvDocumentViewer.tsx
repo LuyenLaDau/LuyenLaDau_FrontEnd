@@ -64,8 +64,8 @@ export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps>
     let task: ReturnType<typeof pdfjsLib.getDocument> | undefined;
     void (async () => {
       // Only attach credentials to our private document endpoint.
-      if (!/^\/evaluations\/cv\/[0-9a-f-]+\/document$/i.test(fileUrl)) throw new Error("Unsupported document URL");
-      const response = await apiClient.get<Blob>(fileUrl, { responseType: "blob", signal: controller.signal });
+      if (!/^\/(?:evaluations|trials)\/cv\/[0-9a-f-]+\/document$/i.test(fileUrl)) throw new Error("Unsupported document URL");
+      const response = await apiClient.get<Blob>(fileUrl, { responseType: "blob", signal: controller.signal, withCredentials: true });
       if (controller.signal.aborted) return;
       blobUrl = URL.createObjectURL(response.data);
       const bytes = new Uint8Array(await response.data.arrayBuffer());
@@ -112,7 +112,7 @@ export const AuthenticCvDocumentViewer: React.FC<AuthenticCvDocumentViewerProps>
     setIsExporting(true);
     setExportError("");
     try {
-      await downloadEvaluatedCvPdf(evaluationId, fileName, annotations);
+      await downloadEvaluatedCvPdf(evaluationId, fileName, annotations, undefined, undefined, fileUrl?.startsWith("/trials/") ? "trial" : "account");
     } catch {
       setExportError("Không thể tạo CV đánh giá. Vui lòng thử lại.");
     } finally {

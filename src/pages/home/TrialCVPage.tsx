@@ -3,8 +3,9 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { FiAlertCircle, FiArrowLeft, FiArrowRight, FiCheck, FiFileText, FiLoader, FiLock, FiUpload, FiX } from "react-icons/fi";
 import { useAuth } from "../../hooks/useAuth";
 import { cvEvaluationService } from "../../services/cvEvaluationService";
-import { deleteCvDraft, loadCvDraft, saveCvDraft } from "../../utils/cvDraftStore";
+import { deleteCvDraft, loadCvDraft } from "../../utils/cvDraftStore";
 import { getApiErrorMessage } from "../../utils/apiError";
+import { trialService } from "../../services/trialService";
 import "./TrialCVPage.css";
 import "../../styles/workspaces.css";
 
@@ -51,32 +52,33 @@ export default function TrialCVPage() {
     setFile(candidate); setError(""); scanRequest.current = null;
   };
 
-  const continueWithAuth = async (path: "/login" | "/register") => {
-    if (busy.current || isAuthLoading || isRestoring) return;
-    busy.current = true; setIsSubmitting(true); setError("");
-    try {
-      const id = file ? await saveCvDraft({ file, targetRole, jobDescription }, draftId || undefined) : null;
-      if (mounted.current) navigate(path, { state: { from: id ? `/try-cv?draft=${encodeURIComponent(id)}` : "/try-cv" } });
-    } catch {
-      if (mounted.current) setError("Không thể giữ tạm file. Bạn có thể đăng nhập bằng liên kết bên dưới rồi chọn CV lại.");
-    } finally { busy.current = false; if (mounted.current) setIsSubmitting(false); }
-  };
-
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy.current || isAuthLoading || isRestoring) return;
     if (!file) { setError("Vui lòng chọn CV trước khi tiếp tục."); return; }
     if (!targetRole.trim()) { setError("Vui lòng nhập vị trí ứng tuyển để đánh giá CV."); return; }
-    if (!isAuthenticated) { await continueWithAuth("/login"); return; }
     busy.current = true; setIsSubmitting(true); setError("");
     const role = targetRole.trim(), jd = jobDescription.trim();
     if (scanRequest.current?.file !== file || scanRequest.current.role !== role || scanRequest.current.jd !== jd) {
       scanRequest.current = { file, role, jd, id: crypto.randomUUID() };
     }
     try {
-      const result = await cvEvaluationService.rateCv(file, role, jd, scanRequest.current.id);
+      let resultId: string;
+      if (isAuthenticated) {
+        const result = await cvEvaluationService.rateCv(file, role, jd, scanRequest.current.id);
+        resultId = result.id;
+      } else {
+        await trialService.bootstrap();
+        const status = await trialService.status();
+        if (status.cvReview.resultId && status.cvReview.status === "SUCCEEDED") {
+          navigate(`/try-cv/result/${status.cvReview.resultId}`, { replace: true });
+          return;
+        }
+        const result = await trialService.rateCv(file, role, jd, scanRequest.current.id);
+        resultId = result.id;
+      }
       if (draftId) await deleteCvDraft(draftId).catch(() => undefined);
-      if (mounted.current) navigate(`/rubrics/review/${result.id}`);
+      if (mounted.current) navigate(isAuthenticated ? `/rubrics/review/${resultId}` : `/try-cv/result/${resultId}`);
     } catch (failure) {
       if (mounted.current) setError(getApiErrorMessage(failure, "Chưa thể đánh giá CV. Vui lòng thử lại; tệp bạn chọn vẫn được giữ ở đây."));
     } finally { busy.current = false; if (mounted.current) setIsSubmitting(false); }
@@ -88,13 +90,12 @@ export default function TrialCVPage() {
     if (candidate) chooseFile(candidate);
   };
   const disabled = isSubmitting || isAuthLoading || isRestoring;
-  const authState = { from: "/try-cv" };
-
   return <section className="trial trial--scanner practice-workspace" aria-labelledby="trial-title">
     <Link to="/" className="trial__back"><FiArrowLeft size={15} /> Về trang chủ</Link>
     <header className="trial__header">
       <h1 className="trial__title" id="trial-title">Đánh giá CV với AI</h1>
       <p className="trial__subtitle">Nhận phản hồi về nội dung hồ sơ và mức độ phù hợp với vị trí ứng tuyển. Bắt đầu bằng CV của bạn.</p>
+      {!isAuthenticated && <p className="trial__auth-note">Bạn có 1 lượt đánh giá CV và 1 buổi phỏng vấn miễn phí, không cần tài khoản. Đăng ký hoặc đăng nhập để tiếp tục sử dụng sau lượt thử.</p>}
     </header>
 
     <div className="trial__workspace">
@@ -129,27 +130,27 @@ export default function TrialCVPage() {
             onChange={event => setJobDescription(event.target.value)} /></div>
         {error && <p className="trial__error" role="alert"><FiAlertCircle size={17} /><span>{error}</span></p>}
         {isSubmitting && <p className="trial__progress-status" role="status"><FiLoader size={17} className="trial__spinner" />
-          {isAuthenticated ? "Đang phân tích CV. Bạn có thể giữ trang này mở để nhận báo cáo." : "Đang chuẩn bị hồ sơ để tiếp tục sau đăng nhập..."}</p>}
+          {isAuthenticated ? "Đang phân tích CV. Bạn có thể giữ trang này mở để nhận báo cáo." : "Đang phân tích CV dùng thử..."}</p>}
         <button className="trial__submit" type="submit" disabled={disabled || !file}>
-          {isSubmitting ? <FiLoader size={18} className="trial__spinner" /> : isAuthenticated ? <FiFileText size={18} /> : <FiLock size={17} />}
-          {isSubmitting ? "Đang xử lý..." : isAuthenticated ? "Đánh giá CV" : "Đăng nhập để đánh giá CV"}
+          {isSubmitting ? <FiLoader size={18} className="trial__spinner" /> : <FiFileText size={18} />}
+          {isSubmitting ? "Đang xử lý..." : "Đánh giá CV"}
           {!isSubmitting && <FiArrowRight size={18} />}
         </button>
-        <p className="trial__privacy-note"><FiLock size={14} /> Kết quả được lưu riêng trong tài khoản của bạn.</p>
-        {!isAuthenticated && <p className="trial__auth-note">Bạn có thể khôi phục tệp trên trình duyệt này trong 30 phút để tiếp tục sau đăng nhập.</p>}
+        <p className="trial__privacy-note"><FiLock size={14} /> Kết quả dùng thử được giữ riêng trong trình duyệt này.</p>
       </form>
 
       <aside className="trial__guide" aria-label="Quy trình đánh giá CV">
         <span className="trial__guide-label">TỪ CV ĐẾN BÁO CÁO</span><h2>Biết cần cải thiện ở đâu.</h2>
         <ol className="trial__steps">
           <li><span>1</span><div><h3>Chọn hồ sơ</h3><p>Tải CV và thêm vị trí bạn muốn ứng tuyển.</p></div></li>
-          <li><span>2</span><div><h3>{isAuthenticated ? "Gửi đánh giá" : "Đăng nhập"}</h3><p>{isAuthenticated ? "Gửi hồ sơ để AI phân tích nội dung." : "Quay lại với file đã chọn, sẵn sàng gửi đánh giá."}</p></div></li>
+          <li><span>2</span><div><h3>Gửi đánh giá</h3><p>Gửi hồ sơ để AI phân tích nội dung.</p></div></li>
           <li><span>3</span><div><h3>Xem phản hồi</h3><p>Đọc điểm đánh giá, nhận xét và gợi ý chỉnh sửa CV.</p></div></li>
         </ol>
         <div className="trial__guide-footer"><FiCheck size={17} /><p>Dùng CV và mô tả công việc của chính bạn để nhận phản hồi phù hợp.</p></div>
         {isAuthenticated ? <Link className="trial__history-link" to="/rubrics">Xem lịch sử đánh giá <FiArrowRight size={15} /></Link> :
-          <div className="trial__auth-links"><p>Chưa có tài khoản?</p><button type="button" disabled={disabled} onClick={() => { void continueWithAuth("/register"); }}>Tạo tài khoản <FiArrowRight size={15} /></button>
-            <Link to="/login" state={authState}>Đăng nhập trước, chọn CV sau</Link></div>}
+          <div className="trial__auth-links"><p>Sau lượt thử, đăng ký hoặc đăng nhập để tiếp tục dùng sản phẩm.</p>
+            <Link to="/register" state={{ from: "/rubrics" }}>Tạo tài khoản <FiArrowRight size={15} /></Link>
+            <Link to="/login" state={{ from: "/rubrics" }}>Đăng nhập</Link></div>}
       </aside>
     </div>
   </section>;

@@ -1,4 +1,8 @@
 .cvr-page.cvr-page--report { height: auto; max-height: none; overflow: visible; border: 1px solid #d8d4c8; container-type: inline-size; }
+.cvr-page--trial { width: calc(100% - 3rem); max-width: 1500px; margin: 2rem auto; }
+.cvr-trial-notice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; padding: 1rem 1.5rem; border-top: 1px solid #d8d4c8; background: var(--workspace-paper); }
+.cvr-trial-notice p { margin: 0; }
+.cvr-trial-notice a { text-decoration: none; }
 .cvr-page--report .cvr-header { height: auto; min-height: 7rem; gap: 1.5rem; padding: 1.5rem; }
 .cvr-page--report .cvr-header__left, .cvr-page--report .cvr-header__info { min-width: 0; }
 .cvr-page--report .cvr-header__title { overflow-wrap: anywhere; }

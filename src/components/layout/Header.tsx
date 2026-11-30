@@ -11,7 +11,8 @@ export default function Header() {
   const location = useLocation();
   const { user } = useAuth();
   const isHomePage = location.pathname === ROUTES.HOME;
-  const isTrialPage = ["/try-cv", "/cv-upload", "/setup"].includes(location.pathname);
+  const isTrialPage = ["/try-cv", "/cv-upload", "/setup"].includes(location.pathname)
+    || location.pathname.startsWith("/try-cv/") || location.pathname === "/try-interview" || location.pathname.startsWith("/try-interview/");
 
   if (isHomePage || isTrialPage) {
     return (

@@ -248,15 +248,65 @@ function downloadBlob(blob: Blob, fileName: string, report = false): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-export async function downloadEvaluatedCvPdf(
+const activeExports = new Map<string, Promise<void>>();
+
+export function downloadEvaluatedCvPdf(
   evaluationId: string,
   fileName: string,
   annotations: CvAnnotation[],
   structured?: CvStructuredData | null,
   report?: CvEvaluationDetailResponse,
+  scope: "account" | "trial" = "account",
+): Promise<void> {
+  const key = `${scope}:${evaluationId}`;
+  const active = activeExports.get(key);
+  if (active) return active;
+  const operation = exportCvPdf(evaluationId, fileName, annotations, structured, report, scope)
+    .finally(() => activeExports.delete(key));
+  activeExports.set(key, operation);
+  return operation;
+}
+
+async function appendNotePages(pdf: import("pdf-lib").PDFDocument, groups: PlacedNote[][], title: string): Promise<void> {
+  if (!groups.some(group => group.length)) return;
+  let sheet = canvas(1190, 1684);
+  let ctx = sheet.getContext("2d")!;
+  let y = 100;
+  const heading = () => {
+    ctx.fillStyle = "#fffdf8"; ctx.fillRect(0, 0, sheet.width, sheet.height);
+    ctx.fillStyle = "#4b5563"; ctx.font = "bold 24px 'Be Vietnam Pro', sans-serif";
+    ctx.fillText(title, 70, 55);
+  };
+  heading();
+  for (const note of groups.flat()) {
+    for (const [index, lines] of note.lines.entries()) {
+      const font = `${index === 0 ? "bold" : "normal"} 20px 'Be Vietnam Pro', sans-serif`;
+      ctx.font = font;
+      for (const line of linesFor(ctx, lines.join(" "), 1050)) {
+        if (y + 28 > sheet.height - 60) {
+          await addCanvasPage(pdf, sheet);
+          sheet = canvas(1190, 1684); ctx = sheet.getContext("2d")!; heading(); y = 100;
+        }
+        ctx.font = font; ctx.fillStyle = colorFor(note.annotation); ctx.fillText(line, 70, y); y += 28;
+      }
+      y += 6;
+    }
+    y += 18;
+  }
+  await addCanvasPage(pdf, sheet);
+}
+
+async function exportCvPdf(
+  evaluationId: string,
+  fileName: string,
+  annotations: CvAnnotation[],
+  structured?: CvStructuredData | null,
+  report?: CvEvaluationDetailResponse,
+  scope: "account" | "trial" = "account",
 ): Promise<void> {
   const { PDFDocument } = await import("pdf-lib");
   const outputPdf = await PDFDocument.create();
+  const appendices: Array<{ groups: PlacedNote[][]; title: string }> = [];
   try {
     await document.fonts.load("20px 'Be Vietnam Pro'", "Nhận xét đánh giá tiếng Việt");
     await document.fonts.load("bold 20px 'Be Vietnam Pro'", "Nhận xét đánh giá tiếng Việt");
@@ -296,10 +346,8 @@ export async function downloadEvaluatedCvPdf(
       const width = exactIndex >= 0 ? measure.measureText(phrase).width : measure.measureText(line).width;
       assigned[pageIndex].push({ annotation, index, boxes: [{ x, y: 68 + (lineIndex % 44) * 35, width, height: 27 }] });
     });
-    let lastBase: HTMLCanvasElement | undefined;
     for (let pageIndex = 0; pageIndex < pageCount; pageIndex++) {
       const base = canvas(1190, 1684);
-      lastBase = base;
       const ctx = base.getContext("2d")!;
       ctx.fillStyle = "#fffdf8";
       ctx.fillRect(0, 0, base.width, base.height);
@@ -307,38 +355,27 @@ export async function downloadEvaluatedCvPdf(
       ctx.font = "22px 'Be Vietnam Pro', sans-serif";
       allLines.slice(pageIndex * 44, (pageIndex + 1) * 44).forEach((line, index) => ctx.fillText(line, 65, 90 + index * 35));
       const notes = layoutNotes(measure, assigned[pageIndex], base.height);
-      for (const [groupIndex, group] of notes.entries()) {
+      for (const group of notes.slice(0, 1)) {
         const output = canvas(base.width + NOTE_WIDTH, base.height);
         const outputCtx = output.getContext("2d")!;
         outputCtx.fillStyle = "#fffdf8";
         outputCtx.fillRect(0, 0, output.width, output.height);
         outputCtx.drawImage(base, 0, 0);
-        drawPenMarks(output, groupIndex === 0 ? assigned[pageIndex] : group.flatMap(note => note.match ? [note.match] : []));
+        drawPenMarks(output, assigned[pageIndex]);
         drawNotes(outputCtx, group, base.width);
         await addCanvasPage(outputPdf, output);
       }
+      appendices.push({ groups: notes.slice(1), title: `NHẬN XÉT TIẾP · TRANG CV ${pageIndex + 1}` });
     }
-    if (lastBase && unplaced.length) {
+    if (unplaced.length) {
       const looseMatches = unplaced.map((annotation, index) => ({ annotation, index, boxes: [{ x: 0, y: 48, width: 0, height: 0 }] }));
-      for (const notes of layoutNotes(measure, looseMatches, lastBase.height)) {
-        const output = canvas(lastBase.width + NOTE_WIDTH, lastBase.height);
-        const ctx = output.getContext("2d")!;
-        ctx.fillStyle = "#fffdf8";
-        ctx.fillRect(0, 0, output.width, output.height);
-        ctx.drawImage(lastBase, 0, 0);
-        ctx.fillStyle = "#4b5563";
-        ctx.font = "bold 16px 'Be Vietnam Pro', sans-serif";
-        ctx.fillText("NHẬN XÉT CHƯA XÁC ĐỊNH VỊ TRÍ", lastBase.width + 18, 30);
-        drawNotes(ctx, notes.map(note => ({ ...note, match: undefined })), lastBase.width);
-        await addCanvasPage(outputPdf, output);
-      }
+      appendices.push({ groups: layoutNotes(measure, looseMatches, 1684), title: "NHẬN XÉT CHƯA XÁC ĐỊNH VỊ TRÍ" });
     }
   } else {
-    const original = await cvEvaluationService.downloadOriginal(evaluationId);
+    const original = await cvEvaluationService.downloadOriginal(evaluationId, scope);
     const task = pdfjsLib.getDocument({ data: new Uint8Array(await original.arrayBuffer()) });
     const sourcePdf = await task.promise;
     const matched = new Set<number>();
-    let lastBase: HTMLCanvasElement | undefined;
     try {
       for (let pageNumber = 1; pageNumber <= sourcePdf.numPages; pageNumber++) {
         const page = await sourcePdf.getPage(pageNumber);
@@ -347,53 +384,38 @@ export async function downloadEvaluatedCvPdf(
         const base = canvas(pageWidth, viewport.height);
         const baseContext = base.getContext("2d")!;
         await page.render({ canvas: base, canvasContext: baseContext, viewport }).promise;
-        lastBase = base;
         const candidates = await pageMatches(page, viewport, annotations);
         const pageAnnotations = candidates.filter(match => !matched.has(match.index));
         pageAnnotations.forEach(match => matched.add(match.index));
         const measure = canvas(1, 1).getContext("2d")!;
         const notePages = layoutNotes(measure, pageAnnotations, base.height);
-        for (const [groupIndex, notes] of notePages.entries()) {
+        for (const notes of notePages.slice(0, 1)) {
           const output = canvas(pageWidth + NOTE_WIDTH, base.height);
           const ctx = output.getContext("2d")!;
           ctx.fillStyle = "#fffdf8";
           ctx.fillRect(0, 0, output.width, output.height);
           ctx.drawImage(base, 0, 0);
-          drawPenMarks(output, groupIndex === 0 ? pageAnnotations : notes.flatMap(note => note.match ? [note.match] : []));
-          if (groupIndex > 0) {
-            ctx.fillStyle = "#4b5563";
-            ctx.font = "bold 16px 'Be Vietnam Pro', sans-serif";
-            ctx.fillText(`TRANG CV ${pageNumber} · NHẬN XÉT TIẾP`, pageWidth + 18, 30);
-          }
+          drawPenMarks(output, pageAnnotations);
           drawNotes(ctx, notes, pageWidth);
           await addCanvasPage(outputPdf, output);
         }
+        appendices.push({ groups: notePages.slice(1), title: `NHẬN XÉT TIẾP · TRANG CV ${pageNumber}` });
       }
       const unmatched = annotations.filter((annotation, index) =>
         !matched.has(index) && (annotation.comment || annotation.replacementText || annotation.replacement_text)
       );
-      if (lastBase && unmatched.length) {
+      if (unmatched.length) {
         const measure = canvas(1, 1).getContext("2d")!;
         const looseMatches = unmatched.map((annotation, index) => ({
           annotation, index, boxes: [{ x: 0, y: 48, width: 0, height: 0 }],
         }));
-        for (const notes of layoutNotes(measure, looseMatches, lastBase.height)) {
-          const output = canvas(lastBase.width + NOTE_WIDTH, lastBase.height);
-          const ctx = output.getContext("2d")!;
-          ctx.fillStyle = "#fffdf8";
-          ctx.fillRect(0, 0, output.width, output.height);
-          ctx.drawImage(lastBase, 0, 0);
-          ctx.fillStyle = "#4b5563";
-          ctx.font = "bold 16px 'Be Vietnam Pro', sans-serif";
-          ctx.fillText("NHẬN XÉT CHƯA XÁC ĐỊNH VỊ TRÍ", lastBase.width + 18, 30);
-          drawNotes(ctx, notes.map(note => ({ ...note, match: undefined })), lastBase.width);
-          await addCanvasPage(outputPdf, output);
-        }
+        appendices.push({ groups: layoutNotes(measure, looseMatches, 1684), title: "NHẬN XÉT CHƯA XÁC ĐỊNH VỊ TRÍ" });
       }
     } finally {
       await task.destroy();
     }
   }
+  for (const appendix of appendices) await appendNotePages(outputPdf, appendix.groups, appendix.title);
   if (report) {
     for (const reportPage of reportCanvases(report)) await addCanvasPage(outputPdf, reportPage);
   }
