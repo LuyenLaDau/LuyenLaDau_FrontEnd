@@ -58,14 +58,14 @@ class Utterance {
   onstart: (() => void) | null = null; onend: (() => void) | null = null; onerror: (() => void) | null = null;
   constructor(text: string) { this.text = text; }
 }
-function environment(audioOutput: "speakers" | "headphones" = "headphones", onInputLevel?: (value: number) => void) {
+function environment(onInputLevel?: (value: number) => void) {
   vi.useFakeTimers(); vi.stubGlobal("SpeechSynthesisUtterance", Utterance);
   const utterances: Utterance[] = [];
   const synthesis = { speak: vi.fn((value: Utterance) => { utterances.push(value); value.onstart?.(); }),
     cancel: vi.fn(), resume: vi.fn(), getVoices: () => [{ lang: "vi-VN" }] };
   vi.stubGlobal("speechSynthesis", synthesis);
   let draft = "";
-  const options = { transcribe: vi.fn().mockResolvedValue(""), language: "vi" as const, audioOutput, getDraft: () => draft, setDraft: (value: string) => { draft = value; },
+  const options = { transcribe: vi.fn().mockResolvedValue(""), language: "vi" as const, getDraft: () => draft, setDraft: (value: string) => { draft = value; },
     submit: vi.fn<(_: string) => Promise<boolean>>(), onListening: vi.fn(), onPlaying: vi.fn(), onInterim: vi.fn(), onActive: vi.fn(), onError: vi.fn(), onInputLevel, onUserSpeaking: vi.fn() };
   const driver = new VoiceConversation(options);
   return { driver, options, synthesis, utterances, draft: () => draft };
@@ -106,7 +106,7 @@ it("signals speech before the first word and submits promptly after a genuine qu
 });
 
 it("keeps waiting while real microphone activity continues even when recognition results lag", async () => {
-  const env = environment("headphones", vi.fn()); env.driver.start("");
+  const env = environment(vi.fn()); env.driver.start("");
   Recognition.instance.text("The first few words", true);
   await vi.advanceTimersByTimeAsync(900); Recognition.instance.onlevel?.(0.6, true);
   await vi.advanceTimersByTimeAsync(900); expect(env.options.submit).not.toHaveBeenCalled();
@@ -117,10 +117,12 @@ it("keeps waiting while real microphone activity continues even when recognition
   expect(env.options.onInputLevel).toHaveBeenCalledWith(0.6); env.driver.dispose();
 });
 
-it("keeps the microphone listening during the server opening and interrupts it on the user's actual words", async () => {
+it("opens the microphone after the saved opening question and accepts only final words", async () => {
   const env = environment(); env.driver.start("Original server question?");
   expect(env.utterances[0].text).toBe("Original server question?");
-  expect(env.options.onListening).toHaveBeenCalledWith(true);
+  expect(env.options.onListening).toHaveBeenLastCalledWith(false);
+  env.utterances[0].onend?.(); await vi.advanceTimersByTimeAsync(400);
+  expect(env.options.onListening).toHaveBeenLastCalledWith(true);
   const recognition = Recognition.instance;
   expect(recognition.lang).toBe("vi-VN"); expect(recognition.interimResults).toBe(true);
   recognition.text("Unconfirmed partial", false);
@@ -133,7 +135,7 @@ it("keeps the microphone listening during the server opening and interrupts it o
   expect(env.options.submit).not.toHaveBeenCalledWith("Unconfirmed partial");
   env.driver.settled(true); finish(true); env.driver.dispose();
 });
-it("speaks chat tokens before completion while keeping the microphone available for interruption", async () => {
+it("speaks chat tokens before completion while keeping the microphone closed through playback", async () => {
   const env = environment(); env.driver.start("");
   Recognition.instance.text("My answer", true);
   let finish!: (value: boolean) => void;
@@ -143,11 +145,12 @@ it("speaks chat tokens before completion while keeping the microphone available 
   expect(env.utterances.at(-1)?.text).toBe("First shared model sentence.");
   env.driver.push("Next original question?");
   env.utterances.at(-1)?.onend?.();
-  expect(env.options.onListening.mock.calls.at(-1)).toEqual([true]);
+  expect(env.options.onListening.mock.calls.at(-1)).toEqual([false]);
   env.driver.settled(true); finish(true); await submitting;
   expect(env.utterances.at(-1)?.text).toBe("Next original question?");
-  expect(env.options.onListening.mock.calls.at(-1)).toEqual([true]);
-  env.utterances.at(-1)?.onend?.(); expect(env.options.onListening.mock.calls.at(-1)).toEqual([true]); env.driver.dispose();
+  expect(env.options.onListening.mock.calls.at(-1)).toEqual([false]);
+  env.utterances.at(-1)?.onend?.(); await vi.advanceTimersByTimeAsync(400);
+  expect(env.options.onListening.mock.calls.at(-1)).toEqual([true]); env.driver.dispose();
 });
 it("finishing captures the last final recognition result without automatically starting another turn", async () => {
   const env = environment(); env.driver.start("");
@@ -163,12 +166,13 @@ it("finishing during automatic microphone drain keeps the draft for the shared f
   await Promise.all([automatic, stopping]);
   expect(env.draft()).toBe("Final real answer"); expect(env.options.submit).not.toHaveBeenCalled(); env.driver.dispose();
 });
-it("manual interruption cancels reading without changing or generating the model question", () => {
+it("manual interruption cancels reading without changing or generating the model question", async () => {
   const env = environment(); env.driver.start("Saved original question?");
   const old = env.utterances[0]; env.driver.interrupt();
   expect(env.synthesis.cancel).toHaveBeenCalled(); expect(env.options.submit).not.toHaveBeenCalled();
   const count = env.options.onListening.mock.calls.length;
   old.onend?.(); expect(env.options.onListening.mock.calls.length).toBe(count);
+  await vi.advanceTimersByTimeAsync(180);
   expect(env.options.onListening).toHaveBeenCalledWith(true); env.driver.dispose();
 });
 it("recognition or model failure pauses automatic conversation and preserves the answer for retry", async () => {
@@ -190,19 +194,20 @@ it("streams long text without invented punctuation or words and ignores playback
   output.finish(); expect(env.utterances[1].text).toBe("word29");
   output.cancel(); env.utterances.forEach(utterance => utterance.onend?.()); expect(idle).not.toHaveBeenCalled();
 });
-it("does not submit the speaker echo as the candidate but accepts a real interruption while speaking", async () => {
+it("does not submit a self transcript and accepts real speech after playback", async () => {
   const env = environment(); const question = "Bạn hãy giới thiệu dự án của bạn.";
   env.driver.start(question); const cancelCount = env.synthesis.cancel.mock.calls.length;
   Recognition.instance.text(question, false); Recognition.instance.text(question, true);
   await vi.advanceTimersByTimeAsync(2000);
   expect(env.draft()).toBe(""); expect(env.options.submit).not.toHaveBeenCalled();
   expect(env.synthesis.cancel.mock.calls.length).toBe(cancelCount);
+  env.utterances[0].onend?.(); await vi.advanceTimersByTimeAsync(400);
   Recognition.instance.text("Để tôi giải thích thêm", false);
-  expect(env.synthesis.cancel.mock.calls.length).toBeGreaterThan(cancelCount);
+  expect(env.synthesis.cancel.mock.calls.length).toBe(cancelCount);
   Recognition.instance.text("Để tôi giải thích thêm về dự án", true);
   expect(env.draft()).toBe("Để tôi giải thích thêm về dự án"); env.driver.dispose();
 });
-it("queues an interrupted answer behind the current persisted model turn without losing or duplicating it", async () => {
+it("ignores microphone text during the model turn and accepts the next answer afterward", async () => {
   const env = environment(); env.driver.start(""); Recognition.instance.text("First answer", true);
   let finishFirst!: () => void;
   env.options.submit.mockImplementationOnce(async () => {
@@ -215,21 +220,26 @@ it("queues an interrupted answer behind the current persisted model turn without
   Recognition.instance.text("Tôi muốn bổ sung về xử lý đồng thời", true);
   await vi.advanceTimersByTimeAsync(1200);
   expect(env.options.submit).toHaveBeenCalledTimes(1);
-  expect(env.draft()).toBe("Tôi muốn bổ sung về xử lý đồng thời");
+  expect(env.draft()).toBe("");
   finishFirst(); await first; await vi.advanceTimersByTimeAsync(0);
+  env.utterances.at(-1)?.onend?.(); await vi.advanceTimersByTimeAsync(400);
+  Recognition.instance.text("Tôi muốn bổ sung về xử lý đồng thời", true);
+  await vi.advanceTimersByTimeAsync(1000);
   expect(env.options.submit).toHaveBeenCalledTimes(2);
   expect(env.options.submit.mock.calls[1][0]).toBe("Tôi muốn bổ sung về xử lý đồng thời");
   expect(env.options.onError).not.toHaveBeenCalled(); env.driver.dispose();
 });
-it("does not start reading a question if the microphone cannot start", () => {
+it("reports microphone failure when opening capture after the question", async () => {
   const env = environment();
   const start = vi.spyOn(Recognition.prototype, "start").mockImplementation(() => { throw new Error("Microphone denied"); });
   env.driver.start("Original saved question?");
-  expect(env.utterances).toHaveLength(0); expect(env.options.onError).toHaveBeenCalledWith("Microphone denied");
+  expect(env.utterances).toHaveLength(1);
+  env.utterances[0].onend?.(); await vi.advanceTimersByTimeAsync(400);
+  expect(env.options.onError).toHaveBeenCalledWith("Microphone denied");
   start.mockRestore(); env.driver.dispose();
 });
 it("closes speaker recognition before playback and ignores wrong or delayed self-transcripts without cancelling speech", async () => {
-  const env = environment("speakers"); env.driver.start("Saved interviewer question?");
+  const env = environment(); env.driver.start("Saved interviewer question?");
   const recognizer = Recognition.instance; const cancellations = env.synthesis.cancel.mock.calls.length;
   expect(recognizer.abort).toHaveBeenCalled(); expect(recognizer.onresult).toBeNull();
   expect(env.options.onListening).toHaveBeenLastCalledWith(false);
@@ -246,7 +256,8 @@ it("closes speaker recognition before playback and ignores wrong or delayed self
   expect(env.draft()).toBe("My actual answer after the speaker finishes"); env.driver.dispose();
 });
 it("keeps the speaker gate closed in network gaps between chunks until the entire turn has played", async () => {
-  const env = environment("speakers"); env.driver.start(""); env.driver.begin();
+  const env = environment(); env.driver.start(""); env.driver.begin();
+  expect(env.options.onListening).toHaveBeenLastCalledWith(false);
   env.driver.push("First interviewer sentence. "); env.utterances.at(-1)?.onend?.();
   await vi.advanceTimersByTimeAsync(4000); expect(env.options.onListening).toHaveBeenLastCalledWith(false);
   env.driver.push("Second interviewer sentence?"); env.driver.settled(true);
@@ -255,7 +266,7 @@ it("keeps the speaker gate closed in network gaps between chunks until the entir
   expect(env.options.onListening).toHaveBeenLastCalledWith(true); env.driver.dispose();
 });
 it("explicit interruption of speaker playback reopens a fresh microphone after a short tail", async () => {
-  const env = environment("speakers"); env.driver.start("Saved interviewer question?");
+  const env = environment(); env.driver.start("Saved interviewer question?");
   const old = env.utterances[0]; env.driver.interrupt();
   expect(env.options.onListening).toHaveBeenLastCalledWith(false);
   await vi.advanceTimersByTimeAsync(180); expect(env.options.onListening).toHaveBeenLastCalledWith(true);
@@ -264,10 +275,11 @@ it("explicit interruption of speaker playback reopens a fresh microphone after a
   Recognition.instance.text("Actual spoken interruption", true); expect(env.draft()).toBe("Actual spoken interruption"); env.driver.dispose();
 });
 it("stopping or muting during speaker playback cannot reopen the microphone from a delayed callback", async () => {
-  const env = environment("speakers"); env.driver.start("Saved interviewer question?");
+  const env = environment(); env.driver.start("Saved interviewer question?");
   await env.driver.setMuted(true); env.utterances[0].onend?.(); await vi.advanceTimersByTimeAsync(500);
   expect(env.options.onListening).toHaveBeenLastCalledWith(false);
-  await env.driver.setMuted(false); expect(env.options.onListening).toHaveBeenLastCalledWith(true);
+  await env.driver.setMuted(false); await vi.advanceTimersByTimeAsync(400);
+  expect(env.options.onListening).toHaveBeenLastCalledWith(true);
   env.driver.begin(); env.driver.push("Next question from model. ");
   await env.driver.stop(); await vi.advanceTimersByTimeAsync(5000);
   expect(env.options.onActive).toHaveBeenLastCalledWith(false); expect(env.options.onListening).toHaveBeenLastCalledWith(false);

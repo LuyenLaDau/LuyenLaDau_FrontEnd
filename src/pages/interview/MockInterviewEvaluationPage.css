@@ -6,6 +6,16 @@
 .mie-evaluation .mie-header__warning-pill { align-items: flex-start; line-height: 1.7; }
 .mie-evaluation .mie-header__warning-pill svg { flex-shrink: 0; margin-top: .2rem; }
 .mie-evaluation .proctor-audit-card > p + p { margin-top: .75rem; }
+.mie-score-breakdown { padding: 1.25rem 1.5rem; border: 2px solid #1c1c1c; background: #fffdf8; box-shadow: 4px 4px 0 #1c1c1c; margin: 1.5rem 0; }
+.mie-score-breakdown h3 { font: 700 1.2rem var(--font-label); margin-bottom: .8rem; }
+.mie-score-breakdown p { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid #d8d4c8; }
+.mie-score-breakdown__final { font-weight: 700; color: #755b17; }
+.mie-score-breakdown small { display: block; margin-top: .7rem; line-height: 1.5; }
+.proctor-audit-card__ledger { margin-top: 1.2rem; padding-top: .9rem; border-top: 1px solid #d8d4c8; line-height: 1.5; }
+.proctor-audit-card__ledger h4 { font-weight: 700; margin-bottom: .5rem; }
+.proctor-audit-card__ledger p, .proctor-audit-card__ledger li { margin: .35rem 0; }
+.proctor-audit-card__ledger ol { padding-left: 1.25rem; list-style: decimal; max-height: 18rem; overflow-y: auto; }
+@media print { .proctor-audit-card__ledger ol { max-height: none; overflow: visible; } }
 .mie-evaluation .mie-bottom-bar, .mie-evaluation .mie-bottom-bar__actions { gap: .75rem; flex-wrap: wrap; }
 .mie-evaluation .mie-btn:disabled { opacity: .55; cursor: not-allowed; }
 .mie-evaluation button:focus-visible { outline: 2px solid #8a6d1f; outline-offset: 3px; }
@@ -34,7 +44,7 @@
   .mie-transcript__message { padding: .85rem; }
 }
 @media print {
-  .main-layout:has(.mie-evaluation) > .sidebar { display: none; }
+  .main-layout:has(.mie-evaluation) > .app-sidebar { display: none; }
   .main-layout:has(.mie-evaluation) > .main-layout__content { padding: 0; overflow: visible; }
   .mie-evaluation .mie-body { display: block; }
   .mie-evaluation .mie-sidebar { margin-top: 1.5rem; }

@@ -37,7 +37,7 @@ function setup(transcribe = vi.fn<(_: Blob, signal: AbortSignal) => Promise<stri
 it("flushes the final recorder event and waits for transcription before completing stop", async () => {
   let complete!: (text: string) => void;
   const env = setup(vi.fn(() => new Promise(resolve => { complete = resolve; })));
-  env.input.start(); await vi.advanceTimersByTimeAsync(0);
+  volume = 0.1; env.input.start(); await vi.advanceTimersByTimeAsync(180);
   let settled = false;
   const stopping = env.input.stopAndWait().then(() => { settled = true; });
   await vi.advanceTimersByTimeAsync(0);
@@ -51,7 +51,7 @@ it("flushes the final recorder event and waits for transcription before completi
 it("serializes independent segments and delivers each exactly once", async () => {
   const completions: Array<(text: string) => void> = [];
   const env = setup(vi.fn(() => new Promise(resolve => { completions.push(resolve); })));
-  env.input.start(); await vi.advanceTimersByTimeAsync(40000);
+  volume = 0.1; env.input.start(); await vi.advanceTimersByTimeAsync(40000);
   expect(Recorder.instances.length).toBeGreaterThanOrEqual(2);
   expect(env.transcribe).toHaveBeenCalledTimes(1);
   const stopping = env.input.stopAndWait(); await vi.advanceTimersByTimeAsync(0);
@@ -64,7 +64,7 @@ it("serializes independent segments and delivers each exactly once", async () =>
 });
 it("rejects drain after an upload failure instead of permitting partial answer submission", async () => {
   const env = setup(vi.fn().mockRejectedValue(new Error("PhoWhisper unavailable")));
-  env.input.start(); await vi.advanceTimersByTimeAsync(0);
+  volume = 0.1; env.input.start(); await vi.advanceTimersByTimeAsync(180);
   const stopping = env.input.stopAndWait();
   const assertion = expect(stopping).rejects.toThrow("PhoWhisper unavailable");
   await vi.advanceTimersByTimeAsync(0); await assertion;
@@ -74,7 +74,7 @@ it("rejects drain after an upload failure instead of permitting partial answer s
 it("cancels the upload and ignores a late transcript after abort", async () => {
   let complete!: (text: string) => void;
   const env = setup(vi.fn(() => new Promise(resolve => { complete = resolve; })));
-  env.input.start(); await vi.advanceTimersByTimeAsync(20001);
+  volume = 0.1; env.input.start(); await vi.advanceTimersByTimeAsync(20001);
   const signal = env.transcribe.mock.calls[0][1] as AbortSignal;
   env.input.abort(); expect(signal.aborted).toBe(true);
   complete("Delayed speaker echo"); await vi.advanceTimersByTimeAsync(0);
@@ -83,8 +83,9 @@ it("cancels the upload and ignores a late transcript after abort", async () => {
 it("waits for pending microphone permission and flushes after it starts", async () => {
   let grant!: (stream: MediaStream) => void;
   vi.spyOn(navigator.mediaDevices, "getUserMedia").mockReturnValue(new Promise(resolve => { grant = resolve; }));
-  const env = setup(); env.input.start(); const stopping = env.input.stopAndWait();
-  grant(stream); await vi.advanceTimersByTimeAsync(0); await stopping;
+  const env = setup(); volume = 0.1; env.input.start(); grant(stream);
+  await vi.advanceTimersByTimeAsync(180);
+  const stopping = env.input.stopAndWait(); await vi.advanceTimersByTimeAsync(0); await stopping;
   expect(env.text).toHaveBeenCalledWith("Final words");
 });
 it("releases a microphone acquired after cancellation without uploading audio", async () => {
@@ -106,4 +107,12 @@ it("detects speech and silence before any transcript is available", async () => 
   volume = 0; await vi.advanceTimersByTimeAsync(300);
   expect(env.onSpeech).toHaveBeenLastCalledWith(false);
   expect(env.text).not.toHaveBeenCalled(); env.input.abort();
+});
+it("does not upload a silent segment or a brief sound", async () => {
+  const env = setup(); env.input.start(); await vi.advanceTimersByTimeAsync(1000);
+  volume = 0.1; await vi.advanceTimersByTimeAsync(60);
+  volume = 0; await vi.advanceTimersByTimeAsync(200);
+  const stopping = env.input.stopAndWait(); await vi.advanceTimersByTimeAsync(0); await stopping;
+  expect(env.transcribe).not.toHaveBeenCalled();
+  expect(env.text).not.toHaveBeenCalled();
 });

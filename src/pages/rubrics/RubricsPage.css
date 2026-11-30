@@ -1,0 +1,118 @@
+/* Keep the scan form in the same paper and ink style as the other CV forms. */
+.rubrics-section--scanner { gap: 1.5rem; }
+.rubrics-scanner__intro {
+  margin-top: .4rem;
+  color: var(--color-primary-400);
+  font: 1rem/1.6 var(--font-body);
+}
+.rubrics-scanner__setup {
+  display: grid;
+  gap: 1.5rem;
+  padding-bottom: 1.5rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--color-neutral-200);
+}
+.rubrics-scanner__role-row { display: grid; gap: .65rem; }
+.rubrics-scanner__field-copy { min-width: 0; }
+.rubrics-scanner__label {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  color: var(--color-primary);
+  font: 700 1rem/1.5 var(--font-label);
+}
+.rubrics-scanner__label svg { flex: none; color: var(--color-secondary); }
+.rubrics-scanner__field-copy p,
+.rubrics-scanner__field-hint {
+  margin-top: .25rem;
+  color: var(--color-primary-400);
+  font: 1rem/1.6 var(--font-body);
+}
+.rubrics-scanner__optional {
+  margin-left: .25rem;
+  color: var(--color-primary-400);
+  font-weight: 400;
+}
+.rubrics-scanner__input,
+.rubrics-scanner__textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: .8rem .9rem;
+  border: 1px solid #c9c4b7;
+  border-radius: 0;
+  background: #fffefa;
+  color: var(--color-primary);
+  font: 1rem/1.65 var(--font-body);
+}
+.rubrics-scanner__input { max-width: 34rem; }
+.rubrics-scanner__textarea { min-height: 7rem; max-height: 24rem; resize: vertical; margin-top: .7rem; }
+.rubrics-scanner__input::placeholder,
+.rubrics-scanner__textarea::placeholder { color: #89857b; }
+.rubrics-scanner__input:focus,
+.rubrics-scanner__textarea:focus { outline: 2px solid var(--color-secondary); outline-offset: 2px; }
+.rubrics-scanner__step {
+  margin-bottom: .8rem;
+  color: var(--color-primary);
+  font: 700 1rem/1.5 var(--font-label);
+}
+.rubrics-scanner__dropzone {
+  min-height: 180px;
+  padding: 1.5rem;
+  background: #f9f7f1;
+  text-align: center;
+}
+.rubrics-scanner__dropzone:hover,
+.rubrics-scanner__dropzone.cvs__dropzone--active { border-color: var(--color-secondary); background: var(--color-secondary-100); }
+.rubrics-scanner__dropzone.cvs__dropzone--has-file {
+  min-height: 0;
+  padding: 1rem;
+  border: 1px solid #8da78c;
+  background: #f1f5ee;
+  cursor: default;
+}
+.rubrics-scanner__dropzone .cvs__file-info { gap: .9rem; text-align: left; }
+.rubrics-scanner__file-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-tertiary);
+  background: #e3ebde;
+}
+.rubrics-scanner__file-actions { display: flex; gap: .5rem; flex: none; }
+.rubrics-scanner__file-action {
+  min-height: 2.5rem;
+  padding: .4rem .8rem;
+  border: 1px solid var(--color-primary);
+  background: #fffdf8;
+  color: var(--color-primary);
+  font: 600 .9rem/1.35 var(--font-label);
+  cursor: pointer;
+}
+.rubrics-scanner__file-action:hover { background: var(--color-primary); color: #fffdf8; }
+.rubrics-scanner__file-action--remove { border-color: var(--color-error); color: var(--color-error); }
+.rubrics-scanner__file-action--remove:hover { background: var(--color-error); color: #fff; }
+.rubrics-scanner__file-action:focus-visible { outline: 2px solid var(--color-secondary); outline-offset: 3px; }
+.rubrics-scanner__dropzone .cvs__placeholder-main,
+.rubrics-scanner__dropzone .cvs__placeholder-sub { text-transform: none; letter-spacing: 0; }
+.rubrics-scanner__dropzone .cvs__placeholder-main { color: var(--color-primary); }
+.rubrics-section--scanner .rubrics-progress-card,
+.rubrics-section--scanner .rubrics-error-box { margin-top: 1rem; }
+.rubrics-section--scanner .rubrics-scanner-actions { padding-top: 1.5rem; }
+
+.rubrics-page .pagination button { border: 2px solid var(--color-primary); background: var(--color-primary-50); color: var(--color-primary); font-weight: 700; }
+.rubrics-page .pagination button[aria-current="page"] { background: var(--color-primary); color: var(--color-primary-50); }
+@media (hover: hover) and (pointer: fine) {
+  .rubrics-page .pagination button:hover:not(:disabled) { background: var(--color-secondary-200); color: var(--color-primary); }
+}
+
+@media (max-width: 600px) {
+  .rubrics-scanner__input { max-width: none; }
+  .rubrics-section--scanner .rubrics-scanner-actions { justify-content: stretch; }
+  .rubrics-section--scanner .rubrics-scan-btn { width: 100%; justify-content: center; text-align: center; }
+  .rubrics-scanner__dropzone { padding: 1.25rem .85rem; }
+  .rubrics-scanner__dropzone .cvs__file-info { flex-wrap: wrap; }
+  .rubrics-scanner__file-actions { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

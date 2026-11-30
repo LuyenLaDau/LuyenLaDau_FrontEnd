@@ -550,7 +550,7 @@ body {
 
 /* ── Sidebar ── */
 
-.sidebar {
+.app-sidebar {
   width: 248px;
   min-width: 248px;
   height: 100%;
@@ -573,7 +573,7 @@ body {
   z-index: 10;
 }
 
-.sidebar > * {
+.app-sidebar > * {
   flex-shrink: 0;
 }
 
@@ -590,7 +590,7 @@ body {
 .sidebar__account-info strong, .sidebar__account-info span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar__account-info strong { color: #1c1c1c; font-size: 1rem; line-height: 1.6; }
 .sidebar__account-info span { color: #66645d; font-size: 1rem; line-height: 1.7; margin-top: .15rem; }
-.sidebar a:focus-visible, .sidebar button:focus-visible { outline: 2px solid #8a6d1f; outline-offset: -3px; }
+.app-sidebar a:focus-visible, .app-sidebar button:focus-visible { outline: 2px solid #8a6d1f; outline-offset: -3px; }
 
 .sidebar__brand-logo {
   font-family: var(--font-headline);
@@ -686,7 +686,7 @@ body {
 
 @media print {
   .main-layout { display: block; height: auto; overflow: visible; }
-  .main-layout > .sidebar { display: none; }
+  .main-layout > .app-sidebar { display: none; }
   .main-layout__content { overflow: visible; }
 }
 
@@ -4184,7 +4184,7 @@ body {
     grid-template-columns: 1fr;
   }
 
-  .sidebar {
+  .app-sidebar {
     display: none;
   }
 
@@ -6279,6 +6279,7 @@ body {
 }
 
 .rubrics-progress-header {
+  margin-bottom: 1rem;
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -14906,18 +14907,22 @@ body {
 /* ── Proctor Bottom-Left Floating Camera PiP ── */
 .proctor-camera-pip {
   position: fixed;
-  bottom: 1.25rem;
-  left: 1.25rem;
+  bottom: auto;
   z-index: 40;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   user-select: none;
+  max-width: calc(100vw - 8px);
+  max-height: calc(100dvh - 8px);
+  overflow-y: auto;
 }
 
 .proctor-camera-pip__toast {
   margin-bottom: 0.5rem;
-  max-width: 280px;
+  max-width: min(360px, calc(100vw - 8px));
+  max-height: min(35dvh, 300px);
+  overflow-y: auto;
   padding: 0.625rem;
   border: 2px solid;
   font-family: var(--font-body);
@@ -14957,10 +14962,18 @@ body {
   line-height: 1.35;
 }
 
+.proctor-camera-pip__deductions {
+  margin-top: .5rem;
+  padding-top: .5rem;
+  border-top: 1px solid #D8D4C8;
+  color: #1C1C1C;
+}
+.proctor-camera-pip__deductions p { margin-top: .3rem; line-height: 1.35; }
+
 .proctor-camera-pip__card {
   background-color: #FFFFFF;
   border: 2px solid;
-  width: 250px;
+  width: min(250px, calc(100vw - 8px));
   transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -14987,7 +15000,11 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  cursor: grab;
+  touch-action: none;
 }
+.proctor-camera-pip__header:active { cursor: grabbing; }
+.proctor-camera-pip__header:focus-visible { outline: 2px solid #8A6D1F; outline-offset: 2px; }
 
 .proctor-camera-pip__title-group {
   display: flex;
@@ -15017,7 +15034,7 @@ body {
 
 .proctor-camera-pip__title {
   font-family: var(--font-label);
-  font-size: 1rem;
+  font-size: .72rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -15064,7 +15081,7 @@ body {
 .proctor-camera-pip__video {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   transform: scaleX(-1);
 }
 
@@ -15073,6 +15090,7 @@ body {
   inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: contain;
   pointer-events: none;
   transform: scaleX(-1);
 }

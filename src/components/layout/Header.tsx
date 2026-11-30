@@ -11,36 +11,41 @@ export default function Header() {
   const location = useLocation();
   const { user } = useAuth();
   const isHomePage = location.pathname === ROUTES.HOME;
+  const isTrialPage = ["/try-cv", "/cv-upload", "/setup"].includes(location.pathname)
+    || location.pathname.startsWith("/try-cv/") || location.pathname === "/try-interview" || location.pathname.startsWith("/try-interview/");
 
-  if (isHomePage) {
+  if (isHomePage || isTrialPage) {
     return (
-      <header className="header-academic">
+      <header className="header-academic" aria-label="Điều hướng chính">
         <Link to={ROUTES.HOME} className="header-academic__logo-link">
           <img src={Logo} alt="Luyện Là Đậu" className="header-academic__logo-img" />
           <span className="header-academic__logo-text">Luyện Là Đậu</span>
         </Link>
         <nav className="header-academic__nav">
-          <a className="header-academic__link" href="#how-it-works">
+          <a className="header-academic__link" href={isHomePage ? "#how-it-works" : "/#how-it-works"}>
             Quy trình
           </a>
-          <a className="header-academic__link" href="#showcase">
+          <a className="header-academic__link" href={isHomePage ? "#showcase" : "/#showcase"}>
             Đánh giá
           </a>
-          <a className="header-academic__link" href="#features">
+          <a className="header-academic__link" href={isHomePage ? "#features" : "/#features"}>
             Tính năng
           </a>
-          <a className="header-academic__link" href="#testimonials">
+          <a className="header-academic__link" href={isHomePage ? "#testimonials" : "/#testimonials"}>
             Đánh giá ứng viên
           </a>
         </nav>
-        <div>
+        {isTrialPage ? <div className="header-academic__trial-actions">
+          <Link to={ROUTES.LOGIN} className="header-academic__action-btn">Đăng nhập</Link>
+          <Link to={ROUTES.REGISTER} className="header-academic__action-btn header-academic__action-btn--gold">Bắt đầu ngay</Link>
+        </div> : <div>
           <Link
             to={user ? ROUTES.DASHBOARD : ROUTES.LOGIN}
             className="header-academic__action-btn"
           >
             {user ? "DASHBOARD" : "ĐĂNG NHẬP"}
           </Link>
-        </div>
+        </div>}
       </header>
     );
   }

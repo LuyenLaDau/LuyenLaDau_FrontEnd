@@ -1,13 +1,26 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import Pagination from "../../components/ui/Pagination";
 import { FiArrowRight, FiClock, FiCode, FiFileText, FiMessageSquare, FiRefreshCw, FiTrendingUp } from "react-icons/fi";
 import { useAuth } from "../../hooks/useAuth";
 import { useDashboardOverview } from "../../hooks/useDashboardOverview";
 import "./DashboardPage.css";
+import "../../styles/workspaces.css";
+
+const RECENT_SESSIONS_PAGE_SIZE = 5;
 
 export default function DashboardPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === "ADMIN";
   const { data, error, isLoading, retry } = useDashboardOverview();
+  const [recentPage, setRecentPage] = useState(0);
+  const recentSessions = data?.recentSessions ?? [];
+  const recentTotalPages = Math.ceil(recentSessions.length / RECENT_SESSIONS_PAGE_SIZE);
+  const currentRecentPage = Math.min(recentPage, Math.max(0, recentTotalPages - 1));
+  const visibleSessions = recentSessions.slice(
+    currentRecentPage * RECENT_SESSIONS_PAGE_SIZE,
+    (currentRecentPage + 1) * RECENT_SESSIONS_PAGE_SIZE,
+  );
   const metrics = data ? [
     { label: "CV đã đánh giá", value: data.cvEvaluations, icon: FiFileText },
     { label: "Phỏng vấn đã chấm", value: data.completedInterviews, icon: FiMessageSquare },
@@ -15,7 +28,7 @@ export default function DashboardPage() {
     { label: "Phút luyện phỏng vấn", value: data.interviewMinutes, icon: FiClock },
   ] : [];
 
-  return <div className="dashboard dashboard--overview">
+  return <div className="dashboard dashboard--overview practice-workspace">
     <header className="dashboard__header">
       <div>
         <h1 className="dashboard__title">Xin chào, {user?.username || "bạn"}</h1>
@@ -52,7 +65,7 @@ export default function DashboardPage() {
             <div className="dashboard__section-header"><h2 id="dashboard-recent-title">Phỏng vấn gần đây</h2><span className="dashboard__label">LỊCH SỬ LUYỆN TẬP</span></div>
             {data.recentSessions.length === 0 ? <div className="dashboard__empty"><FiMessageSquare size={30} /><h3>Bạn chưa có phiên phỏng vấn</h3>
               <p>Bắt đầu buổi luyện tập đầu tiên để theo dõi kết quả tại đây.</p><Link to="/interviews" className="dashboard__link">Bắt đầu luyện tập <FiArrowRight size={14} /></Link></div> :
-              <ul className="dashboard__sessions">{data.recentSessions.map(session => <li className="dashboard__session" key={session.sessionId}>
+              <ul className="dashboard__sessions">{visibleSessions.map(session => <li className="dashboard__session" key={session.sessionId}>
                 <div className="dashboard__session-heading"><strong>{session.targetRole}</strong><span className={`dashboard__session-status dashboard__session-status--${session.status.toLowerCase()}`}>
                   {session.status === "COMPLETED" ? "Đã chấm" : session.status === "ABANDONED" ? "Đã đóng" : "Chưa hoàn tất"}</span></div>
                 <p className="dashboard__session-meta">{session.personaName} · {new Date(session.startedAt).toLocaleString("vi-VN")}</p>
@@ -60,6 +73,13 @@ export default function DashboardPage() {
                   {session.status === "COMPLETED" ? <Link className="dashboard__link" to={`/interviews/evaluation?id=${encodeURIComponent(session.sessionId)}`}>Xem báo cáo và hội thoại <FiArrowRight size={14} /></Link> :
                     session.status === "IN_PROGRESS" && <Link className="dashboard__link" to={`/interviews/session?id=${encodeURIComponent(session.sessionId)}`}>Mở phiên <FiArrowRight size={14} /></Link>}</div>
               </li>)}</ul>}
+            {recentSessions.length > 0 && <Pagination
+              page={currentRecentPage}
+              pageSize={RECENT_SESSIONS_PAGE_SIZE}
+              totalElements={recentSessions.length}
+              totalPages={recentTotalPages}
+              onPageChange={setRecentPage}
+            />}
           </section>
         </div>
 

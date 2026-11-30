@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAiAccess } from "../../hooks/aiAccessContext";
 import { activateOnKeyboard } from "../../utils/keyboard";
 import { Badge } from "../../components";
+import Pagination from "../../components/ui/Pagination";
 import {
   cvEvaluationService,
   type RatingHistoryItem,
@@ -17,6 +18,10 @@ import {
   FiBriefcase,
   FiAlignLeft,
 } from "react-icons/fi";
+import "./RubricsPage.css";
+import "../../styles/workspaces.css";
+
+const HISTORY_PAGE_SIZE = 5;
 
 const SCAN_STAGES = [
   "Đang tiếp nhận và đồng bộ tệp hồ sơ...",
@@ -30,6 +35,13 @@ export default function RubricsPage() {
   const navigate = useNavigate();
   const [history, setHistory] = useState<RatingHistoryItem[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
+  const [historyPage, setHistoryPage] = useState(0);
+  const historyTotalPages = Math.ceil(history.length / HISTORY_PAGE_SIZE);
+  const currentHistoryPage = Math.min(historyPage, Math.max(0, historyTotalPages - 1));
+  const visibleHistory = history.slice(
+    currentHistoryPage * HISTORY_PAGE_SIZE,
+    (currentHistoryPage + 1) * HISTORY_PAGE_SIZE,
+  );
 
   // Inputs
   const [targetRole, setTargetRole] = useState("Backend Developer");
@@ -152,7 +164,7 @@ export default function RubricsPage() {
   };
 
   return (
-    <div className="rubrics-page">
+    <div className="rubrics-page practice-workspace">
       {/* ══════════════════════════════════════
          PAGE HEADER
          ══════════════════════════════════════ */}
@@ -173,49 +185,54 @@ export default function RubricsPage() {
       {/* ══════════════════════════════════════
          SECTION 1: EMBEDDED CV SCANNER
          ══════════════════════════════════════ */}
-      <section className="rubrics-section">
+      <section className="rubrics-section rubrics-section--scanner">
         <div className="rubrics-section__header">
           <div>
             <h2 className="rubrics-section__title">
-              Quét CV Theo Vị Trí Tuyển Dụng
+              Đánh giá CV theo vị trí ứng tuyển
             </h2>
+            <p className="rubrics-scanner__intro">Cho chúng tôi biết bạn muốn ứng tuyển vị trí nào, sau đó tải CV lên để nhận đánh giá chi tiết.</p>
           </div>
         </div>
 
         {!scanResult ? (
           <div>
-            {/* Input target role and JD using external CSS classes */}
-            <div className="rubrics-form-grid" style={{ marginBottom: "1.25rem" }}>
-              <div className="rubrics-form-group">
-                <label className="rubrics-form-label">
-                  <FiBriefcase style={{ marginRight: "0.25rem" }} /> VỊ TRÍ ỨNG TUYỂN (TARGET ROLE)
-                </label>
+            <div className="rubrics-scanner__setup">
+              <div className="rubrics-scanner__role-row">
+                <div className="rubrics-scanner__field-copy">
+                  <label htmlFor="rubrics-target-role" className="rubrics-scanner__label"><FiBriefcase /> Vị trí mục tiêu</label>
+                  <p>Vị trí bạn muốn dùng để đối chiếu kỹ năng và kinh nghiệm trong CV.</p>
+                </div>
                 <input
+                  id="rubrics-target-role"
                   type="text"
                   value={targetRole}
                   onChange={(e) => setTargetRole(e.target.value)}
-                  placeholder="VD: Backend Developer, Data Engineer..."
-                  className="rubrics-form-input"
+                  placeholder="Ví dụ: Backend Developer"
+                  className="rubrics-scanner__input"
                 />
               </div>
-
-              <div className="rubrics-form-group">
-                <label className="rubrics-form-label">
-                  <FiAlignLeft style={{ marginRight: "0.25rem" }} /> MÔ TẢ CÔNG VIỆC / YÊU CẦU (JOB DESCRIPTION)
-                </label>
+              <div className="rubrics-scanner__jd-field">
+                <div className="rubrics-scanner__field-copy">
+                  <label htmlFor="rubrics-job-description" className="rubrics-scanner__label"><FiAlignLeft /> Mô tả công việc <span className="rubrics-scanner__optional">Không bắt buộc</span></label>
+                  <p>Dán JD hoặc vài yêu cầu quan trọng để nhận xét sát với công việc bạn đang nhắm tới.</p>
+                </div>
                 <textarea
-                  rows={2}
+                  id="rubrics-job-description"
+                  rows={5}
                   value={jobDescription}
                   onChange={(e) => setJobDescription(e.target.value)}
-                  placeholder="Dán nội dung JD hoặc các yêu cầu bắt buộc (tùy chọn để AI chấm điểm bám sát)..."
-                  className="rubrics-form-textarea"
+                  placeholder="Ví dụ: Thành thạo Java, Spring Boot, PostgreSQL; có kinh nghiệm thiết kế REST API và làm việc với Docker..."
+                  className="rubrics-scanner__textarea"
                 />
+                <p className="rubrics-scanner__field-hint">Để trống nếu bạn muốn đánh giá dựa trên vị trí mục tiêu.</p>
               </div>
             </div>
 
             {/* Dropzone */}
+            <div className="rubrics-scanner__step rubrics-scanner__step--upload"> Tải CV của bạn</div>
             <div
-              className={`cvs__dropzone ${isDragging ? "cvs__dropzone--active" : ""} ${file ? "cvs__dropzone--has-file" : ""}`}
+              className={`cvs__dropzone rubrics-scanner__dropzone ${isDragging ? "cvs__dropzone--active" : ""} ${file ? "cvs__dropzone--has-file" : ""}`}
                 role={file ? undefined : "button"}
                 tabIndex={file ? undefined : 0}
                 aria-label={file ? undefined : "Chọn CV để đánh giá"}
@@ -224,7 +241,6 @@ export default function RubricsPage() {
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
               onClick={() => !file && fileInputRef.current?.click()}
-              style={{ marginBottom: "1rem" }}
             >
               <input
                 ref={fileInputRef}
@@ -235,30 +251,32 @@ export default function RubricsPage() {
               />
               {file ? (
                 <div className="cvs__file-info">
-                  <FiFileText size={28} className="text-secondary" style={{ flexShrink: 0 }} />
+                  <span className="rubrics-scanner__file-icon"><FiFileText size={22} /></span>
                   <div className="cvs__file-details">
                     <span className="cvs__file-name">{file.name}</span>
                     <span className="cvs__file-size">
                       {(file.size / 1024 / 1024).toFixed(2)} MB
                     </span>
                   </div>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
+                  <div className="rubrics-scanner__file-actions">
+                    <button type="button" className="rubrics-scanner__file-action" onClick={(event) => {
+                      event.stopPropagation();
+                      if (fileInputRef.current) fileInputRef.current.value = "";
+                      fileInputRef.current?.click();
+                    }}>Thay tệp</button>
+                    <button type="button" className="rubrics-scanner__file-action rubrics-scanner__file-action--remove" onClick={(event) => {
+                      event.stopPropagation();
                       handleRemoveFile();
-                    }}
-                    className="cvs__file-remove"
-                  >
-                    ✕
-                  </button>
+                    }}>Xóa tệp</button>
+                  </div>
                 </div>
               ) : (
                 <div className="cvs__placeholder">
                   <FiUpload size={32} className="text-secondary" style={{ marginBottom: "0.25rem" }} />
                   <p className="cvs__placeholder-main">
-                    Kéo thả CV vào đây · PDF/DOCX · Tối đa 10MB
+                    Kéo thả CV vào đây hoặc chọn tệp
                   </p>
-                  <p className="cvs__placeholder-sub">hoặc click vào đây để chọn file từ máy tính</p>
+                  <p className="cvs__placeholder-sub">PDF hoặc DOCX · Tối đa 10 MB</p>
                 </div>
               )}
             </div>
@@ -357,10 +375,10 @@ export default function RubricsPage() {
       {/* ══════════════════════════════════════
          SECTION 2: RATING HISTORY
          ══════════════════════════════════════ */}
-      <section className="rubrics-section">
+      <section className="rubrics-section" aria-labelledby="rubrics-history-title">
         <div className="rubrics-section__header">
           <div>
-            <h2 className="rubrics-section__title">
+            <h2 className="rubrics-section__title" id="rubrics-history-title">
               Lịch Sử Đánh Giá CV
             </h2>
             <p className="rubrics-section__sub">
@@ -395,7 +413,7 @@ export default function RubricsPage() {
                 </tr>
               </thead>
               <tbody>
-                {history.map((item) => (
+                {visibleHistory.map((item) => (
                   <tr
                     key={item.id}
                     tabIndex={0}
@@ -444,6 +462,13 @@ export default function RubricsPage() {
             </table>
           )}
         </div>
+        {!isLoadingHistory && history.length > 0 && <Pagination
+          page={currentHistoryPage}
+          pageSize={HISTORY_PAGE_SIZE}
+          totalElements={history.length}
+          totalPages={historyTotalPages}
+          onPageChange={setHistoryPage}
+        />}
       </section>
     </div>
   );

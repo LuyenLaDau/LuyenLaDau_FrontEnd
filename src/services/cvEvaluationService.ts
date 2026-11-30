@@ -151,8 +151,8 @@ export const cvEvaluationService = {
   /**
    * Get full evaluation details by ID.
    */
-  async downloadOriginal(id: string): Promise<Blob> {
-    return (await apiClient.get<Blob>(`/evaluations/cv/${id}/document`, { responseType: "blob" })).data;
+  async downloadOriginal(id: string, scope: "account" | "trial" = "account"): Promise<Blob> {
+    return (await apiClient.get<Blob>(`/${scope === "trial" ? "trials" : "evaluations"}/cv/${encodeURIComponent(id)}/document`, { responseType: "blob", withCredentials: true })).data;
   },
   async getDetail(id: string, signal?: AbortSignal): Promise<CvEvaluationDetailResponse> {
     const res = await apiClient.get<ApiResponse<CvEvaluationDetailResponse>>(

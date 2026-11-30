@@ -9,6 +9,7 @@ import { getQuestionCategoryLabel, getQuestionLevelLabel } from "../../utils/que
 import QuestionStudyPanel from "./QuestionStudyPanel";
 import { studyLabels } from "./studyStatus";
 import "./QuestionLibrary.css";
+import "../../styles/workspaces.css";
 
 type Scope = "all" | "saved";
 export default function QuestionLibrary() {
@@ -112,7 +113,7 @@ export default function QuestionLibrary() {
   };
   const scrollToResults = () => results.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
 
-  return <div className="question-library">
+  return <div className="question-library practice-workspace">
     <header className="question-library__hero">
       <h1>Ngân hàng câu hỏi</h1>
       <button className="question-library__text-link" onClick={() => { changeScope("saved"); scrollToResults(); }}>Mở góc ôn tập của tôi <FiArrowRight size={16} /></button>
@@ -138,7 +139,7 @@ export default function QuestionLibrary() {
             <div className="question-library__progress-track" role="progressbar" aria-label="Tỷ lệ câu hỏi đã nắm vững" aria-valuenow={summary.total ? Math.round(summary.mastered / summary.total * 100) : 0} aria-valuemin={0} aria-valuemax={100}>
               <span style={{ width: `${summary.total ? summary.mastered / summary.total * 100 : 0}%` }} /></div>
             {([['TO_REVIEW', summary.toReview], ['REVIEWING', summary.reviewing], ['MASTERED', summary.mastered]] as const).map(([value, count]) =>
-              <button key={value} onClick={() => changeScope("saved", value)}><span className={`question-library__status-dot question-library__status-dot--${value.toLowerCase()}`} />{studyLabels[value]}<strong>{count}</strong></button>)}
+              <button key={value} className="question-library__study-status" data-study-status={value} aria-pressed={scope === "saved" && studyStatus === value} onClick={() => changeScope("saved", value)}><span className={`question-library__status-dot question-library__status-dot--${value.toLowerCase()}`} />{studyLabels[value]}<strong>{count}</strong></button>)}
           </> : !summaryError && <span className="question-library__muted">Đang tải tiến độ...</span>}
           {summaryError && <div className="question-library__inline-error" role="alert"><p>{summaryError}</p><button onClick={() => setRevision(value => value + 1)}>Tải lại tiến độ</button></div>}
         </section>

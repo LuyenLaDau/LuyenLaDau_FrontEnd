@@ -1,10 +1,13 @@
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
+import PublicLayout from "./PublicLayout";
 
 /**
  * OnboardingLayout - Layout for CV Upload and Quick Setup pages
  * Clean centered layout with footer
  */
 export default function OnboardingLayout() {
+  const { pathname } = useLocation();
+  if (pathname === "/cv-upload" || pathname === "/setup") return <PublicLayout />;
   return (
     <div className="onboarding-layout">
       <main className="onboarding-layout__content">

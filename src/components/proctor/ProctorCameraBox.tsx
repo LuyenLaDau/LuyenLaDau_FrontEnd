@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import { FiAlertTriangle, FiAlertCircle, FiShield } from "react-icons/fi";
 import { proctorService, type ProctorTelemetry, type ProctorWebSocketHandler } from "../../services/proctorService";
 
@@ -10,7 +11,7 @@ import { proctorService, type ProctorTelemetry, type ProctorWebSocketHandler } f
  * khung viền nhận diện (bounding box) và 5 điểm mốc (landmarks) trên khuôn mặt.
  * Mặc định: false (không hiển thị khung xương, không có nút bấm nào trên UI).
  */
-const SHOW_SKELETON_DEBUG = false;
+const SHOW_SKELETON_DEBUG = true;
 
 interface ProctorCameraBoxProps {
   sessionId?: string;
@@ -19,6 +20,9 @@ interface ProctorCameraBoxProps {
 }
 
 export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvailabilityChange }: ProctorCameraBoxProps) {
+  const containerRef = useRef<HTMLElement>(null);
+  const dragRef = useRef<{ pointer: number; x: number; y: number; left: number; top: number } | null>(null);
+  const [position, setPosition] = useState({ left: 20, top: 20 });
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -28,7 +32,9 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvail
   // Proctoring telemetry states
   const [status, setStatus] = useState<"NORMAL" | "WARNING" | "PENALTY">("NORMAL");
   const [integrityScore, setIntegrityScore] = useState<number | null>(null);
-  const [activeAlert, setActiveAlert] = useState<{ message: string; stage: "warning" | "penalty" } | null>(null);
+  const [activeAlerts, setActiveAlerts] = useState<ProctorTelemetry["active_alerts"]>([]);
+  const [instantViolations, setInstantViolations] = useState<Record<string, string>>({});
+  const [recentDeductions, setRecentDeductions] = useState<Array<{ timestamp: number; message: string; deduction: number }>>([]);
   const [cameraError, setCameraError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -70,14 +76,12 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvail
             setIntegrityScore(data.current_integrity_score);
 
             // Handle active alerts
-            if (data.active_alerts && data.active_alerts.length > 0) {
-              const primary = data.active_alerts[0];
-              setActiveAlert({
-                message: primary.message,
-                stage: primary.stage,
-              });
-            } else {
-              setActiveAlert(null);
+            setActiveAlerts(data.active_alerts || []);
+            setInstantViolations(data.instant_violations || {});
+            if (data.penalty_events?.length) {
+              setRecentDeductions(previous => [...data.penalty_events!.map(event => ({
+                timestamp: event.timestamp, message: event.message, deduction: event.deduction,
+              })), ...previous].slice(0, 5));
             }
 
             // Draw skeleton & landmarks if debug flag is active in code
@@ -100,10 +104,8 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvail
           },
         });
 
-        // Send frames at 10 FPS with aspect-ratio cover crop (prevents distorted landmarks)
+        // Send the full camera image so a second person near an edge remains visible.
         const offCanvas = document.createElement("canvas");
-        offCanvas.width = 320;
-        offCanvas.height = 240;
         const ctx = offCanvas.getContext("2d");
 
         frameIntervalRef.current = window.setInterval(() => {
@@ -111,21 +113,15 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvail
           if (videoRef.current.readyState < 2) return;
 
           const video = videoRef.current;
-          const vw = video.videoWidth || 320;
-          const vh = video.videoHeight || 240;
-          const videoAspect = vw / vh;
-          const targetAspect = 320 / 240; // 4:3
-
-          let sx = 0, sy = 0, sw = vw, sh = vh;
-          if (videoAspect > targetAspect) {
-            sw = vh * targetAspect;
-            sx = (vw - sw) / 2;
-          } else {
-            sh = vw / targetAspect;
-            sy = (vh - sh) / 2;
-          }
-
-          ctx?.drawImage(video, sx, sy, sw, sh, 0, 0, 320, 240);
+          const vw = video.videoWidth;
+          const vh = video.videoHeight;
+          if (!vw || !vh || !ctx) return;
+          const scale = Math.min(1, 640 / Math.max(vw, vh));
+          const width = Math.round(vw * scale);
+          const height = Math.round(vh * scale);
+          if (offCanvas.width !== width) offCanvas.width = width;
+          if (offCanvas.height !== height) offCanvas.height = height;
+          ctx.drawImage(video, 0, 0, vw, vh, 0, 0, width, height);
           offCanvas.toBlob(
             (blob) => {
               if (blob && wsHandlerRef.current) {
@@ -133,7 +129,7 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvail
               }
             },
             "image/jpeg",
-            0.65
+            0.75
           );
         }, 100);
       } catch (err: unknown) {
@@ -164,6 +160,49 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvail
       }
     };
   }, [sessionId, onIntegrityUpdate, onAvailabilityChange]);
+
+  useEffect(() => {
+    const keepVisible = () => setPosition(current => {
+      const box = containerRef.current?.getBoundingClientRect();
+      return {
+        left: Math.max(0, Math.min(current.left, window.innerWidth - (box?.width || 250))),
+        top: Math.max(0, Math.min(current.top, window.innerHeight - (box?.height || 220))),
+      };
+    });
+    const frame = requestAnimationFrame(() => {
+      const box = containerRef.current?.getBoundingClientRect();
+      setPosition({ left: 20, top: Math.max(0, window.innerHeight - (box?.height || 220) - 20) });
+    });
+    window.addEventListener("resize", keepVisible);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener("resize", keepVisible); };
+  }, []);
+
+  const clampPosition = useCallback((left: number, top: number) => {
+    const box = containerRef.current?.getBoundingClientRect();
+    return {
+      left: Math.max(0, Math.min(left, window.innerWidth - (box?.width || 250))),
+      top: Math.max(0, Math.min(top, window.innerHeight - (box?.height || 220))),
+    };
+  }, []);
+  useEffect(() => {
+    if (!containerRef.current || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setPosition(current => {
+      const next = clampPosition(current.left, current.top);
+      return next.left === current.left && next.top === current.top ? current : next;
+    }));
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, [clampPosition]);
+  const startDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    dragRef.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, ...position };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const moveDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const origin = dragRef.current;
+    if (!origin || origin.pointer !== event.pointerId) return;
+    setPosition(clampPosition(origin.left + event.clientX - origin.x, origin.top + event.clientY - origin.y));
+  };
 
   /**
    * Vẽ khung nhận diện và 5 điểm mốc khuôn mặt khớp pixel-perfect với toạ độ AI trả về
@@ -199,29 +238,35 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvail
 
   return (
     <aside
+      ref={containerRef}
       aria-label="Camera giám sát phỏng vấn"
       className="proctor-camera-pip"
+      style={{ left: position.left, top: position.top }}
     >
       {/* Dynamic Warning / Penalty Notification Toast (Appears above the camera card) */}
-      {activeAlert && (
+      {(activeAlerts.length > 0 || Object.keys(instantViolations).length > 0 || recentDeductions.length > 0) && (
         <div
           role="status"
           aria-live="polite"
-          className={`proctor-camera-pip__toast ${activeAlert.stage === "penalty"
+          className={`proctor-camera-pip__toast ${activeAlerts.some(alert => alert.stage === "penalty")
             ? "proctor-camera-pip__toast--penalty"
             : "proctor-camera-pip__toast--warning"
             }`}
         >
           <FiAlertTriangle size={16} />
           <div>
-            <span className="proctor-camera-pip__toast-tag">
-              {activeAlert.stage === "penalty"
-                ? "[ ĐÃ TRỪ 10% ĐIỂM TRUNG THỰC ]"
-                : "[ CẢNH BÁO // TÁC PHONG ]"}
-            </span>
-            <p className="proctor-camera-pip__toast-msg">
-              {activeAlert.message}
-            </p>
+            <span className="proctor-camera-pip__toast-tag">THEO DÕI CAMERA</span>
+            {Object.entries(instantViolations).filter(([rule]) => !activeAlerts.some(alert => alert.rule === rule)).map(([rule, message]) =>
+              <p className="proctor-camera-pip__toast-msg" key={rule}>Đang kiểm tra: {message}</p>)}
+            {activeAlerts.map(alert => <p className="proctor-camera-pip__toast-msg" key={alert.rule}>
+              {alert.stage === "penalty" ? "Vi phạm kéo dài" : "Cảnh báo"}: {alert.message}
+            </p>)}
+            {recentDeductions.length > 0 && <div className="proctor-camera-pip__deductions">
+              <strong>Lần trừ điểm gần đây</strong>
+              {recentDeductions.map((event, index) => <p key={`${event.timestamp}-${index}`}>
+                {Math.floor(event.timestamp / 60)}:{String(Math.floor(event.timestamp % 60)).padStart(2, "0")} · −{event.deduction} điểm: {event.message}
+              </p>)}
+            </div>}
           </div>
         </div>
       )}
@@ -229,11 +274,19 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvail
       {/* Main Camera Card Container */}
       <div className={`proctor-camera-pip__card ${cardVariantClass}`}>
         {/* Card Header Bar */}
-        <div className="proctor-camera-pip__header">
+        <div className="proctor-camera-pip__header" role="button" tabIndex={0} aria-label="Kéo để di chuyển camera"
+          onPointerDown={startDrag} onPointerMove={moveDrag}
+          onPointerUp={() => { dragRef.current = null; }} onPointerCancel={() => { dragRef.current = null; }}
+          onKeyDown={event => {
+            const offset = event.shiftKey ? 40 : 10;
+            const moves: Record<string, [number, number]> = { ArrowLeft: [-offset, 0], ArrowRight: [offset, 0], ArrowUp: [0, -offset], ArrowDown: [0, offset] };
+            const delta = moves[event.key];
+            if (delta) { event.preventDefault(); setPosition(current => clampPosition(current.left + delta[0], current.top + delta[1])); }
+          }}>
           <div className="proctor-camera-pip__title-group">
             <span className={`proctor-camera-pip__dot ${dotVariantClass}`} />
             <span className="proctor-camera-pip__title">
-              CAM // GIÁM SÁT
+              CAM // GIÁM SÁT · KÉO ĐỂ DI CHUYỂN
             </span>
           </div>
 

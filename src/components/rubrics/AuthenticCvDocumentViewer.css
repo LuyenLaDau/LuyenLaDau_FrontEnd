@@ -82,6 +82,8 @@
   border-color: #8a6d1f;
   color: #8a6d1f;
 }
+.authentic-cv-toolbar__btn:disabled { opacity: .6; cursor: wait; }
+.authentic-cv-export-error { margin: .5rem 1rem; color: #991b1b; font-size: .875rem; }
 
 /* ── Annotation Legend ── */
 .authentic-cv-legend {
@@ -165,6 +167,56 @@
   background-image: linear-gradient(#e5e2e1 1px, transparent 1px);
   background-size: 100% 24px;
   background-position: 0 4px;
+}
+
+.authentic-cv-page-group { position: relative; max-width: 100%; }
+.authentic-cv-page-group--with-notes {
+  background: repeating-linear-gradient(#fff 0 23px, #eee9df 24px);
+  box-shadow: 0 4px 24px -2px rgba(28, 28, 28, .1), 0 0 0 1px #e5e2e1;
+}
+.authentic-cv-note-leaders { position: absolute; inset: 0; z-index: 11; pointer-events: none; overflow: visible; }
+.authentic-cv-note-leaders path { fill: none; stroke-width: 1.4; stroke-linecap: round; opacity: .8; }
+.authentic-cv-ink-note {
+  position: absolute;
+  z-index: 13;
+  width: 196px;
+  display: grid;
+  gap: .2rem;
+  padding: .25rem .4rem .35rem .55rem;
+  background: rgba(255, 255, 255, .92);
+  border-left: 2px solid #b23a2e;
+  color: #a02720;
+  font: italic 600 .82rem/1.35 var(--font-body, sans-serif);
+  overflow-wrap: anywhere;
+}
+.authentic-cv-ink-note--good { color: #216b32; border-color: #2e7d32; }
+.authentic-cv-ink-note--warning { color: #815e10; border-color: #8a6d1f; }
+.authentic-cv-ink-note strong { font-weight: 700; font-style: normal; }
+.authentic-cv-ink-note em { font-weight: 500; }
+.authentic-cv-note-pin {
+  position: absolute;
+  z-index: 14;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: #fff;
+  color: #a02720;
+  font: 700 .7rem/1 var(--font-body, sans-serif);
+  cursor: pointer;
+}
+.authentic-cv-note-pin--good { color: #216b32; }
+.authentic-cv-note-pin--warning { color: #815e10; }
+.authentic-cv-ink-note--popover { width: min(260px, calc(100% - 16px)); padding: .6rem 1.75rem .6rem .7rem; box-shadow: 0 4px 18px rgba(28, 28, 28, .2); border: 1px solid currentColor; background: #fff; }
+.authentic-cv-ink-note__close { position: absolute; top: .15rem; right: .35rem; border: 0; background: none; color: inherit; font-size: 1.2rem; cursor: pointer; }
+
+@media (max-width: 600px) {
+  .authentic-cv-viewport { padding: 1rem .75rem; gap: 1.5rem; min-height: 320px; }
+  .authentic-cv-toolbar, .authentic-cv-legend { padding-left: .75rem; padding-right: .75rem; }
+  .authentic-cv-toolbar__left { min-width: 0; }
+  .authentic-cv-toolbar__filename { min-width: 0; }
 }
 
 /* ── Single Document Page Container (Layer 1 + Layer 2) ── */

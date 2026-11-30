@@ -22,6 +22,9 @@ import {
   QuestionBankPage,
   HomePage,
   TrialCVPage,
+  TrialCvResultPage,
+  TrialInterviewRoomPage,
+  TrialInterviewResultPage,
   PerformancePage,
   RubricsPage,
   CVReviewPage,
@@ -45,6 +48,11 @@ const router = createBrowserRouter([
     children: [
       { path: ROUTES.HOME, element: <HomePage /> },
       { path: "/try-cv", element: <TrialCVPage /> },
+      { path: "/try-cv/result/:id", element: <TrialCvResultPage /> },
+      { path: "/try-interview", element: <CVUploadPage isTrial /> },
+      { path: "/try-interview/setup", element: <QuickSetupPage isTrial /> },
+      { path: "/try-interview/session/:id", element: <TrialInterviewRoomPage /> },
+      { path: "/try-interview/result/:id", element: <TrialInterviewResultPage /> },
     ],
   },
 
@@ -66,15 +74,11 @@ const router = createBrowserRouter([
   {
     element: <ProtectedRoute />,
     children: [
-      // Onboarding (authenticated but no sidebar)
-      {
-        element: <OnboardingLayout />,
-        children: [
-          { path: "/cv-upload", element: <CVUploadPage /> },
-          { path: "/setup", element: <QuickSetupPage /> },
-        ],
-      },
-
+      // Isolated first-session onboarding; authentication is the current workaround.
+      { element: <OnboardingLayout />, children: [
+        { path: "/cv-upload", element: <CVUploadPage /> },
+        { path: "/setup", element: <QuickSetupPage /> },
+      ] },
       // Fullscreen (authenticated, distraction-free, no sidebar)
       {
         path: "/interviews/session",

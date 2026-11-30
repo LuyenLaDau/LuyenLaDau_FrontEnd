@@ -59,7 +59,7 @@ export interface SessionMessageResponse {
   turnIndex: number;
   createdAt: string;
   clientTurnId?: string;
-  deliveryStatus?: "COMPLETE" | "PENDING" | "INTERRUPTED";
+  deliveryStatus?: "COMPLETE" | "PENDING" | "INTERRUPTED" | "UNKNOWN";
   phase?: "normal" | "last_question" | "wrap_up" | "timeout";
 }
 

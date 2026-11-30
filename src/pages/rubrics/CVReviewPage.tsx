@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { trialService } from "../../services/trialService";
+import TrialUpgradeModal from "../../components/trial/TrialUpgradeModal";
 import {
   cvEvaluationService,
   type CvEvaluationDetailResponse,
@@ -10,6 +12,7 @@ import {
 import StructuredCvPreview from "../../components/rubrics/StructuredCvPreview";
 import { getApiErrorMessage } from "../../utils/apiError";
 import { AuthenticCvDocumentViewer } from "../../components/rubrics/AuthenticCvDocumentViewer";
+import { downloadEvaluatedCvPdf } from "../../components/rubrics/cvEvaluationPdfExport";
 import "./CVReviewPage.css";
 import {
   FiArrowLeft,
@@ -20,21 +23,38 @@ import {
   FiAlertCircle,
 } from "react-icons/fi";
 
-export default function CVReviewPage() {
+export default function CVReviewPage({ trial = false }: { trial?: boolean }) {
   const navigate = useNavigate();
+  const backPath = trial ? "/try-cv" : "/rubrics";
+  const [showUpgrade, setShowUpgrade] = useState(false);
+  const [cloudSaving, setCloudSaving] = useState(false);
+  const [cloudSaved, setCloudSaved] = useState(false);
+  const saveTrialCv = async () => {
+    if (!id || cloudSaving || cloudSaved) return;
+    setCloudSaving(true); setDownloadError("");
+    try {
+      const stored = await trialService.storeCv(id);
+      if (!stored) throw new Error("Chưa thể lưu CV lên đám mây. Kết quả đánh giá vẫn được giữ lại.");
+      setCloudSaved(true);
+    } catch (error) { setDownloadError(getApiErrorMessage(error, "Chưa thể lưu CV lên đám mây.")); }
+    finally { setCloudSaving(false); }
+  };
   const { id } = useParams<{ id: string }>();
   const [downloadError, setDownloadError] = useState("");
   const [isDownloading, setIsDownloading] = useState(false);
-  const downloadOriginal = async () => {
-    if (!id) return;
-    setIsDownloading(true); setDownloadError("");
+  const [isExportingReport, setIsExportingReport] = useState(false);
+  const downloadEvaluation = async (includeReport = false) => {
+    if (!id || !data) return;
+    if (includeReport) setIsExportingReport(true);
+    else setIsDownloading(true);
+    setDownloadError("");
     try {
-      const blob = await cvEvaluationService.downloadOriginal(id);
-      const url = URL.createObjectURL(blob), link = document.createElement("a");
-      link.href = url; link.download = data?.fileName || "cv"; link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (error) { setDownloadError(getApiErrorMessage(error, "Không thể tải CV gốc. Vui lòng thử lại.")); }
-    finally { setIsDownloading(false); }
+      await downloadEvaluatedCvPdf(id, data.fileName || "cv.pdf", data.annotations || [], data.cvStructured, includeReport ? data : undefined, trial ? "trial" : "account");
+    } catch (error) { setDownloadError(getApiErrorMessage(error, "Không thể tạo CV đánh giá. Vui lòng thử lại.")); }
+    finally {
+      if (includeReport) setIsExportingReport(false);
+      else setIsDownloading(false);
+    }
   };
 
   const [loaded, setLoaded] = useState<{ id: string; data?: CvEvaluationDetailResponse; error?: string }>();
@@ -44,13 +64,22 @@ export default function CVReviewPage() {
   useEffect(() => {
     if (!id) return;
     const controller = new AbortController();
-    void cvEvaluationService.getDetail(id, controller.signal).then(data => {
-      if (!controller.signal.aborted) setLoaded({ id, data });
+    const load = trial
+      ? trialService.bootstrap().then(() => trialService.cvResult(id, controller.signal))
+      : cvEvaluationService.getDetail(id, controller.signal);
+    void load.then(data => {
+      if (!controller.signal.aborted) {
+        setLoaded({ id, data });
+        if (trial) {
+          const key = `trial-cv-upgrade-shown:${id}`;
+          if (!sessionStorage.getItem(key)) { sessionStorage.setItem(key, "1"); setShowUpgrade(true); }
+        }
+      }
     }).catch(error => {
       if (!controller.signal.aborted) setLoaded({ id, error: getApiErrorMessage(error, "Không thể tải đánh giá CV. Vui lòng thử lại.") });
     });
     return () => controller.abort();
-  }, [id]);
+  }, [id, trial]);
 
   const formatRubricFeedback = (feedback: unknown): string => {
     const comment = (value: unknown): string => typeof value === "string" ? value :
@@ -81,11 +110,11 @@ export default function CVReviewPage() {
           <h2 className="cvr-error-card__title">Không thể hiển thị CV</h2>
           <p className="cvr-error-card__message">{error || "Bản ghi không tồn tại."}</p>
           <button
-            onClick={() => navigate("/rubrics")}
+            onClick={() => navigate(backPath)}
             className="cvr-btn cvr-btn--primary"
             style={{ margin: "0 auto" }}
           >
-            <FiArrowLeft style={{ marginRight: "0.5rem" }} /> Quay lại Lịch sử
+            <FiArrowLeft style={{ marginRight: "0.5rem" }} /> {trial ? "Quay lại dùng thử" : "Quay lại Lịch sử"}
           </button>
         </div>
       </div>
@@ -96,16 +125,16 @@ export default function CVReviewPage() {
   const rubrics = data.rubrics || [];
 
   return (
-    <div className="cvr-page cvr-page--report">
+    <div className={`cvr-page cvr-page--report${trial ? " cvr-page--trial" : ""}`}>
       {/* ══════════════════════════════════════
          TOP BAR / HEADER
          ══════════════════════════════════════ */}
       <header className="cvr-header">
         <div className="cvr-header__left">
           <button
-            onClick={() => navigate("/rubrics")}
+            onClick={() => navigate(backPath)}
             className="cvr-header__back-btn"
-            title="Quay lại Lịch sử"
+            title={trial ? "Quay lại dùng thử" : "Quay lại Lịch sử"}
           >
             <FiArrowLeft size={18} />
           </button>
@@ -147,7 +176,7 @@ export default function CVReviewPage() {
         {/* CV Document Canvas with Academic Paper Background */}
         <div className="cvr-canvas">
           {data.fileUrl && /\.pdf$/i.test(data.fileName) ? <AuthenticCvDocumentViewer
-            fileUrl={data.fileUrl} fileName={data.fileName} annotations={annotations}
+            fileUrl={data.fileUrl} fileName={data.fileName} annotations={annotations} evaluationId={data.id}
           /> : <StructuredCvPreview cv={data.cvStructured} annotations={annotations} />}
         </div>
 
@@ -204,35 +233,47 @@ export default function CVReviewPage() {
       {/* ══════════════════════════════════════
          BOTTOM ACTION BAR
          ══════════════════════════════════════ */}
+      {trial && <div className="cvr-trial-notice" role="status">
+        <p>Bạn đã dùng lượt đánh giá CV thử. Đăng ký hoặc đăng nhập để tiếp tục sử dụng.</p>
+        <div className="cvr-btn-group">
+          <Link className="cvr-btn cvr-btn--primary" to="/register" state={{ from: "/rubrics" }}>Đăng ký để tiếp tục</Link>
+          <Link className="cvr-btn cvr-btn--ghost" to="/login" state={{ from: "/rubrics" }}>Đăng nhập</Link>
+        </div>
+      </div>}
       <div className="cvr-bottom-bar">
         <button
-          onClick={() => navigate("/rubrics")}
+          onClick={() => navigate(backPath)}
           className="cvr-btn cvr-btn--ghost"
         >
           <FiArrowLeft style={{ marginRight: "0.5rem" }} size={16} />
-          Quay lại Lịch sử Đánh giá
+          {trial ? "Quay lại dùng thử" : "Quay lại Lịch sử Đánh giá"}
         </button>
         <div className="cvr-btn-group">
           {downloadError && <p role="alert">{downloadError}</p>}
-          {data.fileUrl && <button onClick={downloadOriginal} disabled={isDownloading} className="cvr-btn cvr-btn--ghost">
-            {isDownloading ? "Đang tải..." : "Tải CV gốc"}
+          {trial && <button className="cvr-btn cvr-btn--ghost" disabled={cloudSaving || cloudSaved} onClick={() => void saveTrialCv()}>
+            {cloudSaved ? "Đã lưu CV lên đám mây" : cloudSaving ? "Đang lưu CV…" : "Lưu CV lên đám mây"}
           </button>}
-          <button
+          {(data.fileUrl || data.cvStructured) && <button onClick={() => void downloadEvaluation()} disabled={isDownloading || isExportingReport} className="cvr-btn cvr-btn--ghost">
+            {isDownloading ? "Đang tạo PDF..." : "Tải CV đánh giá"}
+          </button>}
+          {!trial && <button
             onClick={() => navigate("/rubrics")}
             className="cvr-btn cvr-btn--ghost"
           >
             <FiUpload style={{ marginRight: "0.5rem" }} size={14} />
             Quét CV khác
-          </button>
+          </button>}
           <button
-            onClick={() => window.print()}
+            onClick={() => void downloadEvaluation(true)}
+            disabled={isDownloading || isExportingReport}
             className="cvr-btn cvr-btn--primary"
           >
             <FiDownload style={{ marginRight: "0.5rem" }} size={16} />
-            In / Xuất Bản Đánh Giá
+            {isExportingReport ? "Đang tạo báo cáo PDF..." : "Xuất bản đánh giá (PDF)"}
           </button>
         </div>
       </div>
+      {trial && <TrialUpgradeModal isOpen={showUpgrade} onClose={() => setShowUpgrade(false)} feature="CV" />}
     </div>
   );
 }

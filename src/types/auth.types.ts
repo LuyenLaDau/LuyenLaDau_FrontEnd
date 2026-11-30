@@ -20,11 +20,9 @@ export interface RegistrationResponse {
 
 /**
  * Matches backend AuthResponse (flat structure, not nested).
- * Backend fields: accessToken, refreshToken, userId, username, email, avatarUrl, role, createdAt
+ * Session tokens are HttpOnly cookies and are absent from this response.
  */
 export interface AuthResponse {
-  accessToken: string;
-  refreshToken?: string;
   userId: number;
   username: string;
   email: string;

@@ -67,3 +67,56 @@
   .trial__optional { font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) { .trial.trial--scanner { animation: none; } }
+
+/* Public scanner: the same paper, ink and gold controls as the app workspaces. */
+#root .trial.trial--scanner { max-width: 1400px; padding: 2.5rem 3rem 4rem; text-align: left; }
+#root .trial--scanner .trial__back { color: var(--color-secondary); font-weight: 700; margin-bottom: 1.5rem; text-decoration: underline; text-underline-offset: 4px; }
+#root .trial--scanner .trial__header { text-align: left; padding-bottom: 1.5rem; border-bottom: 2px solid var(--color-primary); }
+#root .trial--scanner .trial__title { font: 800 1.85rem/1.4 var(--font-headline); text-transform: uppercase; letter-spacing: -.01em; }
+#root .trial--scanner .trial__subtitle { max-width: 70ch; margin: .5rem 0 0; color: var(--workspace-muted); }
+.trial__workspace { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); }
+#root .trial--scanner :is(.trial__form-card, .trial__guide) { min-width: 0; padding: 1.75rem; border: 2px solid var(--color-primary); background: #fff; box-shadow: var(--shadow-surface); }
+#root .trial--scanner .trial__section-heading { padding-bottom: 1rem; border-bottom: 1px solid var(--workspace-rule); }
+#root .trial--scanner :is(.trial__section-heading h2, .trial__guide > h2) { font: 800 1.35rem/1.5 var(--font-headline); text-transform: uppercase; }
+#root .trial--scanner :is(.trial__section-heading > span, .trial__steps li > span) { border: 2px solid var(--color-primary); background: var(--color-primary-50); color: var(--color-secondary); font-weight: 800; flex-shrink: 0; }
+#root .trial--scanner .trial__dropzone { border: 2px dashed var(--color-primary); background: var(--color-primary-50); }
+#root .trial--scanner .trial__dropzone--active { border-color: var(--color-secondary); background: var(--color-secondary-100); }
+#root .trial--scanner .trial__dropzone--has-file { border-style: solid; border-color: var(--color-success); background: rgb(46 125 50 / 8%); }
+#root .trial--scanner .trial__field label { flex-wrap: wrap; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+#root .trial--scanner .trial__field label .trial__optional { text-transform: none; letter-spacing: normal; }
+#root .trial--scanner .trial__field :is(input, textarea) { padding: .75rem 1rem; }
+#root .trial--scanner :is(.trial__placeholder-main, .trial__file-name, .trial__steps h3) { color: var(--color-primary); font-weight: 700; }
+#root .trial--scanner .trial__file-info { width: 100%; min-width: 0; flex-wrap: wrap; }
+#root .trial--scanner .trial__file-details { flex: 1; min-width: min(100%, 150px); }
+#root .trial--scanner .trial__file-name { white-space: normal; overflow-wrap: anywhere; }
+#root .trial--scanner :is(.trial__choose-file, .trial__submit, .trial__auth-links button, .trial__history-link) { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; max-width: 100%; gap: .5rem; padding: .65rem 1rem; border: 2px solid var(--color-primary); background: var(--color-primary-50); color: var(--color-primary); font: 700 1rem/1.6 var(--font-label); text-decoration: none; }
+#root .trial--scanner :is(.trial__submit, .trial__auth-links button) { background: var(--color-secondary); color: var(--color-primary-50); font-weight: 800; }
+#root .trial--scanner .trial__submit { display: flex; text-transform: uppercase; letter-spacing: .04em; }
+#root .trial--scanner .trial__file-remove { display: inline-flex; justify-content: center; align-items: center; width: 44px; height: 44px; padding: .5rem; border: 2px solid var(--color-primary); background: var(--color-primary-50); color: var(--color-primary); }
+#root .trial--scanner :is(.trial__error, .trial__progress-status) { border-width: 2px; }
+#root .trial--scanner .trial__privacy-note { align-items: flex-start; line-height: 1.7; }
+#root .trial--scanner .trial__privacy-note svg { flex-shrink: 0; margin-top: .3rem; }
+#root .trial--scanner .trial__auth-links button { margin-top: .75rem; width: 100%; }
+#root .trial--scanner .trial__guide-label { font-weight: 800; }
+#root .trial--scanner :is(.trial__guide-footer, .trial__auth-links) { border-color: var(--workspace-rule); }
+
+/* Reuse the homepage chrome while keeping both trial authentication actions. */
+.header-academic__trial-actions { display: flex; gap: .75rem; flex-wrap: wrap; }
+#root .public-layout:has(.trial--scanner) .header-academic { gap: 1.5rem; flex-wrap: wrap; }
+#root .header-academic__trial-actions .header-academic__action-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .65rem 1rem; border: 2px solid var(--color-primary); background: var(--color-primary-50); color: var(--color-primary); font: 700 1rem/1.6 var(--font-label); white-space: nowrap; text-decoration: none; }
+#root .header-academic__trial-actions .header-academic__action-btn--gold { background: var(--color-secondary); color: var(--color-primary-50); }
+@media (hover: hover) and (pointer: fine) {
+  #root .trial--scanner :is(.trial__submit, .trial__auth-links button):not(:disabled):hover,
+  #root .header-academic__trial-actions .header-academic__action-btn--gold:hover { background: var(--color-primary); color: var(--color-primary-50); }
+  #root .trial--scanner :is(.trial__choose-file, .trial__file-remove, .trial__history-link):not(:disabled):hover,
+  #root .header-academic__trial-actions .header-academic__action-btn:not(.header-academic__action-btn--gold):hover { background: var(--color-secondary-200); color: var(--color-primary); }
+}
+@media (max-width: 1000px) { .trial__workspace { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  #root .trial.trial--scanner { padding: 1.5rem 1rem 3rem; }
+  #root .trial--scanner :is(.trial__form-card, .trial__guide) { padding: 1rem; }
+  #root .trial--scanner .trial__title { font-size: 1.7rem; }
+  #root .public-layout:has(.trial--scanner) .header-academic { padding: 1rem; gap: 1rem; }
+  .header-academic__trial-actions { width: 100%; }
+  .header-academic__trial-actions > a { flex: 1; }
+}

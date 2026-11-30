@@ -1,21 +1,15 @@
 import axios, { AxiosHeaders, type InternalAxiosRequestConfig } from "axios";
 import apiClient from "./apiClient";
 import { AUTH_STORAGE_KEYS } from "../constants";
-import { clearAccessToken, getAccessToken } from "../utils/tokenStore";
+import { clearSession } from "../utils/tokenStore";
 import { refreshAccessToken } from "./refreshAccessToken";
 
 type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean };
-let refreshInFlight: Promise<string> | null = null;
+let refreshInFlight: Promise<void> | null = null;
 
-async function rotateToken(previousAccess: string | null): Promise<string> {
-  return (await refreshAccessToken(previousAccess)).accessToken;
+async function rotateToken(): Promise<void> {
+  await refreshAccessToken();
 }
-
-apiClient.interceptors.request.use((config) => {
-  const token = getAccessToken();
-  if (token) config.headers.set("Authorization", `Bearer ${token}`);
-  return config;
-});
 
 apiClient.interceptors.response.use(response => response, async (error: unknown) => {
   if (!axios.isAxiosError(error)) return Promise.reject(error);
@@ -26,18 +20,15 @@ apiClient.interceptors.response.use(response => response, async (error: unknown)
   original._retry = true;
   try {
     if (!refreshInFlight) {
-      const failedAuthorization = AxiosHeaders.from(original.headers).get("Authorization");
-      const failedToken = typeof failedAuthorization === "string" && failedAuthorization.startsWith("Bearer ") ? failedAuthorization.slice(7) : null;
-      refreshInFlight = rotateToken(failedToken)
+      refreshInFlight = rotateToken()
         .finally(() => { refreshInFlight = null; });
     }
-    const token = await refreshInFlight;
+    await refreshInFlight;
     original.headers = AxiosHeaders.from(original.headers);
-    original.headers.set("Authorization", `Bearer ${token}`);
     return apiClient(original);
   } catch (refreshError) {
     if (axios.isAxiosError(refreshError) && refreshError.response?.status === 401) {
-      clearAccessToken();
+      clearSession();
       localStorage.removeItem(AUTH_STORAGE_KEYS.USER);
       window.location.assign("/login");
     }

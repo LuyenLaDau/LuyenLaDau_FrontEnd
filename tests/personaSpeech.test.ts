@@ -58,6 +58,15 @@ it("announces unavailable natural speech and falls back to reading the same text
   expect(env.callbacks.onNotice).toHaveBeenCalledWith(expect.stringContaining("Đang dùng giọng hệ thống"));
   expect(env.callbacks.onError).not.toHaveBeenCalled(); env.output.dispose();
 });
+it("falls back when a received audio chunk cannot be decoded", async () => {
+  const env = setup();
+  read.mockImplementation(async (text, _persona, _token, onAudio) => { onAudio("invalid-wav", text); });
+  queue.enqueueBase64Audio.mockRejectedValueOnce(new Error("Audio decode failed"));
+  env.output.begin(); env.output.push("Bạn hãy mô tả dự án gần nhất?"); env.output.finish();
+  await vi.waitFor(() => expect(env.spoken.length).toBeGreaterThan(0));
+  expect(env.spoken[0].text).toBe("Bạn hãy mô tả dự án gần nhất?");
+  expect(env.callbacks.onNotice).toHaveBeenCalled(); env.output.dispose();
+});
 it("retains English speech without invoking a Vietnamese-only persona voice", () => {
   const env = setup("en"); env.output.begin(); env.output.push("Explain your project?"); env.output.finish();
   expect(env.spoken[0].lang).toBe("en-US"); expect(read).not.toHaveBeenCalled(); env.output.dispose();
