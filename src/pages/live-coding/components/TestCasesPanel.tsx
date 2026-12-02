@@ -1,3 +1,4 @@
+import CodingSplitPane from "./CodingSplitPane";
 import { FiCheck, FiX, FiTerminal, FiChevronDown } from "react-icons/fi";
 import type { TestCaseItem, SubmissionResponse } from "../../../types";
 import { getVerdictLabel } from "../../../utils/liveCodingLabels";
@@ -38,6 +39,8 @@ export default function TestCasesPanel({
 
   return (
     <div className="tc-panel">
+      <CodingSplitPane direction="vertical" label="Kiểm thử và kết quả chạy" initialSize={60}
+        disabled={!showConsole || !consoleOutput} first={<>
       {/* ── Tab bar: Test Case tabs + Console toggle ── */}
       <div className="tc-panel__tabs-bar">
         <div className="tc-panel__tabs">
@@ -141,6 +144,7 @@ export default function TestCasesPanel({
         )}
       </div>
 
+      </>} second={<>
       {/* ── Console Output ── */}
       {showConsole && consoleOutput && (
         <div className="tc-panel__console">
@@ -154,6 +158,7 @@ export default function TestCasesPanel({
           <pre className="tc-panel__console-output">{consoleOutput}</pre>
         </div>
       )}
+      </>} />
     </div>
   );
 }
