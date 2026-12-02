@@ -1,3 +1,4 @@
+import CodingSplitPane from "./components/CodingSplitPane";
 import useCodingSession from "./hooks/useCodingSession";
 import SessionHeader from "./components/SessionHeader";
 import ProblemPanel from "./components/ProblemPanel";
@@ -85,7 +86,8 @@ function CodingSession() {
       />
       {problem.status === "ARCHIVED" && <p role="status" style={{ padding: "12px 24px", color: "#755b17", background: "#f4edcf" }}>Bài không còn được phát hành. Bạn vẫn xem được nội dung và lịch sử bài làm, nhưng không thể chạy hoặc nộp lượt mới.</p>}
       <main className="live-coding-session__workspace">
-        {/* Left Column: Problem Description / Submission History */}
+        <CodingSplitPane direction="horizontal" label="Đề bài và trình soạn thảo" initialSize={38} first={
+        <>
         <div className="live-coding-session__left-col">
           {/* Left panel tab bar */}
           <div className="lp-tabs">
@@ -117,8 +119,10 @@ function CodingSession() {
           )}
         </div>
 
-        {/* Center Column: Code Editor */}
+        </>} second={
         <div className="live-coding-session__center-col">
+          <CodingSplitPane direction="vertical" label="Trình soạn thảo và kiểm thử" initialSize={62} first={
+          <>
           <CodeEditor
             languages={problem.languages || {}}
             selectedLangKey={selectedLangKey}
@@ -131,7 +135,7 @@ function CodingSession() {
             onEditorChange={handleEditorChange}
           />
 
-          {/* Test Cases + Console */}
+          </>} second={
           <TestCasesPanel
             testCases={testCases}
             selectedTestIndex={selectedTestIndex}
@@ -147,7 +151,9 @@ function CodingSession() {
             isRunning={isRunning}
             isSubmitting={isSubmitting}
           />
+          } />
         </div>
+        } />
       </main>
     </div>
   );
