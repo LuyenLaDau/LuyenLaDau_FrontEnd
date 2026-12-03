@@ -4,6 +4,10 @@ import { interviewService } from "../../services";
 import { trialService } from "../../services/trialService";
 import type { InterviewSessionDetailResponse, PersonaResponse } from "../../types";
 import TrialUpgradeModal from "../../components/trial/TrialUpgradeModal";
+import TrialInterviewReport from "../../components/trial/TrialInterviewReport";
+import type { InterviewFeedbackResponse } from "../../types";
+import { getApiErrorMessage } from "../../utils/apiError";
+import axios from "axios";
 import "./TrialInterviewPages.css";
 
 export function TrialInterviewSetupPage() {
@@ -20,7 +24,7 @@ export function TrialInterviewSetupPage() {
   const [error, setError] = useState("");
   const [authRequired, setAuthRequired] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { void trialService.bootstrap().then(() => Promise.all([trialService.status(), interviewService.getPersonas()]))
+  useEffect(() => { void trialService.bootstrap(true).then(() => Promise.all([trialService.status(), interviewService.getPersonas()]))
     .then(async ([status, list]) => {
       const trial = status.mockInterview;
       if (trial.resultId && trial.status === "SUCCEEDED") {
@@ -103,6 +107,8 @@ export function TrialInterviewSetupPage() {
 }
 
 export function TrialInterviewRoomPage() {
+  const navigate = useNavigate();
+  const [testMode, setTestMode] = useState(false);
   const { id = "" } = useParams();
   const [session, setSession] = useState<InterviewSessionDetailResponse | null>(null);
   const [answer, setAnswer] = useState("");
@@ -112,44 +118,76 @@ export function TrialInterviewRoomPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const transcriptRef = useRef<HTMLDivElement>(null);
+  const [now, setNow] = useState(Date.now);
+  const [serverClosed, setServerClosed] = useState(false);
+  const expiryLogged = useRef("");
+  const deadline = session?.deadline ? Date.parse(session.deadline) : NaN;
+  const remainingSeconds = Number.isFinite(deadline) ? Math.max(0, Math.ceil((deadline - now) / 1000)) : null;
+  const completed = session?.status === "COMPLETED";
+  const expired = remainingSeconds === 0 && !completed;
+  const closed = expired || serverClosed || (!!session?.status && session.status !== "IN_PROGRESS");
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const interval = window.setInterval(tick, 1000);
+    window.addEventListener("focus", tick);
+    document.addEventListener("visibilitychange", tick);
+    return () => { clearInterval(interval); window.removeEventListener("focus", tick); document.removeEventListener("visibilitychange", tick); };
+  }, []);
+  useEffect(() => {
+    if (!expired || !session || expiryLogged.current === id) return;
+    expiryLogged.current = id;
+    console.info("[trial-interview] time_limit_reached", { sessionId: id, deadline: session.deadline });
+  }, [expired, id, session]);
   const refresh = () => trialService.getInterview(id).then(value => {
     setSession(value);
     if (value.messages.some(message => message.deliveryStatus === "UNKNOWN"))
       setError("Câu trả lời trước chưa xác định được kết quả. Để tránh gửi lại yêu cầu AI, phiên này đã dừng tại đây.");
   }).catch(() => setError("Không tải được phiên dùng thử trên trình duyệt này."))
     .finally(() => setLoading(false));
-  useEffect(() => { void trialService.bootstrap().then(refresh); }, [id]);
-  useEffect(() => { transcriptRef.current?.scrollTo({ top: transcriptRef.current.scrollHeight, behavior: "smooth" }); }, [session?.messages.length, pendingAnswer, busy]);
+  useEffect(() => { void trialService.bootstrap().then(async () => {
+    const status = await trialService.status();
+    setTestMode(!!status.testMode);
+    await refresh();
+  }).catch(() => { setError("Không tải được cấu hình phiên dùng thử."); setLoading(false); }); }, [id]);
+  useEffect(() => { transcriptRef.current?.scrollTo({ top: transcriptRef.current.scrollHeight, behavior: "smooth" }); }, [session?.messages.length, pendingAnswer, busy, expired]);
   const answerCount = session?.messages.filter(message => message.sender === "USER" && message.content.trim()).length || 0;
   const hasUnknownTurn = !!session?.messages.some(message => message.deliveryStatus === "UNKNOWN");
-  const canSend = !!session && !loading && !busy && !hasUnknownTurn && answerCount < 5 && !!answer.trim();
+  const limitReached = !testMode && answerCount >= 5;
+  const canSend = !!session && !loading && !busy && !closed && !hasUnknownTurn && !limitReached && !!answer.trim();
   const send = async () => {
     const submittedAnswer = answer.trim();
-    if (!session || hasUnknownTurn || answerCount >= 5 || !submittedAnswer || busy) return;
+    if (!session || closed || hasUnknownTurn || limitReached || !submittedAnswer || busy) return;
+    if (Number.isFinite(deadline) && Date.now() >= deadline) { setNow(Date.now()); return; }
     setBusy(true); setPendingAnswer(submittedAnswer); setAnswer(""); setError("");
     try {
       await trialService.submitInterviewTurn(id, { candidateAnswer: submittedAnswer, clientTurnId: crypto.randomUUID() });
       await refresh();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Chưa gửi được câu trả lời.");
+      if (axios.isAxiosError<{ code?: number }>(failure) && failure.response?.data.code === 3003) {
+        setServerClosed(true); setAnswer(submittedAnswer);
+        setError("Phiên phỏng vấn đã kết thúc hoặc hết giờ. Bạn có thể xem đánh giá các câu đã trả lời.");
+      } else setError(getApiErrorMessage(failure, "Chưa gửi được câu trả lời."));
       await refresh();
     } finally { setBusy(false); setPendingAnswer(""); }
   };
-  const finish = async () => { if (!session || busy || hasUnknownTurn || !answerCount) return; setBusy(true); setFinishing(true); setError("");
-    try { await trialService.finishInterview(id); window.location.assign(`/try-interview/result/${id}`); }
-    catch (failure) { setError(failure instanceof Error ? failure.message : "Chưa thể chấm buổi phỏng vấn."); }
+  const finish = async () => {
+    if (completed) { navigate(`/try-interview/result/${id}`, { replace: true }); return; }
+    if (!session || busy || hasUnknownTurn || !answerCount) return; setBusy(true); setFinishing(true); setError("");
+    try { await trialService.finishInterview(id); navigate(`/try-interview/result/${id}`, { replace: true }); }
+    catch (failure) { setError(getApiErrorMessage(failure, "Chưa thể chấm buổi phỏng vấn.")); }
     finally { setBusy(false); setFinishing(false); } };
   const formatTime = (value: string) => new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" }).format(new Date(value));
   return <main className="practice-workspace trial-interview trial-chat-page">
     <header className="trial-interview__header trial-chat-page__header">
-      <p className="trial-interview__eyebrow">BUỔI DÙNG THỬ · TỐI ĐA 5 CÂU TRẢ LỜI</p>
+      <p className="trial-interview__eyebrow">{testMode ? "CHẾ ĐỘ TEST · KHÔNG GIỚI HẠN LƯỢT" : "BUỔI DÙNG THỬ · TỐI ĐA 5 CÂU TRẢ LỜI"}</p>
       <h1>{session?.targetRole || "Phỏng vấn thử"}</h1>
-      <p>Trao đổi trực tiếp với {session?.personaName || "AI Interviewer"}. Lượt dùng thử giới hạn tối đa 5 câu trả lời.</p>
+      <p>Trao đổi trực tiếp với {session?.personaName || "AI Interviewer"}. {testMode ? "Bạn có thể tiếp tục trả lời trong thời gian của phiên." : "Lượt dùng thử giới hạn tối đa 5 câu trả lời."}</p>
     </header>
     <section className="trial-chat" aria-label="Phòng phỏng vấn chat">
       <div className="trial-chat__topbar">
-        <div className="trial-chat__identity"><span className="trial-chat__identity-avatar" aria-hidden="true">AI</span><div><strong>{session?.personaName || "AI Interviewer"}</strong><small><span className="trial-chat__online-dot" /> Đang phỏng vấn · Chat</small></div></div>
-        <div className="trial-chat__counter"><strong>{answerCount}</strong><span>/ 5 lượt</span></div>
+        <div className="trial-chat__identity"><span className="trial-chat__identity-avatar" aria-hidden="true">AI</span><div><strong>{session?.personaName || "AI Interviewer"}</strong><small><span className="trial-chat__online-dot" /> {closed ? "Đã dừng nhận câu trả lời" : "Đang phỏng vấn · Chat"}</small></div></div>
+        <div className="trial-chat__session-controls"><div className={`trial-chat__timer${remainingSeconds !== null && remainingSeconds <= 120 ? " is-urgent" : ""}`} role="timer" aria-label="Thời gian phỏng vấn còn lại"><span>Còn lại</span><strong>{remainingSeconds === null ? "—:—" : `${String(Math.floor(remainingSeconds / 60)).padStart(2, "0")}:${String(remainingSeconds % 60).padStart(2, "0")}`}</strong></div>
+        <div className="trial-chat__counter"><strong>{answerCount}</strong><span>{testMode ? " lượt" : "/ 5 lượt"}</span></div></div>
       </div>
       <div className="trial-chat__transcript" ref={transcriptRef} role="log" aria-live="polite" aria-relevant="additions text">
         {loading && <p className="trial-chat__loading" role="status">Đang kết nối phòng phỏng vấn…</p>}
@@ -168,12 +206,15 @@ export function TrialInterviewRoomPage() {
         {pendingAnswer && <article className="trial-chat__message-row is-candidate is-pending"><span className="trial-chat__avatar" aria-hidden="true">Bạn</span><div className="trial-chat__message-content"><div className="trial-chat__message-meta"><strong>Bạn</strong><time>{formatTime(new Date().toISOString())}</time></div><p className="trial-chat__bubble">{pendingAnswer}</p><small className="trial-chat__delivery-status">Đang gửi…</small></div></article>}
         {busy && !finishing && <div className="trial-chat__typing" role="status"><span className="trial-chat__avatar" aria-hidden="true">AI</span><span><strong>{session?.personaName || "AI Interviewer"}</strong><i /><i /><i /></span></div>}
         {finishing && <p className="trial-chat__working" role="status">Đang tổng hợp đánh giá buổi phỏng vấn…</p>}
+        {expired ? <div className="trial-chat__notice trial-chat__notice--expired" role="status"><strong>Đã hết thời gian phỏng vấn.</strong><p>Hệ thống đã dừng nhận câu trả lời mới. Phần đang nhập được giữ lại; bấm “Xem đánh giá” để chấm các câu đã gửi.</p>{!answerCount && <p>Phiên chưa có câu trả lời để đánh giá. <Link to="/try-interview">Bắt đầu phiên mới</Link>.</p>}</div>
+          : remainingSeconds !== null && remainingSeconds <= 120 && !closed && <div className="trial-chat__notice" role="status">Buổi phỏng vấn còn dưới 2 phút. Hãy hoàn tất và gửi câu trả lời trước khi hết giờ.</div>}
+        {completed && <div className="trial-chat__notice" role="status">Buổi phỏng vấn đã kết thúc. Bạn có thể mở lại kết quả đánh giá.</div>}
+        {error && <p className="trial-chat__error" role="alert">{error}</p>}
       </div>
-      {error && <p className="trial-chat__error" role="alert">{error}</p>}
       <form className="trial-chat__composer" onSubmit={event => { event.preventDefault(); if (canSend) void send(); }}>
         <label className="trial-chat__composer-label" htmlFor="trial-answer">Câu trả lời của bạn</label>
-        <textarea id="trial-answer" maxLength={4000} rows={3} value={answer} disabled={loading || busy || hasUnknownTurn || answerCount >= 5 || !session} placeholder={answerCount >= 5 ? "Bạn đã dùng hết 5 lượt trả lời." : "Nhập câu trả lời… (Enter để gửi, Shift + Enter để xuống dòng)"} onChange={event => setAnswer(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); if (canSend) void send(); } }} />
-        <div className="trial-chat__composer-footer"><span>{answer.length}/4000 ký tự</span><div className="trial-chat__composer-actions"><button type="button" className="trial-interview__button trial-interview__button--secondary" disabled={busy || !answerCount || hasUnknownTurn} onClick={() => void finish()}>{finishing ? "Đang chấm…" : "Kết thúc buổi"}</button><button type="submit" className="trial-interview__button" disabled={!canSend}><span aria-hidden="true">➤</span> Gửi câu trả lời</button></div></div>
+        <textarea id="trial-answer" maxLength={4000} rows={3} value={answer} disabled={loading || busy || closed || hasUnknownTurn || limitReached || !session} placeholder={closed ? "Phiên đã kết thúc hoặc hết giờ." : limitReached ? "Bạn đã dùng hết 5 lượt trả lời." : "Nhập câu trả lời… (Enter để gửi, Shift + Enter để xuống dòng)"} onChange={event => setAnswer(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); if (canSend) void send(); } }} />
+        <div className="trial-chat__composer-footer"><span>{answer.length}/4000 ký tự</span><div className="trial-chat__composer-actions"><button type="button" className="trial-interview__button trial-interview__button--secondary" disabled={busy || (!completed && (!answerCount || hasUnknownTurn))} onClick={() => void finish()}>{finishing ? "Đang chấm…" : closed ? "Xem đánh giá" : "Kết thúc buổi"}</button><button type="submit" className="trial-interview__button" disabled={!canSend}><span aria-hidden="true">➤</span> Gửi câu trả lời</button></div></div>
       </form>
     </section>
   </main>;
@@ -181,13 +222,14 @@ export function TrialInterviewRoomPage() {
 
 export function TrialInterviewResultPage() {
   const { id = "" } = useParams();
-  const [feedback, setFeedback] = useState<{ overallScore?: number; overallRating?: string; summaryComment?: string } | null>(null);
+  const [feedback, setFeedback] = useState<InterviewFeedbackResponse | null>(null);
+  const [session, setSession] = useState<InterviewSessionDetailResponse | null>(null);
   const [error, setError] = useState(""); const [show, setShow] = useState(false);
-  useEffect(() => { let active = true; void trialService.bootstrap().then(() => trialService.getInterviewFeedback(id)).then(value => { if (!active) return;
-    setFeedback(value); const key = `trial-interview-upgrade-shown:${id}`; if (!sessionStorage.getItem(key)) { sessionStorage.setItem(key, "1"); setShow(true); } })
+  useEffect(() => { let active = true; void trialService.bootstrap().then(() => Promise.all([trialService.getInterviewFeedback(id), trialService.getInterview(id).catch(() => null)])).then(([value, detail]) => { if (!active) return;
+    setFeedback(value); setSession(detail); const key = `trial-interview-upgrade-shown:${id}`; if (!sessionStorage.getItem(key)) { sessionStorage.setItem(key, "1"); setShow(true); } })
     .catch(() => { if (active) setError("Chưa tải được kết quả của buổi phỏng vấn thử."); }); return () => { active = false; }; }, [id]);
-  return <main className="practice-workspace trial-interview"><header className="trial-interview__header"><p className="trial-interview__eyebrow">KẾT QUẢ DÙNG THỬ</p><h1>Đánh giá phỏng vấn</h1></header>
-    <section className="trial-interview__card">{error ? <p role="alert">{error}</p> : feedback ? <><strong className="trial-interview__score">{feedback.overallScore}/100</strong><h2>{feedback.overallRating}</h2><p>{feedback.summaryComment}</p></> : <p>Đang tải kết quả…</p>}<Link to="/try-cv">Thử đánh giá CV còn lại</Link></section>
+  return <main className="practice-workspace trial-interview trial-report">
+    {error ? <section className="trial-interview__card"><h1>Đánh giá phỏng vấn</h1><p role="alert">{error}</p><Link to="/try-interview">Quay lại phỏng vấn thử</Link></section> : feedback ? <TrialInterviewReport feedback={feedback} session={session} /> : <p role="status">Đang tải kết quả…</p>}
     <TrialUpgradeModal isOpen={show} onClose={() => setShow(false)} feature="interview" />
   </main>;
 }

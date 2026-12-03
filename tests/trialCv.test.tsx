@@ -4,14 +4,16 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import TrialCVPage from "../src/pages/home/TrialCVPage";
 import { getAuthReturnPath } from "../src/utils/authRedirect";
 
-const mocks = vi.hoisted(() => ({ auth: { isAuthenticated: false, isLoading: false }, rate: vi.fn(), save: vi.fn(), load: vi.fn(), remove: vi.fn() }));
+const mocks = vi.hoisted(() => ({ auth: { isAuthenticated: false, isLoading: false }, rate: vi.fn(), save: vi.fn(), load: vi.fn(), remove: vi.fn(), bootstrap: vi.fn(), status: vi.fn(), trialRate: vi.fn() }));
 vi.mock("../src/hooks/useAuth", () => ({ useAuth: () => mocks.auth }));
 vi.mock("../src/services/cvEvaluationService", () => ({ cvEvaluationService: { rateCv: mocks.rate } }));
+vi.mock("../src/services/trialService", () => ({ trialService: { bootstrap: mocks.bootstrap, status: mocks.status, rateCv: mocks.trialRate } }));
 vi.mock("../src/utils/cvDraftStore", () => ({ saveCvDraft: mocks.save, loadCvDraft: mocks.load, deleteCvDraft: mocks.remove }));
 function Destination() { const location = useLocation(); return <output>{location.pathname} {JSON.stringify(location.state)}</output>; }
 function open(path = "/try-cv") {
   return render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/try-cv" element={<TrialCVPage />} />
-    <Route path="/login" element={<Destination />} /><Route path="/rubrics/review/:id" element={<Destination />} /></Routes></MemoryRouter>);
+    <Route path="/login" element={<Destination />} /><Route path="/rubrics/review/:id" element={<Destination />} />
+    <Route path="/try-cv/result/:id" element={<Destination />} /></Routes></MemoryRouter>);
 }
 function select(file = new File(["CV content"], "candidate.pdf", { type: "application/pdf" })) {
   fireEvent.change(screen.getByLabelText("Tệp CV"), { target: { files: [file] } });
@@ -21,13 +23,28 @@ function select(file = new File(["CV content"], "candidate.pdf", { type: "applic
 }
 beforeEach(() => {
   mocks.auth.isAuthenticated = false;
+  mocks.auth.isLoading = false;
   mocks.rate.mockReset(); mocks.save.mockReset().mockResolvedValue("draft-42"); mocks.load.mockReset().mockResolvedValue(null); mocks.remove.mockReset().mockResolvedValue(undefined);
+  mocks.bootstrap.mockReset().mockResolvedValue(undefined);
+  mocks.status.mockReset().mockResolvedValue({ cvReview: { status: "AVAILABLE", resultId: null }, mockInterview: { status: "AVAILABLE", resultId: null } });
+  mocks.trialRate.mockReset().mockResolvedValue({ id: "trial-report" });
 });
-it("preserves the selected CV and context before asking the guest to sign in", async () => {
+it("evaluates the guest's selected CV and context without requiring sign-in", async () => {
   open(); const file = select();
-  fireEvent.click(screen.getByRole("button", { name: "Đăng nhập để đánh giá CV" }));
-  await screen.findByText(/\/login.*draft-42/);
-  expect(mocks.save).toHaveBeenCalledWith({ file, targetRole: " Backend Developer ", jobDescription: " Java and SQL " }, undefined);
+  fireEvent.click(screen.getByRole("button", { name: "Đánh giá CV", exact: true }));
+  await screen.findByText(/\/try-cv\/result\/trial-report/);
+  expect(mocks.bootstrap).toHaveBeenCalledTimes(1);
+  expect(mocks.status).toHaveBeenCalledTimes(1);
+  expect(mocks.trialRate).toHaveBeenCalledExactlyOnceWith(file, "Backend Developer", "Java and SQL", expect.any(String));
+  expect(mocks.save).not.toHaveBeenCalled();
+  expect(mocks.rate).not.toHaveBeenCalled();
+});
+it("opens the guest's completed trial result without evaluating the CV again", async () => {
+  mocks.status.mockResolvedValue({ cvReview: { status: "SUCCEEDED", resultId: "existing-report" }, mockInterview: { status: "AVAILABLE", resultId: null } });
+  open(); select();
+  fireEvent.click(screen.getByRole("button", { name: "Đánh giá CV", exact: true }));
+  await screen.findByText(/\/try-cv\/result\/existing-report/);
+  expect(mocks.trialRate).not.toHaveBeenCalled();
   expect(mocks.rate).not.toHaveBeenCalled();
 });
 it("keeps a failed upload available and reuses its request ID on retry", async () => {

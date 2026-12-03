@@ -71,6 +71,14 @@
 #root .trial-chat__counter { display:flex; align-items:baseline; gap:.25rem; padding:.35rem .65rem; border:1px solid var(--workspace-rule); background:var(--color-primary-50); white-space:nowrap; }
 #root .trial-chat__counter strong { color:var(--color-secondary); font:800 1.2rem var(--font-headline); }
 #root .trial-chat__counter span { color:var(--workspace-muted); font-size:.82rem; }
+#root .trial-chat__session-controls { display:flex; align-items:center; gap:.65rem; flex-wrap:wrap; justify-content:flex-end; }
+#root .trial-chat__timer { display:flex; align-items:center; gap:.5rem; padding:.35rem .65rem; border:1px solid var(--workspace-rule); background:var(--color-primary-50); white-space:nowrap; }
+#root .trial-chat__timer span { color:var(--workspace-muted); font-size:.8rem; }
+#root .trial-chat__timer strong { font:800 1.2rem var(--font-headline); font-variant-numeric:tabular-nums; }
+#root .trial-chat__timer.is-urgent { border-color:#a63b32; color:#7e2822; background:#fff4f1; }
+#root .trial-chat__notice { padding:.85rem 1rem; border:1px solid #c8b47d; border-left:3px solid var(--color-secondary); background:#fffaf0; font-size:.9rem; }
+#root .trial-chat__notice p { margin:.35rem 0 0; }
+#root .trial-chat__notice--expired { border-color:#a63b32; color:#7e2822; background:#fff4f1; }
 #root .trial-chat__transcript { display:flex; min-height:0; flex-direction:column; gap:1.1rem; overflow-y:auto; padding:1.25rem; background:var(--color-primary-50); scroll-behavior:smooth; }
 #root .trial-chat__message-row { display:flex; align-items:flex-end; gap:.65rem; max-width:88%; }
 #root .trial-chat__message-row.is-candidate { align-self:flex-end; flex-direction:row-reverse; }
@@ -122,4 +130,8 @@
   #root .trial-chat__composer { padding:.7rem; }
   #root .trial-chat__composer-actions { gap:.4rem; }
   #root .trial-chat__composer-actions .trial-interview__button { padding:.55rem .65rem; font-size:.85rem; }
+  #root .trial-chat__topbar { flex-wrap:wrap; }
+  #root .trial-chat__session-controls { width:100%; justify-content:space-between; }
+  #root .trial-chat__composer-footer { align-items:stretch; flex-direction:column; }
+  #root .trial-chat__composer-actions { justify-content:space-between; }
 }

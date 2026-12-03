@@ -8,6 +8,19 @@ vi.mock("../src/services", () => ({ authService: service }));
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>(done => { resolve = done; }); return { promise, resolve }; }
 const profile: AuthResponse = { userId: 42, username: "owner", email: "owner@example.test", avatarUrl: null, createdAt: "", role: "USER", accessToken: "new-access", refreshToken: "new-refresh" };
 beforeEach(() => { vi.resetAllMocks(); localStorage.clear(); service.refreshToken.mockRejectedValue(new Error("No session")); service.isAuthenticated.mockReturnValue(false); service.clearSession.mockImplementation(() => localStorage.clear()); });
+it("does not request an account refresh for a visitor without an account session", async () => {
+  const { result } = renderHook(useAuth, { wrapper: AuthProvider });
+  await waitFor(() => expect(result.current.isLoading).toBe(false));
+  expect(result.current.isAuthenticated).toBe(false);
+  expect(service.refreshToken).not.toHaveBeenCalled();
+});
+it("still restores an existing account through its refresh cookie", async () => {
+  localStorage.setItem("lld_auth_user", JSON.stringify(profile));
+  service.refreshToken.mockResolvedValue(profile);
+  const { result } = renderHook(useAuth, { wrapper: AuthProvider });
+  await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+  expect(service.refreshToken).toHaveBeenCalledTimes(1);
+});
 it("does not restore an account after the user has cleared the session", async () => {
   localStorage.setItem("lld_auth_user", JSON.stringify(profile)); localStorage.setItem("accessToken", "old-access");
   const pending = deferred<AuthResponse>(); service.getCurrentUser.mockReturnValue(pending.promise);

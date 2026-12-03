@@ -94,6 +94,7 @@ async function pageMatches(
 ): Promise<MatchedAnnotation[]> {
   const root = document.createElement("div");
   root.className = "authentic-cv-page-container";
+  root.style.setProperty("--total-scale-factor", String(viewport.scale * viewport.userUnit));
   Object.assign(root.style, {
     position: "fixed", left: "-10000px", top: "0", width: `${viewport.width}px`,
     height: `${viewport.height}px`, opacity: "0", pointerEvents: "none",

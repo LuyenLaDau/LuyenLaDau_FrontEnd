@@ -58,6 +58,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.addEventListener("storage", changed); return () => window.removeEventListener("storage", changed);
   }, [clearSession]);
   useEffect(() => {
+    // A stored profile is only a hint to restore an account, never authentication.
+    // Visitors without an account must not call /auth/refresh on every page load.
+    if (!localStorage.getItem(AUTH_STORAGE_KEYS.USER) && !authService.isAuthenticated()) {
+      setIsLoading(false);
+      return;
+    }
     let active = true; const attempt = generation.current;
     const current = () => active && attempt === generation.current;
     void (async () => {

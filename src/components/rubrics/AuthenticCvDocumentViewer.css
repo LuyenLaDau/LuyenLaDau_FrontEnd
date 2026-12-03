@@ -221,12 +221,13 @@
 
 /* ── Single Document Page Container (Layer 1 + Layer 2) ── */
 .authentic-cv-page-container {
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
   position: relative;
   background: #ffffff;
   box-shadow: 0 4px 24px -2px rgba(28, 28, 28, 0.1), 0 0 0 1px #e5e2e1;
   border-radius: 2px;
   overflow: visible;
-  transition: width 0.1s ease, height 0.1s ease;
 }
 
 /* Layer 1: Native Canvas Render */

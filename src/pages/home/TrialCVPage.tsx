@@ -68,7 +68,7 @@ export default function TrialCVPage() {
         const result = await cvEvaluationService.rateCv(file, role, jd, scanRequest.current.id);
         resultId = result.id;
       } else {
-        await trialService.bootstrap();
+        await trialService.bootstrap(true);
         const status = await trialService.status();
         if (status.cvReview.resultId && status.cvReview.status === "SUCCEEDED") {
           navigate(`/try-cv/result/${status.cvReview.resultId}`, { replace: true });

@@ -2,12 +2,12 @@ import apiClient from "../api/apiClient";
 import type { ApiResponse } from "../types";
 
 export interface TrialFeatureStatus { status: string; resultId: string | null }
-export interface TrialStatus { cvReview: TrialFeatureStatus; mockInterview: TrialFeatureStatus }
+export interface TrialStatus { cvReview: TrialFeatureStatus; mockInterview: TrialFeatureStatus; testMode?: boolean }
 export type TrialCvResult = import("./cvEvaluationService").CvEvaluationDetailResponse;
 
 export const trialService = {
-  async bootstrap(): Promise<void> {
-    await apiClient.post("/trials/guest", {}, { withCredentials: true });
+  async bootstrap(newAttempt = false): Promise<void> {
+    await apiClient.post("/trials/guest", {}, { withCredentials: true, params: { newAttempt } });
   },
   async status(): Promise<TrialStatus> {
     return (await apiClient.get<ApiResponse<TrialStatus>>("/trials/status", { withCredentials: true })).data.result;

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import * as pdfjsLib from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import apiClient from "../../api/apiClient";
@@ -232,6 +232,8 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textLayerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const noteRefs = useRef(new Map<number, HTMLDivElement>());
+  const [noteHeights, setNoteHeights] = useState<Record<number, number>>({});
 
   const [matches, setMatches] = useState<MatchedAnnotation[]>([]);
   const [activeNote, setActiveNote] = useState<number | null>(null);
@@ -250,6 +252,9 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
       if (isCancelled) return;
 
       const viewport = page.getViewport({ scale });
+      // The standalone TextLayer needs the same CSS scale as the canvas.
+      // PDF.js normally supplies this through its own .pdfViewer .page wrapper.
+      containerRef.current?.style.setProperty("--total-scale-factor", String(viewport.scale * viewport.userUnit));
       setPageDimensions({ width: viewport.width, height: viewport.height });
 
       // 1. Render Canvas (Base Layer)
@@ -410,14 +415,31 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
       ? [{ annotation, anchor: boxes[0], index }]
       : []
   );
+  useLayoutEffect(() => {
+    if (!noteGutter) return;
+    const measure = () => {
+      const heights: Record<number, number> = {};
+      noteRefs.current.forEach((element, index) => {
+        heights[index] = element.getBoundingClientRect().height;
+      });
+      setNoteHeights(previous =>
+        Object.keys(previous).length === Object.keys(heights).length &&
+        Object.entries(heights).every(([index, height]) => previous[Number(index)] === height)
+          ? previous : heights);
+    };
+    // Include titles, wrapped comments, suggestions and padding in the spacing.
+    measure();
+    const observer = new ResizeObserver(measure);
+    noteRefs.current.forEach(element => observer.observe(element));
+    return () => observer.disconnect();
+  }, [matches, noteGutter]);
+
   const noteLayout = [...commented].sort((a, b) => a.anchor.y - b.anchor.y).reduce<{
     notes: Array<(typeof commented)[number] & { top: number }>;
     bottom: number;
   }>((layout, note) => {
-    const textLength = (note.annotation.comment || "").length + (note.annotation.replacementText || note.annotation.replacement_text || "").length;
-    const estimatedHeight = 42 + Math.ceil(textLength / 24) * 17;
     const top = Math.max(12, note.anchor.y - 8, layout.bottom);
-    return { notes: [...layout.notes, { ...note, top }], bottom: top + estimatedHeight + 10 };
+    return { notes: [...layout.notes, { ...note, top }], bottom: top + (noteHeights[note.index] || 0) + 10 };
   }, { notes: [], bottom: 12 });
   const placedNotes = noteLayout.notes;
   const groupHeight = noteGutter ? Math.max(pageDimensions.height, noteLayout.bottom) : pageDimensions.height;
@@ -439,7 +461,10 @@ const AuthenticCvPage: React.FC<AuthenticCvPageProps> = ({
         )}
       </svg>}
       {noteGutter > 0 ? placedNotes.map(({ annotation, index, top }) => (
-        <div key={index} className={`authentic-cv-ink-note authentic-cv-ink-note--${annotation.sentiment || "bad"}`}
+        <div key={index} ref={element => {
+          if (element) noteRefs.current.set(index, element);
+          else noteRefs.current.delete(index);
+        }} className={`authentic-cv-ink-note authentic-cv-ink-note--${annotation.sentiment || "bad"}`}
           style={{ left: pageDimensions.width + 12, top }}>
           <strong>{annotation.targetPhrase || annotation.target_phrase}</strong>
           {annotation.comment && <span>{annotation.comment}</span>}

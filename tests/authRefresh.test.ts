@@ -48,6 +48,12 @@ it("does not refresh a rejected login mutation", async () => {
   await expect(apiClient.post("/auth/login", {})).rejects.toThrow("Expired");
   expect(rotate).not.toHaveBeenCalled();
 });
+it.each(["/trials/status", "/trials/interviews/session/finish", "/trials/interviews/session/feedback", "/trials/cv/report/document", "http://localhost:8080/trials/status"])("never refreshes account tokens for a guest request: %s", async url => {
+  const rotate = vi.spyOn(axios, "post");
+  await expect(apiClient.get(url)).rejects.toThrow("Expired");
+  expect(rotate).not.toHaveBeenCalled();
+  expect(hasSession()).toBe(true);
+});
 it("does not restore a session after logout during refresh", async () => {
   const pending = deferred<{ data: { result: { userId: number } } }>();
   const rotate = vi.spyOn(axios, "post").mockReturnValue(pending.promise);
