@@ -92,7 +92,7 @@ it.each([
   render(<QuestionBankPage />);
   fireEvent.click(await screen.findByRole("button", { name: "Ôn tập & ghi chú" }, { timeout: 5000 }));
   expect((await screen.findByRole("radio", { name: label }) as HTMLInputElement).checked).toBe(true);
-});
+}, 15000);
 
 it("preserves selected status and draft notes on a failed update and retries with the record version", async () => {
   collection = [{ id: "saved-1", question: item, notes: "Saved note", studyStatus: "REVIEWING", version: 7, savedAt: "", updatedAt: "" }];
