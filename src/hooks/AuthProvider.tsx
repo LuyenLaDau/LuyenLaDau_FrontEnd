@@ -10,7 +10,7 @@ import { clearCvDrafts } from "../utils/cvDraftStore";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => !!localStorage.getItem(AUTH_STORAGE_KEYS.USER) || authService.isAuthenticated());
   const generation = useRef(0);
   const syncUser = useCallback((profile: UserProfile) => {
     const stored = localStorage.getItem(AUTH_STORAGE_KEYS.USER);
@@ -61,7 +61,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // A stored profile is only a hint to restore an account, never authentication.
     // Visitors without an account must not call /auth/refresh on every page load.
     if (!localStorage.getItem(AUTH_STORAGE_KEYS.USER) && !authService.isAuthenticated()) {
-      setIsLoading(false);
       return;
     }
     let active = true; const attempt = generation.current;
