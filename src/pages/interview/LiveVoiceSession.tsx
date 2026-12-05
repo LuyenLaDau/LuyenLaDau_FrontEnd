@@ -73,14 +73,22 @@ export default function LiveVoiceSession({ room }: Props) {
   const speaking = micOpen && (inputActivity || userSpeaking);
   const lastAnswer = [...room.messages].reverse().find(message => message.sender === "candidate")?.text || "";
   const hasDraft = !!(room.inputResponse.trim() || interim);
-  return <main className="voice-room">
+  const currentQuestion = [...room.messages].reverse().find(message => message.sender === "interviewer")?.text;
+  return <main className="voice-room practice-workspace">
     <AiAccessNotice />
     <header className="voice-room__header"><div><span className="voice-room__eyebrow">Phỏng vấn bằng giọng nói</span><h1>{targetRole}</h1><p>{personaName} · Hội thoại 1–1{isStrictMode ? " · Có giám sát camera" : ""}</p></div><div className="voice-room__timer" role="timer" aria-label="Thời gian còn lại">{formatTimer(remainingSeconds)}</div></header>
     <div className={`voice-room__layout ${showTranscript ? "" : "voice-room__layout--focused"}`}><section className="voice-call" aria-label="Cuộc phỏng vấn">
-      <div className={`voice-call__avatar ${playing ? "voice-call__avatar--speaking" : ""}`}><FiVolume2 size={42} /></div>
+      <div className="voice-call__stage">
+      <div className={`voice-call__avatar ${playing ? "voice-call__avatar--speaking" : ""}`}><FiVolume2 size={28} /></div>
+      <div className="voice-call__identity"><span className="voice-room__eyebrow">Người phỏng vấn</span>
       <h2>{personaName}</h2>
       {transcribing && <p role="status">Đang chuyển giọng nói thành văn bản…</p>}
       <p className="voice-call__status" role="status">{isFinishing ? "Đang lưu câu trả lời và chấm điểm…" : speaking ? "Đang nghe bạn nói…" : playing ? "Người phỏng vấn đang nói" : isSubmitting ? "Đang suy nghĩ…" : active ? muted ? "Micro đang tắt" : listening ? "Bạn có thể trả lời" : "Đang mở micro…" : "Sẵn sàng trò chuyện"}</p>
+      </div></div>
+      <section className="voice-question" aria-label="Câu hỏi hiện tại">
+        <span className="voice-input__label">Câu hỏi hiện tại</span>
+        <p>{currentQuestion || (isLoading ? "Đang chuẩn bị câu hỏi…" : "Chưa có câu hỏi.")}</p>
+      </section>
       <div className="voice-participants"><div className={`voice-participant ${playing ? "voice-participant--speaking" : ""}`}><FiVolume2 /><strong>{personaName}</strong><span>{playing ? "Đang nói" : "Người phỏng vấn"}</span></div><div className={`voice-participant ${speaking ? "voice-participant--speaking" : ""}`}><span className={`voice-mic-icon ${micOpen ? "voice-mic-icon--open" : ""}`} aria-hidden="true">{muted ? <FiMicOff /> : <FiMic />}</span><strong>Bạn</strong><span>{speaking ? "Đang nhận giọng nói" : micOpen ? "Mic đang bật" : active && !muted ? "Mic tự mở sau khi AI nói" : "Mic đang tắt"}</span></div></div>
       <div className={`voice-input ${micOpen ? "voice-input--open" : ""} ${speaking ? "voice-input--speaking" : ""}`}>
         <div className="voice-input__heading"><span className="voice-input__dot" aria-hidden="true" /><strong>{speaking ? "Bạn đang nói" : micOpen ? "Đang lắng nghe" : playing ? "Đang nghe người phỏng vấn" : muted ? "Micro đang tắt" : "Micro đang nghỉ"}</strong>
@@ -94,8 +102,7 @@ export default function LiveVoiceSession({ room }: Props) {
         {micOpen && <p className="voice-input__hint">{speaking && !hasDraft ? "Đã nhận âm thanh, đang chuyển thành chữ…" : "Câu trả lời được chép và tự gửi sau khi bạn ngừng nói."}</p>}
         {isSubmitting && !playing && <p className="voice-input__pending"><span aria-hidden="true" />Đã gửi câu trả lời · AI đang chuẩn bị phản hồi…</p>}
       </div>
-      <p>AI nói xong sẽ tự mở mic để bạn trả lời. Muốn trả lời sớm, bấm Ngắt lời &amp; trả lời.</p>
-      <p className="voice-call__hint">Micro tạm đóng khi AI đang nói để tránh thu lại giọng đọc và tiếng ồn trong lúc phát.</p>
+      <p className="voice-call__hint">Mic tự mở khi người phỏng vấn nói xong. Bạn có thể ngắt lời để trả lời sớm.</p>
       <div className="voice-call__controls">{active ? <>
         <button className="voice-button" onClick={() => { const value = !muted; void driverRef.current?.setMuted(value).then(() => setMuted(value)).catch(() => setError("Chưa nhận đủ lời nói cuối. Hãy kiểm tra văn bản trước khi gửi.")); }} disabled={busy}>{muted ? <FiMicOff /> : <FiMic />}{muted ? "Bật micro" : "Tắt micro"}</button>
         {(playing || isSubmitting) && <button className="voice-button" onClick={() => driverRef.current?.interrupt()} disabled={busy}>Ngắt lời & trả lời</button>}

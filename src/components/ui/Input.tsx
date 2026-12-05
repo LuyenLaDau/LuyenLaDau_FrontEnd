@@ -49,6 +49,7 @@ export default function Input({
           className={`
             w-full py-2.5
             ${leftIcon ? "pl-8 pr-0" : "px-0"}
+            ${isPassword ? "password-input pr-10!" : ""}
             bg-transparent
             border-0 border-b-2
             font-body text-base text-[#1C1C1C] placeholder:text-charcoal/50
@@ -64,7 +65,8 @@ export default function Input({
             type="button"
             disabled={rest.disabled}
             onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-0 top-1/2 -translate-y-1/2 p-1 text-charcoal/60 hover:text-[#8A6D1F] transition-colors"
+            className="password-toggle absolute right-0 top-1/2 -translate-y-1/2 p-1 text-charcoal/60 hover:text-[#8A6D1F] transition-colors"
+            aria-pressed={showPassword}
             aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
           >
             {showPassword ? <FiEyeOff size={18} /> : <FiEye size={18} />}

@@ -142,7 +142,6 @@
 #root :is(.mis-setup__mode-card) { text-align:left; font-family:inherit; }
 #root .rating-history__row:focus-visible { outline-offset:-3px; }
 #root .ui-icon-button { border-radius:0; }
-#root .auth-card__google-btn:not([aria-disabled="true"]) { box-shadow:var(--shadow-control); transition:box-shadow var(--interaction-duration) ease; }
 #root label:has(input:is([type="checkbox"], [type="radio"]):not(:disabled)) { cursor:pointer; }
 #root .question-study__status-choice { box-shadow:var(--shadow-control); transition:box-shadow var(--interaction-duration) ease; }
 #root .question-study__status-choice:has(input:checked) { box-shadow:2px 2px 0 var(--color-secondary); }
@@ -173,7 +172,6 @@
 }
 @media (hover:hover) and (pointer:fine) {
   #root .question-study__status-choice:has(input:not(:disabled)):hover { box-shadow:var(--shadow-control-raised); }
-  #root .auth-card__google-btn:not([aria-disabled="true"]):hover { box-shadow:var(--shadow-control-raised); }
 }
 
 /* The main workspaces share the interview setup's ink, paper and motion. */

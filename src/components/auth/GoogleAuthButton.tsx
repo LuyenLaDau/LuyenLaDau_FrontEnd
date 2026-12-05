@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useCallback, useRef, useState, type FormEvent } from "react";
 import { GoogleLogin, useGoogleOAuth, type CredentialResponse } from "@react-oauth/google";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
@@ -15,6 +15,19 @@ export default function GoogleAuthButton({ redirectTo, disabled = false }: { red
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
+  const [buttonWidth, setButtonWidth] = useState<number>();
+  const measureButton = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    const measure = () => {
+      const width = Math.floor(node.getBoundingClientRect().width);
+      if (width > 0) setButtonWidth(Math.min(width, 400));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const authenticate = async (credential: string, currentPassword?: string) => {
     if (busy.current || disabled) return;
     busy.current = true; setPending(true); setError("");
@@ -42,8 +55,8 @@ export default function GoogleAuthButton({ redirectTo, disabled = false }: { red
       <Button type="submit" fullWidth isLoading={pending} disabled={disabled}>Xác nhận liên kết</Button>
       <Link to="/forgot-password" state={{ from: redirectTo }} className="auth-forgot-link">Quên mật khẩu?</Link>
       <button className="auth-google__cancel" type="button" disabled={pending} onClick={() => { setToken(""); setPassword(""); setError(""); }}>Huỷ liên kết</button>
-    </form> : <div className={`auth-card__google-btn ${pending || disabled ? "auth-google--disabled" : ""}`} aria-disabled={pending || disabled}>
-      <GoogleLogin onSuccess={received} onError={() => setError("Đăng nhập Google thất bại. Vui lòng thử lại.")} theme="outline" size="large" text="continue_with" shape="rectangular" />
+    </form> : <div ref={measureButton} className={`auth-card__google-btn ${pending || disabled ? "auth-google--disabled" : ""}`} aria-disabled={pending || disabled}>
+      <GoogleLogin onSuccess={received} onError={() => setError("Đăng nhập Google thất bại. Vui lòng thử lại.")} width={buttonWidth} theme="outline" size="large" text="continue_with" shape="rectangular" />
     </div>}
     {pending && <p role="status" className="auth-card__password-hint">Đang xác nhận tài khoản...</p>}
     {error && <p role="alert" className="auth-google__error">{error}</p>}

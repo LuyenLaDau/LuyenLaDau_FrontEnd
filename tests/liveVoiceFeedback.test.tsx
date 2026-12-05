@@ -28,6 +28,7 @@ it("shows live speech, confirmed phrases and actual microphone feedback without 
   render(<MemoryRouter initialEntries={["/interviews/session?id=voice-feedback"]}><Room /></MemoryRouter>);
   const start = screen.getByRole("button", { name: "Bắt đầu / tiếp tục trò chuyện" });
   await waitFor(() => expect(start.hasAttribute("disabled")).toBe(false)); fireEvent.click(start);
+  expect(within(screen.getByRole("region", { name: "Câu hỏi hiện tại" })).getByText("Bạn hãy giới thiệu dự án.")).toBeTruthy();
   expect(screen.queryByRole("textbox")).toBeNull();
   const transcript = screen.getByRole("region", { name: "Lời nói chuyển thành văn bản" });
   act(() => { harness.options!.onInputLevel?.(0.6); harness.options!.onInputActivity?.(true); });

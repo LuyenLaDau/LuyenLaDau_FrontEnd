@@ -6,6 +6,7 @@ import {
   FiX,
 } from "react-icons/fi";
 import { proctorService, type ProctorTelemetry, type ProctorWebSocketHandler } from "../../services/proctorService";
+import { CAMERA_GUIDE, faceFitsCameraGuide } from "./cameraGuide";
 
 interface CameraCalibrationModalProps {
   isOpen: boolean;
@@ -28,6 +29,7 @@ export default function CameraCalibrationModal({
 
   // Live checks state
   const [faceDetected, setFaceDetected] = useState(false);
+  const [faceAligned, setFaceAligned] = useState(false);
   const [lightingOk, setLightingOk] = useState(false);
   const [poseOk, setPoseOk] = useState(false);
   const [currentTip, setCurrentTip] = useState("Đang mở camera và kiểm tra khung hình...");
@@ -40,6 +42,8 @@ export default function CameraCalibrationModal({
     async function initCameraAndProctor() {
       setErrorMessage("");
       setFaceDetected(false);
+      setFaceAligned(false);
+      setHasCameraPermission(null);
       setLightingOk(false);
       setPoseOk(false);
       setCurrentTip("Đang mở camera...");
@@ -57,6 +61,7 @@ export default function CameraCalibrationModal({
 
         streamRef.current = stream;
         setHasCameraPermission(true);
+        setCurrentTip("Camera đã bật. Đang kết nối dịch vụ kiểm tra...");
 
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
@@ -73,10 +78,12 @@ export default function CameraCalibrationModal({
             setErrorMessage("");
             const isOccluded = telemetry.active_alerts?.some((a) => a.rule === "occlusion") || false;
             const hasFace = telemetry.faces_count === 1 && !isOccluded;
+            const aligned = hasFace && faceFitsCameraGuide(telemetry);
             const lightGood = !telemetry.quality.is_underexposed && !telemetry.quality.is_backlight;
             const headStraight = Math.abs(telemetry.pose.yaw) < 20 && Math.abs(telemetry.pose.pitch) < 20;
 
             setFaceDetected(hasFace);
+            setFaceAligned(aligned);
             setLightingOk(lightGood);
             setPoseOk(headStraight);
 
@@ -88,6 +95,8 @@ export default function CameraCalibrationModal({
               } else {
                 setCurrentTip("Phát hiện nhiều người trong khung hình. Chỉ một mình bạn được xuất hiện.");
               }
+            } else if (!aligned) {
+              setCurrentTip("Đưa toàn bộ khuôn mặt vào giữa vòng hướng dẫn. Ngồi gần hoặc xa hơn để khuôn mặt vừa trong vòng.");
             } else if (!lightGood) {
               if (telemetry.quality.is_underexposed) {
                 setCurrentTip("Ánh sáng hơi tối. Vui lòng bật thêm đèn hoặc ngồi gần nguồn sáng.");
@@ -101,10 +110,12 @@ export default function CameraCalibrationModal({
             }
           },
           onError: (err) => {
-            console.warn("[Calibration WS Warning]", err);
+            void err;
             if (!isMounted) return;
             setFaceDetected(false); setLightingOk(false); setPoseOk(false);
+            setFaceAligned(false);
             setErrorMessage("Không thể xác minh camera với dịch vụ giám sát. Vui lòng kiểm tra kết nối và thử lại.");
+            setCurrentTip("Camera vẫn đang bật. Đóng cửa sổ và mở lại để thử kết nối.");
           },
         });
 
@@ -176,7 +187,9 @@ export default function CameraCalibrationModal({
     };
   }, [isOpen]);
 
+  const isReady = hasCameraPermission === true && !errorMessage && faceDetected && faceAligned && lightingOk && poseOk;
   const handleStart = () => {
+    if (!isReady) return;
     // Clean up calibration camera stream before moving into session
     if (frameIntervalRef.current) {
       clearInterval(frameIntervalRef.current);
@@ -195,11 +208,10 @@ export default function CameraCalibrationModal({
 
   if (!isOpen) return null;
 
-  const isReady = faceDetected && lightingOk && poseOk;
 
   return (
     <div className="proctor-modal__overlay">
-      <div className="proctor-modal__content proctor-modal__content--wide">
+      <div className="proctor-modal__content proctor-modal__content--wide camera-calibration">
         {/* Nút đóng */}
         <button
           type="button"
@@ -212,11 +224,11 @@ export default function CameraCalibrationModal({
 
         {/* Nhãn tag */}
         <span className="proctor-modal__tag">
-          [ KIỂM TRA THIẾT BỊ // CÂN CHỈNH CAMERA ]
+          Kiểm tra thiết bị
         </span>
 
         <h2 className="proctor-modal__title">
-          Cân Chỉnh Camera Trước Khi Phỏng Vấn
+          Cân chỉnh camera trước phỏng vấn
         </h2>
         <p className="proctor-modal__subtitle">
           Vui lòng điều chỉnh góc máy và ánh sáng sao cho khuôn mặt của bạn nằm ngay ngắn ở khu vực trung tâm.
@@ -241,11 +253,11 @@ export default function CameraCalibrationModal({
                 />
 
                 {/* Vòng oval hướng dẫn căn chỉnh */}
-                <div className={`proctor-calib__guide-oval ${isReady ? "proctor-calib__guide-oval--ready" : ""}`} />
+                <div style={{ width: `${CAMERA_GUIDE.width * 100}%`, height: `${CAMERA_GUIDE.height * 100}%` }} className={`proctor-calib__guide-oval ${faceAligned ? "proctor-calib__guide-oval--ready" : ""}`} />
 
                 {/* Thẻ trạng thái */}
                 <span className={`proctor-calib__status-tag ${isReady ? "proctor-calib__status-tag--ready" : ""}`}>
-                  {isReady ? "ĐẠT CHUẨN" : "ĐANG CÂN CHỈNH"}
+                  {errorMessage ? "Mất kết nối" : isReady ? "Sẵn sàng" : "Đang cân chỉnh"}
                 </span>
               </>
             )}
@@ -258,9 +270,9 @@ export default function CameraCalibrationModal({
             </span>
 
             {/* Check 1 */}
-            <div className={`proctor-calib__check-item ${faceDetected ? "proctor-calib__check-item--active" : ""}`}>
+            <div className={`proctor-calib__check-item ${faceDetected && faceAligned ? "proctor-calib__check-item--active" : ""}`}>
               <FiCheckCircle size={16} />
-              <span className="proctor-calib__check-text">Nhận diện rõ khuôn mặt</span>
+              <span className="proctor-calib__check-text">Khuôn mặt nằm trong vòng hướng dẫn</span>
             </div>
 
             {/* Check 2 */}
@@ -281,6 +293,7 @@ export default function CameraCalibrationModal({
                 Gợi ý cân chỉnh:
               </span>
               <p className="proctor-calib__tip-text">{currentTip}</p>
+              {errorMessage && hasCameraPermission !== false && <p role="alert" className="proctor-calib__error-text">{errorMessage}</p>}
             </div>
           </div>
         </div>
@@ -288,7 +301,7 @@ export default function CameraCalibrationModal({
         {/* Nút hành động */}
         <div className="proctor-calib__footer">
           <span className="proctor-calib__footer-text">
-            {isReady ? "Mọi điều kiện đã sẵn sàng để phỏng vấn." : "Bạn có thể điều chỉnh và bắt đầu khi thấy phù hợp."}
+            {isReady ? "Mọi điều kiện đã sẵn sàng để phỏng vấn." : "Căn khuôn mặt trong vòng và đạt đủ các điều kiện để vào phòng."}
           </span>
 
           <div className="proctor-calib__footer-actions">
@@ -297,17 +310,18 @@ export default function CameraCalibrationModal({
               onClick={onClose}
               className="proctor-modal__btn-ghost"
             >
-              Hủy bỏ
+              Hủy
             </button>
             <button
               type="button"
               onClick={handleStart}
+              disabled={!isReady}
               className={`proctor-calib__btn-start ${
                 isReady ? "proctor-calib__btn-start--ready" : "proctor-calib__btn-start--pending"
               }`}
             >
               <FiVideo size={15} />
-              <span>Vào Phòng Phỏng Vấn Ngay</span>
+              <span>Vào phòng phỏng vấn</span>
             </button>
           </div>
         </div>

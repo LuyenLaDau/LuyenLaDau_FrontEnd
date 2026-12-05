@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import "./ProctorCameraBox.css";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { FiAlertTriangle, FiAlertCircle, FiShield } from "react-icons/fi";
+import { FiAlertTriangle, FiAlertCircle, FiShield, FiChevronDown, FiChevronUp } from "react-icons/fi";
 import { proctorService, type ProctorTelemetry, type ProctorWebSocketHandler } from "../../services/proctorService";
 
 /**
@@ -11,7 +12,7 @@ import { proctorService, type ProctorTelemetry, type ProctorWebSocketHandler } f
  * khung viền nhận diện (bounding box) và 5 điểm mốc (landmarks) trên khuôn mặt.
  * Mặc định: false (không hiển thị khung xương, không có nút bấm nào trên UI).
  */
-const SHOW_SKELETON_DEBUG = true;
+const SHOW_SKELETON_DEBUG = false;
 
 interface ProctorCameraBoxProps {
   sessionId?: string;
@@ -22,6 +23,8 @@ interface ProctorCameraBoxProps {
 export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvailabilityChange }: ProctorCameraBoxProps) {
   const containerRef = useRef<HTMLElement>(null);
   const dragRef = useRef<{ pointer: number; x: number; y: number; left: number; top: number } | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
   const [position, setPosition] = useState({ left: 20, top: 20 });
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -81,7 +84,7 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvail
             if (data.penalty_events?.length) {
               setRecentDeductions(previous => [...data.penalty_events!.map(event => ({
                 timestamp: event.timestamp, message: event.message, deduction: event.deduction,
-              })), ...previous].slice(0, 5));
+              })), ...previous].filter((event, index, all) => all.findIndex(item => item.timestamp === event.timestamp && item.message === event.message && item.deduction === event.deduction) === index).slice(0, 5));
             }
 
             // Draw skeleton & landmarks if debug flag is active in code
@@ -240,40 +243,13 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvail
     <aside
       ref={containerRef}
       aria-label="Camera giám sát phỏng vấn"
-      className="proctor-camera-pip"
+      className={`proctor-camera-pip ${expanded ? "proctor-camera-pip--expanded" : "proctor-camera-pip--collapsed"}`}
       style={{ left: position.left, top: position.top }}
     >
-      {/* Dynamic Warning / Penalty Notification Toast (Appears above the camera card) */}
-      {(activeAlerts.length > 0 || Object.keys(instantViolations).length > 0 || recentDeductions.length > 0) && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`proctor-camera-pip__toast ${activeAlerts.some(alert => alert.stage === "penalty")
-            ? "proctor-camera-pip__toast--penalty"
-            : "proctor-camera-pip__toast--warning"
-            }`}
-        >
-          <FiAlertTriangle size={16} />
-          <div>
-            <span className="proctor-camera-pip__toast-tag">THEO DÕI CAMERA</span>
-            {Object.entries(instantViolations).filter(([rule]) => !activeAlerts.some(alert => alert.rule === rule)).map(([rule, message]) =>
-              <p className="proctor-camera-pip__toast-msg" key={rule}>Đang kiểm tra: {message}</p>)}
-            {activeAlerts.map(alert => <p className="proctor-camera-pip__toast-msg" key={alert.rule}>
-              {alert.stage === "penalty" ? "Vi phạm kéo dài" : "Cảnh báo"}: {alert.message}
-            </p>)}
-            {recentDeductions.length > 0 && <div className="proctor-camera-pip__deductions">
-              <strong>Lần trừ điểm gần đây</strong>
-              {recentDeductions.map((event, index) => <p key={`${event.timestamp}-${index}`}>
-                {Math.floor(event.timestamp / 60)}:{String(Math.floor(event.timestamp % 60)).padStart(2, "0")} · −{event.deduction} điểm: {event.message}
-              </p>)}
-            </div>}
-          </div>
-        </div>
-      )}
-
       {/* Main Camera Card Container */}
       <div className={`proctor-camera-pip__card ${cardVariantClass}`}>
         {/* Card Header Bar */}
+        <div className="proctor-camera-pip__toolbar">
         <div className="proctor-camera-pip__header" role="button" tabIndex={0} aria-label="Kéo để di chuyển camera"
           onPointerDown={startDrag} onPointerMove={moveDrag}
           onPointerUp={() => { dragRef.current = null; }} onPointerCancel={() => { dragRef.current = null; }}
@@ -284,29 +260,57 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvail
             if (delta) { event.preventDefault(); setPosition(current => clampPosition(current.left + delta[0], current.top + delta[1])); }
           }}>
           <div className="proctor-camera-pip__title-group">
-            <span className={`proctor-camera-pip__dot ${dotVariantClass}`} />
+            <span className={`proctor-camera-pip__dot ${cameraError || integrityScore === null ? "proctor-camera-pip__dot--unavailable" : dotVariantClass}`} />
             <span className="proctor-camera-pip__title">
-              CAM // GIÁM SÁT · KÉO ĐỂ DI CHUYỂN
+              Camera giám sát
             </span>
           </div>
 
-          <span className={`proctor-camera-pip__badge ${badgeVariantClass}`}>
-            {status === "PENALTY"
-              ? "TRỪ ĐIỂM"
+          <span className="proctor-camera-pip__drag-hint">Kéo để di chuyển</span>
+        </div>
+        <button type="button" className="proctor-camera-pip__toggle" aria-expanded={expanded}
+          aria-label={expanded ? "Thu gọn camera" : "Mở hình camera"} onClick={() => setExpanded(value => !value)}>
+          {expanded ? <FiChevronDown size={18} /> : <FiChevronUp size={18} />}
+        </button>
+        </div>
+        <div className="proctor-camera-pip__connection" role="status">
+          <span className={`proctor-camera-pip__badge ${cameraError || integrityScore === null ? "proctor-camera-pip__badge--unavailable" : badgeVariantClass}`}>
+            {cameraError ? "Gián đoạn" : integrityScore === null ? "Đang kết nối" : status === "PENALTY"
+              ? "Trừ điểm"
               : status === "WARNING"
-                ? "CẢNH BÁO"
-                : "CHUẨN"}
+                ? "Cảnh báo"
+                : "Đang giám sát"}
           </span>
         </div>
 
+        {(cameraError || activeAlerts.length > 0 || Object.keys(instantViolations).length > 0) && <p className="proctor-camera-pip__summary" hidden={!expanded} role="status">
+          <FiAlertTriangle size={14} aria-hidden="true" />
+          <span>{cameraError || activeAlerts.find(alert => alert.stage === "penalty")?.message || activeAlerts[0]?.message || Object.values(instantViolations)[0]}</span>
+        </p>}
+        <button type="button" className="proctor-camera-pip__details-toggle" aria-expanded={showDetails}
+          onClick={() => setShowDetails(value => !value)}>{showDetails ? "Ẩn chi tiết" : "Chi tiết giám sát"}</button>
+        {showDetails && <div className="proctor-camera-pip__details" aria-label="Chi tiết giám sát camera">
+          {cameraError && <p>{cameraError}</p>}
+          {Object.entries(instantViolations).filter(([rule]) => !activeAlerts.some(alert => alert.rule === rule)).map(([rule, message]) =>
+            <p key={rule}>Đang kiểm tra: {message}</p>)}
+          {activeAlerts.map(alert => <p key={alert.rule}>{alert.stage === "penalty" ? "Vi phạm kéo dài" : "Cảnh báo"}: {alert.message}</p>)}
+          {recentDeductions.length > 0 && <div className="proctor-camera-pip__deductions">
+            <strong>Lần trừ điểm gần đây</strong>
+            {recentDeductions.map((event, index) => <p key={`${event.timestamp}-${index}`}>
+              {Math.floor(event.timestamp / 60)}:{String(Math.floor(event.timestamp % 60)).padStart(2, "0")} · −{event.deduction} điểm: {event.message}
+            </p>)}
+          </div>}
+          {!cameraError && activeAlerts.length === 0 && Object.keys(instantViolations).length === 0 && recentDeductions.length === 0 && <p>Chưa có cảnh báo.</p>}
+        </div>}
+
         {/* Video Area */}
-        <div className="proctor-camera-pip__video-wrapper">
-          {cameraError ? (
-            <div className="proctor-camera-pip__error-box">
+        <div className="proctor-camera-pip__video-wrapper" hidden={!expanded}>
+          {cameraError && (
+            <div className="proctor-camera-pip__error-box proctor-camera-pip__error-overlay">
               <FiAlertCircle size={20} className="proctor-camera-pip__error-icon" />
               <p className="proctor-camera-pip__error-text">{cameraError}</p>
             </div>
-          ) : (
+          )}
             <>
               <video
                 ref={videoRef}
@@ -323,7 +327,6 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvail
                 />
               )}
             </>
-          )}
         </div>
 
         {/* Card Footer Bar: Integrity Conduct Score */}
