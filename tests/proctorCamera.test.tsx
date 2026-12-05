@@ -53,11 +53,10 @@ it("keeps monitoring active while its preview and history are collapsed", async 
   const { container } = render(<ProctorCameraBox sessionId="session-42" />);
   await waitFor(() => expect(connect).toHaveBeenCalledOnce());
   const video = container.querySelector("video");
-  const expand = screen.getByRole("button", { name: "Mở hình camera" });
-  expect(expand.getAttribute("aria-expanded")).toBe("false");
-  fireEvent.click(expand);
-  expect(screen.getByRole("button", { name: "Thu gọn camera" }).getAttribute("aria-expanded")).toBe("true");
-  fireEvent.click(screen.getByRole("button", { name: "Thu gọn camera" }));
+  const collapse = screen.getByRole("button", { name: "Thu gọn camera" });
+  expect(collapse.getAttribute("aria-expanded")).toBe("true");
+  fireEvent.click(collapse);
+  expect(screen.getByRole("button", { name: "Mở hình camera" }).getAttribute("aria-expanded")).toBe("false");
   expect(container.querySelector("video")).toBe(video);
   expect(connect).toHaveBeenCalledOnce();
 });

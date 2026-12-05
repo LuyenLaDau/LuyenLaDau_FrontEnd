@@ -23,7 +23,7 @@ interface ProctorCameraBoxProps {
 export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvailabilityChange }: ProctorCameraBoxProps) {
   const containerRef = useRef<HTMLElement>(null);
   const dragRef = useRef<{ pointer: number; x: number; y: number; left: number; top: number } | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const [showDetails, setShowDetails] = useState(false);
   const [position, setPosition] = useState({ left: 20, top: 20 });
   const videoRef = useRef<HTMLVideoElement>(null);
