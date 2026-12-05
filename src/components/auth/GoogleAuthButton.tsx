@@ -56,7 +56,7 @@ export default function GoogleAuthButton({ redirectTo, disabled = false }: { red
       <Link to="/forgot-password" state={{ from: redirectTo }} className="auth-forgot-link">Quên mật khẩu?</Link>
       <button className="auth-google__cancel" type="button" disabled={pending} onClick={() => { setToken(""); setPassword(""); setError(""); }}>Huỷ liên kết</button>
     </form> : <div ref={measureButton} className={`auth-card__google-btn ${pending || disabled ? "auth-google--disabled" : ""}`} aria-disabled={pending || disabled}>
-      <GoogleLogin onSuccess={received} onError={() => setError("Đăng nhập Google thất bại. Vui lòng thử lại.")} width={buttonWidth} theme="outline" size="large" text="continue_with" shape="rectangular" />
+      {buttonWidth ? <GoogleLogin onSuccess={received} onError={() => setError("Đăng nhập Google thất bại. Vui lòng thử lại.")} width={buttonWidth} theme="outline" size="large" text="continue_with" shape="rectangular" /> : null}
     </div>}
     {pending && <p role="status" className="auth-card__password-hint">Đang xác nhận tài khoản...</p>}
     {error && <p role="alert" className="auth-google__error">{error}</p>}

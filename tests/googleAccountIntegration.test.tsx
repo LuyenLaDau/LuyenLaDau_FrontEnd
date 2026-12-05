@@ -15,6 +15,7 @@ const original = apiClient.defaults.adapter;
 afterEach(() => { vi.restoreAllMocks(); apiClient.defaults.adapter = original; localStorage.clear(); clearSession(); });
 it("carries the password proof through the real auth provider and HTTP service without persisting the Google credential", async () => {
   localStorage.clear(); clearSession();
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({ width: 358 } as DOMRect));
   vi.spyOn(axios, "post").mockRejectedValue(new AxiosError("No session", "ERR_BAD_REQUEST", undefined, undefined,
     { status: 401, statusText: "Unauthorized", data: {}, config: { headers: new AxiosHeaders() }, headers: new AxiosHeaders() }));
   const requests: { idToken: string; currentPassword?: string }[] = [];

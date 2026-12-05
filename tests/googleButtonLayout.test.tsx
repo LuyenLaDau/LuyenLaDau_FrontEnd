@@ -17,13 +17,16 @@ it("passes the available width to GIS on load and resize, capped at Google's 400
     disconnect = disconnect;
   });
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({ width } as DOMRect));
+  const initialize = vi.fn();
   const renderButton = vi.fn();
-  vi.stubGlobal("google", { accounts: { id: { initialize: vi.fn(), renderButton, cancel: vi.fn() } } });
+  vi.stubGlobal("google", { accounts: { id: { initialize, renderButton, cancel: vi.fn() } } });
   const view = render(<GoogleOAuthProvider clientId="fixture"><AuthProvider><MemoryRouter>
     <GoogleAuthButton redirectTo="/profile" />
   </MemoryRouter></AuthProvider></GoogleOAuthProvider>);
   act(() => { document.querySelector<HTMLScriptElement>('script[src*="accounts.google.com/gsi/client"]')!.dispatchEvent(new Event("load")); });
   await screen.findByRole("region", { name: "Đăng nhập Google" });
+  await vi.waitFor(() => expect(initialize).toHaveBeenCalled());
+  expect(initialize).toHaveBeenCalledTimes(1);
   expect(renderButton.mock.lastCall?.[1].width).toBe(358);
   act(() => { width = 272; resize([], {} as ResizeObserver); });
   expect(renderButton.mock.lastCall?.[1].width).toBe(272);

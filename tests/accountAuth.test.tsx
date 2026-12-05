@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import GoogleAuthButton from "../src/components/auth/GoogleAuthButton";
 import { validateNewPassword } from "../src/utils/passwordValidation";
@@ -11,7 +11,11 @@ vi.mock("@react-oauth/google", () => ({
 }));
 function Destination() { const location = useLocation(); return <output>{location.pathname + location.search}</output>; }
 function open() { render(<MemoryRouter initialEntries={["/login"]}><Routes><Route path="/login" element={<GoogleAuthButton redirectTo="/try-cv?draft=42" />} /><Route path="/try-cv" element={<Destination />} /></Routes></MemoryRouter>); }
-beforeEach(() => { googleLogin.mockReset(); localStorage.clear(); });
+beforeEach(() => {
+  googleLogin.mockReset(); localStorage.clear();
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({ width: 358 } as DOMRect));
+});
+afterEach(() => { vi.restoreAllMocks(); });
 it("requires password confirmation before linking a Google email collision and preserves the return URL", async () => {
   googleLogin.mockResolvedValueOnce({ success: false, code: 1013 }).mockResolvedValueOnce({ success: false, code: 1004 }).mockResolvedValueOnce({ success: true });
   open(); fireEvent.click(screen.getByText("Google fixture"));
