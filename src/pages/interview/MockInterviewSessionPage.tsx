@@ -2,6 +2,7 @@ import { Skeleton, ProctorCameraBox } from "../../components";
 import { FiLogOut, FiMic, FiSend, FiCheckCircle, FiLoader, FiAlertCircle, FiStopCircle, FiVolume2, FiVolumeX } from "react-icons/fi";
 import useInterviewRoom from "./useInterviewRoom";
 import LiveVoiceSession from "./LiveVoiceSession";
+import StrictInterviewFocus from "../../components/proctor/StrictInterviewFocus";
 import { AiAccessNotice } from "../../hooks/AiAccessProvider";
 import { useAiAccess } from "../../hooks/aiAccessContext";
 
@@ -24,6 +25,7 @@ export default function MockInterviewSessionPage() {
         {/* Left Transcript Area */}
         <div className="live-session__transcript-area">
           <AiAccessNotice />
+          <StrictInterviewFocus enabled={isStrictMode && !isLoading && !isFinishing && !isInterviewCompleted && !isTimeUp} />
           {/* Document Header Info */}
           <div className="live-session__doc-header">
             <div>

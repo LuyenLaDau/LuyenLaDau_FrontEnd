@@ -7,6 +7,7 @@ import type useInterviewRoom from "./useInterviewRoom";
 import "./LiveVoiceSession.css";
 import { AiAccessNotice } from "../../hooks/AiAccessProvider";
 import { useAiAccess } from "../../hooks/aiAccessContext";
+import StrictInterviewFocus from "../../components/proctor/StrictInterviewFocus";
 
 type Props = { room: ReturnType<typeof useInterviewRoom> };
 
@@ -76,6 +77,8 @@ export default function LiveVoiceSession({ room }: Props) {
   const currentQuestion = [...room.messages].reverse().find(message => message.sender === "interviewer")?.text;
   return <main className="voice-room practice-workspace">
     <AiAccessNotice />
+    <StrictInterviewFocus enabled={isStrictMode && !isLoading && !isFinishing && !isInterviewCompleted && !isTimeUp} />
+    {isTimeUp && <p className="voice-call__notice" role="status">Đã hết thời gian phỏng vấn. Bạn vẫn có thể kết thúc phiên. Nếu chưa có đủ câu trả lời đã gửi, phiên sẽ đóng mà không tạo đánh giá.</p>}
     <header className="voice-room__header"><div><span className="voice-room__eyebrow">Phỏng vấn bằng giọng nói</span><h1>{targetRole}</h1><p>{personaName} · Hội thoại 1–1{isStrictMode ? " · Có giám sát camera" : ""}</p></div><div className="voice-room__timer" role="timer" aria-label="Thời gian còn lại">{formatTimer(remainingSeconds)}</div></header>
     <div className={`voice-room__layout ${showTranscript ? "" : "voice-room__layout--focused"}`}><section className="voice-call" aria-label="Cuộc phỏng vấn">
       <div className="voice-call__stage">

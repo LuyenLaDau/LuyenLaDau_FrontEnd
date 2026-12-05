@@ -39,7 +39,7 @@ export default function MockInterviewSetupPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [initialPreferences] = useState(() => (location.state || {}) as {
-    targetRole?: string; seniorityLevel?: string; language?: "vi" | "en"; cvMarkdown?: string;
+    targetRole?: string; seniorityLevel?: string; language?: "vi" | "en"; cvMarkdown?: string; interviewNotice?: string;
   });
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
   const [isLoading] = useState(false);
@@ -312,6 +312,7 @@ export default function MockInterviewSetupPage() {
 
   return (
     <div className="mis-setup">
+      {initialPreferences.interviewNotice && <div className="mis-alert" role="status"><FiInfo aria-hidden="true" /><p>{initialPreferences.interviewNotice}</p></div>}
       {/* Active Session Alert Banner */}
       {activeSessionId && (
         <div className="mis-alert">

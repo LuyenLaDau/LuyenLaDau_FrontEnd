@@ -1,0 +1,15 @@
+.strict-focus-reminder {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  padding: .875rem 1rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--color-outline, #D8D4C8);
+  background: var(--color-surface-container, #F7F4EC);
+  color: var(--color-on-surface, #1C1C1C);
+  font: 400 1rem/1.5 var(--font-body);
+}
+.strict-focus-reminder > svg { flex-shrink: 0; margin-top: .2rem; color: #8A6D1F; }
+.strict-focus-reminder p { margin: 0; }
+.strict-focus-dialog { font-family: var(--font-body); }
+.strict-focus-dialog .proctor-modal__rules-box { line-height: 1.6; }

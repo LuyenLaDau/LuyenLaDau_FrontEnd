@@ -1,9 +1,10 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import useInterviewRoom from "../src/pages/interview/useInterviewRoom";
-const { detail, stream, finish, retrySession, startSession } = vi.hoisted(() => ({ detail: vi.fn(), stream: vi.fn(), finish: vi.fn(), retrySession: vi.fn(), startSession: vi.fn() }));
-vi.mock("../src/services", () => ({ interviewService: { getSessionDetail: detail, streamTurn: stream, finishSession: finish, retrySession, startSession } }));
+const { detail, stream, finish, abandon, retrySession, startSession } = vi.hoisted(() => ({ detail: vi.fn(), stream: vi.fn(), finish: vi.fn(), abandon: vi.fn(), retrySession: vi.fn(), startSession: vi.fn() }));
+vi.mock("../src/services", () => ({ interviewService: { getSessionDetail: detail, streamTurn: stream, finishSession: finish, abandonSession: abandon, retrySession, startSession } }));
+afterEach(() => vi.useRealTimers());
 beforeEach(() => {
   sessionStorage.clear();
   detail.mockReset().mockResolvedValue({ sessionId: "session-42", personaCode: "STRICT_TECH_LEAD", personaName: "Tech Lead", targetRole: "Backend",
@@ -11,7 +12,60 @@ beforeEach(() => {
     messages: [{ id: 1, sender: "PERSONA", content: "Explain your project.", createdAt: new Date().toISOString() }] });
   stream.mockReset().mockRejectedValue(new Error("Connection failed before saving"));
   finish.mockReset();
+  abandon.mockReset().mockResolvedValue(undefined);
   retrySession.mockReset(); startSession.mockReset();
+});
+it.each([{ answers: [] }, { answers: [{ id: 2, sender: "USER", content: "  hi  ", createdAt: new Date().toISOString() }] }])("closes an expired voice interview without enough answers instead of requesting impossible feedback (%j)", async ({ answers }) => {
+  const original = await detail();
+  detail.mockResolvedValue({ ...original, interviewMode: "voice", deadline: new Date(Date.now() - 1000).toISOString(), messages: [...original.messages, ...answers] });
+  const wrapper = ({ children }: { children: React.ReactNode }) => <MemoryRouter initialEntries={["/interviews/session?id=session-42"]}>{children}</MemoryRouter>;
+  const { result } = renderHook(useInterviewRoom, { wrapper });
+  await waitFor(() => expect(result.current.isLoading).toBe(false));
+  await act(async () => { await result.current.handleFinishInterview(); });
+  expect(abandon).toHaveBeenCalledExactlyOnceWith("session-42");
+  expect(finish).not.toHaveBeenCalled();
+  expect(sessionStorage.getItem("active_interview_session_id")).toBeNull();
+  expect(result.current.errorMessage).toBe("");
+});
+it("uses the latest saved answers when finishing an expired voice interview", async () => {
+  const original = await detail();
+  const expired = { ...original, interviewMode: "voice", deadline: new Date(Date.now() - 1000).toISOString() };
+  detail.mockResolvedValueOnce(expired).mockResolvedValue({ ...expired, messages: [...original.messages,
+    { id: 2, sender: "USER", content: "My saved voice answer", createdAt: new Date().toISOString() }] });
+  finish.mockResolvedValue({ overallScore: 80 });
+  const wrapper = ({ children }: { children: React.ReactNode }) => <MemoryRouter initialEntries={["/interviews/session?id=session-42"]}>{children}</MemoryRouter>;
+  const { result } = renderHook(useInterviewRoom, { wrapper });
+  await waitFor(() => expect(result.current.isLoading).toBe(false));
+  await act(async () => { await result.current.handleFinishInterview(); });
+  expect(finish).toHaveBeenCalledExactlyOnceWith("session-42");
+  expect(abandon).not.toHaveBeenCalled();
+});
+it("automatically closes a silent voice session after its deadline", async () => {
+  vi.useFakeTimers();
+  const original = await detail();
+  detail.mockResolvedValue({ ...original, interviewMode: "voice", deadline: new Date(Date.now() + 1000).toISOString() });
+  const wrapper = ({ children }: { children: React.ReactNode }) => <MemoryRouter initialEntries={["/interviews/session?id=session-42"]}>{children}</MemoryRouter>;
+  const { result } = renderHook(useInterviewRoom, { wrapper });
+  await act(async () => { await Promise.resolve(); });
+  expect(result.current.isLoading).toBe(false);
+  await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+  expect(abandon).toHaveBeenCalledExactlyOnceWith("session-42");
+  expect(finish).not.toHaveBeenCalled();
+});
+it("keeps an expired session retryable if closing fails", async () => {
+  const original = await detail();
+  detail.mockResolvedValue({ ...original, interviewMode: "voice", deadline: new Date(Date.now() - 1000).toISOString() });
+  abandon.mockRejectedValueOnce(new Error("Connection lost while closing"));
+  const wrapper = ({ children }: { children: React.ReactNode }) => <MemoryRouter initialEntries={["/interviews/session?id=session-42"]}>{children}</MemoryRouter>;
+  const { result } = renderHook(useInterviewRoom, { wrapper });
+  await waitFor(() => expect(result.current.isLoading).toBe(false));
+  await act(async () => { await result.current.handleFinishInterview(); });
+  expect(result.current.errorMessage).toBe("Connection lost while closing");
+  expect(sessionStorage.getItem("active_interview_session_id")).toBe("session-42");
+  await act(async () => { await result.current.handleFinishInterview(); });
+  expect(abandon).toHaveBeenCalledTimes(2);
+  expect(sessionStorage.getItem("active_interview_session_id")).toBeNull();
 });
 it("initializes a retry once with a new canonical session instead of resuming or overwriting the source", async () => {
   sessionStorage.setItem("active_interview_session_id", "old");

@@ -27,6 +27,8 @@ export default function useInterviewRoom() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isFinishing, setIsFinishing] = useState(false);
+  const finishing = useRef(false);
+  const sessionClosed = useRef(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [hybridMemoryInfo, setHybridMemoryInfo] = useState<InterviewMemoryStatus | null>(null);
   const [inputResponse, setInputResponseState] = useState("");
@@ -95,7 +97,7 @@ export default function useInterviewRoom() {
       })();
     }
     void initialization.current.then(session => {
-      if (!active) return;
+      if (!active || sessionClosed.current) return;
       setDetail(session);
       setMessages(session.messages.filter(m => m.content.trim()).map(mapMessage));
       sessionStorage.setItem("active_interview_session_id", session.sessionId);
@@ -217,18 +219,36 @@ export default function useInterviewRoom() {
   }, [id, stopSpeech]);
 
   const handleFinishInterview = useCallback(async () => {
-    if (!aiAllowed) { setErrorMessage(aiMessage); return; }
-    if (!detail || isFinishing) return;
+    if (!detail || finishing.current || sessionClosed.current) return;
+    finishing.current = true;
     setIsFinishing(true); setErrorMessage(""); stopSpeech();
     try {
       await voiceController.current?.stop();
       await speech.current?.stopAndWait();
       if (pending.current) await handleStopGenerating();
+      if (Date.now() >= Date.parse(detail.deadline)) {
+        // Reconcile with the server: a voice turn may have saved an answer while stopping.
+        const latest = await interviewService.getSessionDetail(detail.sessionId);
+        if (latest.status === "IN_PROGRESS" && !latest.pendingTurnId && !latest.messages.some(
+          message => message.sender.toUpperCase() === "USER" && message.content.trim().length >= 5,
+        )) {
+          await interviewService.abandonSession(detail.sessionId);
+          sessionClosed.current = true;
+          setRedirectAt(null);
+          sessionStorage.removeItem("active_interview_session_id");
+          navigate("/interviews", { replace: true, state: {
+            interviewNotice: "Đã hết thời gian. Phiên phỏng vấn đã đóng; chưa có đủ câu trả lời để tạo đánh giá. Bạn có thể bắt đầu phiên mới.",
+          } });
+          return;
+        }
+      }
+      if (!aiAllowed) { setRedirectAt(null); setErrorMessage(aiMessage); return; }
       if (draft.current.trim() && Date.now() < Date.parse(detail.deadline)) {
         const saved = await runTurn(draft.current.trim());
         if (!saved) throw new Error("Câu trả lời cuối chưa được lưu. Chưa chấm điểm; vui lòng gửi lại câu trả lời.");
       }
       const feedback = await interviewService.finishSession(detail.sessionId);
+      sessionClosed.current = true;
       sessionStorage.removeItem("active_interview_session_id");
       navigate(`/interviews/evaluation?id=${detail.sessionId}`, { state: { feedback, sessionId: detail.sessionId,
         targetRole: detail.targetRole, personaName: detail.personaName, secondsElapsed, duration: `${Math.floor(secondsElapsed / 60)}:${String(secondsElapsed % 60).padStart(2, "0")}`,
@@ -237,8 +257,8 @@ export default function useInterviewRoom() {
     } catch (error) {
       setRedirectAt(null);
       setErrorMessage(getApiErrorMessage(error, "Chưa thể chấm điểm. Phiên và các câu trả lời đã được giữ lại để thử lại."));
-    } finally { setIsFinishing(false); }
-  }, [detail, isFinishing, stopSpeech, handleStopGenerating, runTurn, navigate, secondsElapsed,
+    } finally { finishing.current = false; setIsFinishing(false); }
+  }, [detail, stopSpeech, handleStopGenerating, runTurn, navigate, secondsElapsed,
       monitoringAvailable, integrityScore, totalPenalties, aiAllowed, aiMessage]);
 
   useEffect(() => {

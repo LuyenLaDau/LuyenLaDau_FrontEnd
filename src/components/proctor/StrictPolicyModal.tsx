@@ -50,6 +50,10 @@ export default function StrictPolicyModal({
         <div className="proctor-modal__rules-box">
           <div className="proctor-modal__rule-item">
             <FiCheckCircle size={16} className="proctor-modal__rule-icon proctor-modal__rule-icon--gold" />
+            <div><strong>Giữ tập trung tại tab phỏng vấn:</strong> Không chuyển tab, mở cửa sổ khác hoặc rời màn hình trong suốt phiên. Hệ thống sẽ nhắc nhở khi bạn rời tab; thời gian phỏng vấn vẫn tiếp tục chạy.</div>
+          </div>
+          <div className="proctor-modal__rule-item">
+            <FiCheckCircle size={16} className="proctor-modal__rule-icon proctor-modal__rule-icon--gold" />
             <div>
               <strong>Luôn giữ khuôn mặt trong khung hình:</strong> Ngồi ngay ngắn trước camera để hệ thống nhận diện rõ ràng.
             </div>
