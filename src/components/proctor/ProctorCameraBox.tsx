@@ -21,6 +21,8 @@ interface ProctorCameraBoxProps {
 }
 
 export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvailabilityChange }: ProctorCameraBoxProps) {
+  const callbacksRef = useRef({ onIntegrityUpdate, onAvailabilityChange });
+  useEffect(() => { callbacksRef.current = { onIntegrityUpdate, onAvailabilityChange }; }, [onIntegrityUpdate, onAvailabilityChange]);
   const containerRef = useRef<HTMLElement>(null);
   const dragRef = useRef<{ pointer: number; x: number; y: number; left: number; top: number } | null>(null);
   const [expanded, setExpanded] = useState(true);
@@ -74,7 +76,7 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvail
             if (!isMounted) return;
 
             setCameraError(null);
-            onAvailabilityChange?.(true);
+            callbacksRef.current.onAvailabilityChange?.(true);
             setStatus(data.status);
             setIntegrityScore(data.current_integrity_score);
 
@@ -93,7 +95,7 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvail
             }
 
             // Notify parent
-            onIntegrityUpdate?.(
+            callbacksRef.current.onIntegrityUpdate?.(
               data.current_integrity_score,
               data.total_penalties_count,
               data.active_alerts
@@ -102,7 +104,7 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvail
           onError: (err) => {
             console.warn("[Proctor Box WS Error]", err);
             if (!isMounted) return;
-            onAvailabilityChange?.(false);
+            callbacksRef.current.onAvailabilityChange?.(false);
             setCameraError("Giám sát camera đang gián đoạn. Điểm trung thực chưa đủ dữ liệu.");
           },
         });
@@ -140,7 +142,7 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvail
         streamRef.current = null;
         if (!isMounted) return;
         console.error("Camera access error in ProctorCameraBox:", err);
-        onAvailabilityChange?.(false);
+        callbacksRef.current.onAvailabilityChange?.(false);
         setCameraError("Không thể kích hoạt camera. Chưa có dữ liệu giám sát.");
       }
     }
@@ -162,7 +164,7 @@ export default function ProctorCameraBox({ sessionId, onIntegrityUpdate, onAvail
         streamRef.current = null;
       }
     };
-  }, [sessionId, onIntegrityUpdate, onAvailabilityChange]);
+  }, [sessionId]);
 
   useEffect(() => {
     const keepVisible = () => setPosition(current => {

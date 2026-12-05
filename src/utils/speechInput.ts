@@ -78,7 +78,18 @@ export function createSpeechInput(_language: "vi" | "en", onText: (text: string)
       };
     });
     current.start();
-    segmentTimer = setTimeout(() => { if (current.state === "recording") current.stop(); }, 20000);
+    const segmentStartedAt = performance.now();
+    const rollSegment = () => {
+      if (closed || stopping || current.state !== "recording") return;
+      // Reserve a queue slot for the final answer rather than cancelling captured speech.
+      if (pending >= 2) {
+        if (performance.now() - segmentStartedAt >= 110000) {
+          // Drain before the server's 120-second audio limit is reached.
+          void stopAndWait().catch(fail);
+        } else segmentTimer = setTimeout(rollSegment, 1000);
+      } else current.stop();
+    };
+    segmentTimer = setTimeout(rollSegment, 20000);
   };
   const start = () => {
     if (started || closed) return;
@@ -105,6 +116,12 @@ export function createSpeechInput(_language: "vi" | "en", onText: (text: string)
         const active = performance.now() - lastSound < 180;
         if (active !== speaking) { speaking = active; options.onSpeech?.(active); }
         options.onLevel?.(Math.min(1, rms * 7), active);
+        // Flush a phrase during a pause so recognition can overlap the turn-end timer.
+        // Keep the microphone open; each recorder still produces an independent container.
+        if (pending < 2 && voicedSamples >= 3 && performance.now() - lastSound >= 600 && recorder?.state === "recording") {
+          if (segmentTimer) clearTimeout(segmentTimer);
+          recorder.stop();
+        }
         sampleTimer = setTimeout(sample, 60);
       };
       sample();

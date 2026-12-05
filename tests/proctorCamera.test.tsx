@@ -60,6 +60,16 @@ it("keeps monitoring active while its preview and history are collapsed", async 
   expect(container.querySelector("video")).toBe(video);
   expect(connect).toHaveBeenCalledOnce();
 });
+it("keeps the camera and socket alive when parent callbacks change during a voice turn", async () => {
+  const available = vi.fn();
+  const { rerender } = render(<ProctorCameraBox sessionId="session-42" onAvailabilityChange={vi.fn()} onIntegrityUpdate={vi.fn()} />);
+  await waitFor(() => expect(connect).toHaveBeenCalledOnce());
+  rerender(<ProctorCameraBox sessionId="session-42" onAvailabilityChange={available} onIntegrityUpdate={vi.fn()} />);
+  act(() => deliver(alignedTelemetry));
+  expect(available).toHaveBeenCalledWith(true);
+  expect(connect).toHaveBeenCalledOnce();
+  expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledOnce();
+});
 it("does not label a disconnected camera as normal and keeps the preview mounted", async () => {
   const { container } = render(<ProctorCameraBox sessionId="session-42" />);
   expect(screen.getByText("Đang kết nối")).toBeTruthy();

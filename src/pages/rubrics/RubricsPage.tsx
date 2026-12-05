@@ -327,7 +327,7 @@ export default function RubricsPage() {
           <div className="rubrics-result-card">
             <div className="rubrics-result-card__info">
               <div className="rubrics-result-card__circle">
-                <span className="rubrics-result-card__score-val">{scanResult.totalScore}</span>
+                <span className="rubrics-result-card__score-val">{Math.round(scanResult.totalScore)}</span>
                 <span className="rubrics-result-card__score-max">/100</span>
               </div>
               <div>
@@ -439,7 +439,7 @@ export default function RubricsPage() {
                     </td>
                     <td>
                       <div className="cvr-header__score-number" style={{ fontSize: "1.125rem" }}>
-                        {item.totalScore}<span className="cvr-header__score-max">/100</span>
+                        {Math.round(item.totalScore)}<span className="cvr-header__score-max">/100</span>
                       </div>
                     </td>
                     <td>

@@ -110,44 +110,81 @@ export const proctorService = {
 
     let isClosed = false;
     let socket: WebSocket | null = null;
-
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let retryCount = 0;
+    let awaitingFrame = false;
+    let interruptionReported = false;
     let lastTelemetry = Date.now();
+    const disconnect = () => {
+      const previous = socket;
+      socket = null;
+      awaitingFrame = false;
+      if (previous) {
+        previous.onopen = previous.onmessage = previous.onerror = previous.onclose = null;
+        previous.close();
+      }
+    };
+    const retry = (error: unknown) => {
+      if (isClosed || reconnectTimer) return;
+      disconnect();
+      callbacks.onError?.(error);
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        void connect();
+      }, Math.min(1000 * 2 ** Math.min(retryCount++, 4), 10000));
+    };
     const watchdog = window.setInterval(() => {
-      if (!isClosed && Date.now() - lastTelemetry > 7000) callbacks.onError?.(new Error("Camera monitoring interrupted"));
+      if (isClosed || !socket) return;
+      const quietMs = Date.now() - lastTelemetry;
+      if (quietMs > 7000 && !interruptionReported) {
+        interruptionReported = true;
+        callbacks.onError?.(new Error("Camera monitoring interrupted"));
+      }
+      // Leave room for cold model startup and slow inference before replacing a socket.
+      if (quietMs > 30000) retry(new Error("Camera monitoring timed out"));
     }, 3000);
-    void (async () => {
+    const connect = async () => {
       try {
         const ticket = await interviewService.getAiAccess(callbacks.mode === "calibration" ? undefined : callbacks.sessionId);
         if (isClosed) return;
+        lastTelemetry = Date.now();
+        interruptionReported = false;
         socket = new WebSocket(wsUrl, ["ai-ticket", ticket]);
         socket.binaryType = "blob";
+        socket.onopen = () => { lastTelemetry = Date.now(); };
         socket.onmessage = event => {
           if (isClosed) return;
+          awaitingFrame = false;
           try {
             const data = JSON.parse(event.data) as ProctorTelemetry & { type?: string; message?: string };
             if (data.type === "error" || !data.pose || !data.quality) throw new Error(data.message || "Invalid monitoring data");
             lastTelemetry = Date.now();
+            interruptionReported = false;
+            retryCount = 0;
             callbacks.onTelemetry(data);
           } catch (error) { callbacks.onError?.(error); }
         };
-        socket.onerror = event => { if (!isClosed) callbacks.onError?.(event); };
+        socket.onerror = event => { retry(event); };
         socket.onclose = () => {
-          clearInterval(watchdog);
-          if (!isClosed) callbacks.onError?.(new Error("Camera monitoring disconnected"));
-          isClosed = true;
-          callbacks.onClose?.();
+          if (!isClosed) {
+            retry(new Error("Camera monitoring disconnected"));
+            callbacks.onClose?.();
+          }
         };
-      } catch (error) { clearInterval(watchdog); if (!isClosed) callbacks.onError?.(error); }
-    })();
+      } catch (error) { retry(error); }
+    };
+    void connect();
 
     return {
       sendFrameBlob: (blob: Blob) => {
-        if (!isClosed && socket && socket.readyState === WebSocket.OPEN && socket.bufferedAmount < 128000) {
+        if (!isClosed && !awaitingFrame && socket && socket.readyState === WebSocket.OPEN && socket.bufferedAmount < 128000) {
+          awaitingFrame = true;
           socket.send(blob);
         }
       },
       sendFrameBase64: (base64Data: string) => {
-        if (!isClosed && socket && socket.readyState === WebSocket.OPEN && socket.bufferedAmount < 128000) {
+        if (!isClosed && !awaitingFrame && socket && socket.readyState === WebSocket.OPEN && socket.bufferedAmount < 128000) {
+          awaitingFrame = true;
           socket.send(JSON.stringify({ image: base64Data }));
         }
       },
@@ -155,10 +192,9 @@ export const proctorService = {
       close: () => {
         clearInterval(watchdog);
         isClosed = true;
+        if (reconnectTimer) clearTimeout(reconnectTimer);
         try {
-          if (socket) {
-            socket.close();
-          }
+          disconnect();
         } catch { /* The socket may already have been closed by the browser. */ }
       },
     };

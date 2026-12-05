@@ -108,6 +108,17 @@ it("detects speech and silence before any transcript is available", async () => 
   expect(env.onSpeech).toHaveBeenLastCalledWith(false);
   expect(env.text).not.toHaveBeenCalled(); env.input.abort();
 });
+it("uploads a spoken phrase promptly after silence without waiting for the 20 second segment", async () => {
+  const env = setup(); volume = 0.1;
+  env.input.start(); await vi.advanceTimersByTimeAsync(600);
+  volume = 0; await vi.advanceTimersByTimeAsync(800);
+  expect(env.transcribe).toHaveBeenCalledOnce();
+  expect(env.text).toHaveBeenCalledWith("Final words");
+  expect(trackStop).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(env.transcribe).toHaveBeenCalledOnce();
+  env.input.abort();
+});
 it("does not upload a silent segment or a brief sound", async () => {
   const env = setup(); env.input.start(); await vi.advanceTimersByTimeAsync(1000);
   volume = 0.1; await vi.advanceTimersByTimeAsync(60);
@@ -115,4 +126,35 @@ it("does not upload a silent segment or a brief sound", async () => {
   const stopping = env.input.stopAndWait(); await vi.advanceTimersByTimeAsync(0); await stopping;
   expect(env.transcribe).not.toHaveBeenCalled();
   expect(env.text).not.toHaveBeenCalled();
+});
+it("retains later phrases in the recorder while slow STT drains the bounded queue", async () => {
+  const env = setup(vi.fn(() => new Promise<string>(() => {})));
+  env.input.start(); await vi.advanceTimersByTimeAsync(0);
+  for (let phrase = 0; phrase < 5; phrase++) {
+    volume = 0.1; await vi.advanceTimersByTimeAsync(600);
+    volume = 0; await vi.advanceTimersByTimeAsync(800);
+  }
+  expect(env.error).not.toHaveBeenCalled();
+  expect(env.transcribe).toHaveBeenCalledOnce();
+  expect(trackStop).not.toHaveBeenCalled();
+  expect(Recorder.instances.at(-1)?.state).toBe("recording");
+  env.input.abort();
+});
+it("preserves the final voiced segment when slow STT spans a periodic rollover", async () => {
+  const completions: Array<(text: string) => void> = [];
+  const env = setup(vi.fn(() => new Promise<string>(resolve => completions.push(resolve))));
+  env.input.start(); await vi.advanceTimersByTimeAsync(0);
+  for (let phrase = 0; phrase < 2; phrase++) {
+    volume = 0.1; await vi.advanceTimersByTimeAsync(600);
+    volume = 0; await vi.advanceTimersByTimeAsync(800);
+  }
+  volume = 0.1; await vi.advanceTimersByTimeAsync(25000);
+  const stopping = env.input.stopAndWait();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(env.error).not.toHaveBeenCalled();
+  for (const phrase of ["First", "Second", "Final"]) {
+    completions.shift()!(phrase); await vi.advanceTimersByTimeAsync(0);
+  }
+  await stopping;
+  expect(env.text.mock.calls.map(call => call[0])).toEqual(["First", "Second", "Final"]);
 });
