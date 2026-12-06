@@ -618,9 +618,9 @@
     transition: opacity 120ms linear !important;
   }
 
-  /* Spinners stay understandable, slower */
+  /* Keep loading indicators visible without continuous rotation */
   #root :is(.animate-spin, [class*="__spin"], .auth-btn__spinner, .mis-spinner, .live-coding__spinner) {
-    animation: spin 1.6s linear infinite !important;
+    animation: none !important;
   }
 
   #root .skeleton-shimmer::after {

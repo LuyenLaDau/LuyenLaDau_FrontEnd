@@ -20,7 +20,7 @@
 .dashboard--overview h2 { font: 700 1.2rem/1.5 var(--font-headline); }
 .dashboard__summary h2 { margin-top: .75rem; }
 .dashboard__summary-score { font: 800 3rem/1.2 var(--font-headline); margin: 1rem 0; color: #8a6d1f; }
-.dashboard__summary-score > span { font: 400 1rem var(--font-label); color: #787776; margin-left: .25rem; }
+.dashboard__summary-score > span:last-child { font: 400 1rem var(--font-label); color: #787776; margin-left: .25rem; }
 .dashboard__summary-note { color: #66645d; font-size: 1rem; line-height: 1.8; margin-bottom: 1rem; }
 .dashboard__code-stats { margin: 1rem 0; }
 .dashboard__code-stats > div { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid #d8d4c8; font-size: 1rem; }
