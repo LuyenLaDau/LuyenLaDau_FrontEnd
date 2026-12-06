@@ -43,7 +43,7 @@
 .question-library__progress h2 { font: 700 1.2rem/1.5 var(--font-headline); margin: .6rem 0 .4rem; }
 .question-library__progress > p { font-size: 1rem; color: var(--ql-muted); line-height: 1.8; }
 .question-library__progress-track { height: 6px; background: #e6e0d3; margin: 1rem 0 .65rem; overflow: hidden; }
-.question-library__progress-track > span { display: block; height: 100%; background: var(--ql-accent); }
+.question-library__progress-track > span { display: block; width: 100%; height: 100%; background: var(--ql-accent); transform-origin: left center; scale: var(--value, 0) 1; transition: scale var(--dur-hero) var(--ease-out-expo); }
 .question-library__progress > button { padding: .5rem 0; width: 100%; display: flex; align-items: center; gap: .5rem; background: none; border: 0; font-size: 1rem; line-height: 1.7; color: var(--ql-muted); text-align: left; }
 .question-library__progress > button:hover { color: var(--ql-accent); }
 .question-library__progress strong { margin-left: auto; font: 600 1rem/1.7 var(--font-label); color: var(--ql-ink); }
@@ -71,7 +71,7 @@
 .question-library__list { display: grid; gap: 1rem; }
 .question-library__study-help { margin: .75rem 0 1rem; color: var(--ql-muted); font-size: 1rem; line-height: 1.8; }
 .question-library__study-help strong { color: var(--ql-accent); font-weight: 600; }
-.question-library__card { display: flex; gap: 1rem; padding: 1.5rem; background: var(--ql-surface); border: 1px solid var(--ql-line); transition: border-color .2s; }
+.question-library__card { display: flex; gap: 1rem; padding: 1.5rem; background: var(--ql-surface); border: 1px solid var(--ql-line); transition: border-color var(--dur-fast); }
 .question-library__card:hover, .question-library__card--open { border-color: var(--ql-accent); }
 .question-library__number { padding-top: .1rem; color: var(--ql-accent); font: 500 1rem/1.7 var(--font-label); min-width: 20px; }
 .question-library__card-body { flex: 1; min-width: 0; }

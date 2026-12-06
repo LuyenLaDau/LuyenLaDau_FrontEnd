@@ -1,6 +1,8 @@
+import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { ROUTES } from "../../constants";
 import { useAuth } from "../../hooks/useAuth";
+import { useScrollReveal } from "../../hooks/useMotion";
 import { RadarChart } from "../../components";
 import {
   FiFileText,
@@ -30,14 +32,16 @@ const homeRadarData = [
  */
 export default function HomePage() {
   const { user } = useAuth();
+  const pageRef = useRef<HTMLDivElement>(null);
+  useScrollReveal(pageRef);
 
   return (
-    <div className="home-academic">
+    <div className="home-academic" ref={pageRef}>
       <main className="home-academic__main">
         {/* ══════════════════════════════════════
            1. HERO SECTION
            ══════════════════════════════════════ */}
-        <section className="home-academic__hero">
+        <section className="home-academic__hero home-hero-seq">
           <div className="home-academic__hero-content">
             <div className="home-academic__badge-group">
               <span className="home-academic__ai-coach-tag">
@@ -56,6 +60,7 @@ export default function HomePage() {
             <div className="home-academic__hero-actions">
               <Link
                 to={user ? "/cv-scanner" : "/try-cv"}
+                viewTransition
                 className="btn-gold"
               >
                 {user ? "QUÉT CV NGAY" : "START FREE SESSION"}
@@ -63,6 +68,7 @@ export default function HomePage() {
               </Link>
               <Link
                 to={user ? "/interviews" : "/try-interview"}
+                viewTransition
                 className="btn-outline-charcoal"
               >
                 {user ? "LUYỆN PHỎNG VẤN" : "THỬ PHỎNG VẤN MIỄN PHÍ"}
@@ -86,7 +92,7 @@ export default function HomePage() {
                     WEAK METRIC (Chỉ số yếu)
                   </div>
                   {/* Connector line */}
-                  <svg className="absolute -right-14 top-1 w-14 h-4" preserveAspectRatio="none">
+                  <svg className="home-academic__cv-connector absolute -right-14 top-1 w-14 h-4" preserveAspectRatio="none">
                     <path d="M0,0 L56,16" fill="none" stroke="#D32F2F" strokeWidth="1" />
                   </svg>
                 </div>
@@ -114,7 +120,7 @@ export default function HomePage() {
            2. HOW IT WORKS (OPERATIONAL WORKFLOW)
            ══════════════════════════════════════ */}
         <section className="home-academic__workflow" id="how-it-works">
-          <div className="home-academic__workflow-header">
+          <div className="home-academic__workflow-header" data-reveal="">
             <div>
               <span className="home-academic__workflow-tag">
                 Operational Workflow
@@ -128,7 +134,7 @@ export default function HomePage() {
             </span>
           </div>
 
-          <div className="home-academic__workflow-grid">
+          <div className="home-academic__workflow-grid" data-reveal-stagger="">
             {/* Step 1 */}
             <div className="home-academic__workflow-card">
               <div className="home-academic__workflow-card-top">
@@ -182,7 +188,7 @@ export default function HomePage() {
         {/* ══════════════════════════════════════
            3. RADAR CHART SHOWCASE
            ══════════════════════════════════════ */}
-        <section className="home-academic__showcase" id="showcase">
+        <section className="home-academic__showcase" id="showcase" data-reveal="">
           <span className="home-academic__section-fig">
             [ FIG 2.1 — SKILL DIAGNOSTIC ]
           </span>
@@ -213,7 +219,7 @@ export default function HomePage() {
            4. CORE PILLARS (FEATURES SECTION)
            ══════════════════════════════════════ */}
         <section className="home-academic__pillars" id="features">
-          <div className="home-academic__pillars-header">
+          <div className="home-academic__pillars-header" data-reveal="">
             <span className="home-academic__pillars-tag">Core Pillars</span>
             <h2 className="home-academic__pillars-title">Ba trụ cột chuẩn bị phỏng vấn</h2>
             <p className="home-academic__pillars-desc">
@@ -221,7 +227,7 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="home-academic__pillars-grid">
+          <div className="home-academic__pillars-grid" data-reveal-stagger="">
             {/* Feature 1: CV Scanner */}
             <div className="home-academic__pillar-card">
               <div>
@@ -286,7 +292,7 @@ export default function HomePage() {
            5. TESTIMONIALS SECTION
            ══════════════════════════════════════ */}
         <section className="home-academic__testimonials" id="testimonials">
-          <div className="home-academic__workflow-header">
+          <div className="home-academic__workflow-header" data-reveal="">
             <div>
               <span className="home-academic__workflow-tag">Evaluator Reviews</span>
               <h2 className="home-academic__workflow-title">Ứng viên nói gì về Luyện Là Đậu?</h2>
@@ -296,7 +302,7 @@ export default function HomePage() {
             </span>
           </div>
 
-          <div className="home-academic__testimonials-grid">
+          <div className="home-academic__testimonials-grid" data-reveal-stagger="">
             <div className="home-academic__testimonial-card">
               <p className="home-academic__testimonial-text">
                 "Nhờ Luyện Là Đậu mà mình đã pass vòng Technical Interview tại FPT Software. AI Mock Interview phản hồi sát thực tế đến kinh ngạc!"
@@ -341,7 +347,7 @@ export default function HomePage() {
         {/* ══════════════════════════════════════
            6. CALL TO ACTION (CTA)
            ══════════════════════════════════════ */}
-        <section className="home-academic__cta" id="cta">
+        <section className="home-academic__cta" id="cta" data-reveal="">
           <div className="home-academic__cta-box">
             <span className="home-academic__cta-tag">[ SESSION CHECK FINAL ]</span>
             <h2 className="home-academic__cta-title">Sẵn sàng chinh phục phỏng vấn?</h2>
@@ -350,15 +356,15 @@ export default function HomePage() {
             </p>
             <div className="home-academic__cta-actions">
               {user ? (
-                <Link to={ROUTES.DASHBOARD} className="btn-gold">
+                <Link to={ROUTES.DASHBOARD} viewTransition className="btn-gold">
                   VỀ DASHBOARD <FiArrowRight size={16} />
                 </Link>
               ) : (
                 <>
-                  <Link to={ROUTES.REGISTER} className="btn-gold">
+                  <Link to={ROUTES.REGISTER} viewTransition className="btn-gold">
                     ĐĂNG KÝ MIỄN PHÍ <FiArrowRight size={16} />
                   </Link>
-                  <Link to={ROUTES.LOGIN} className="btn-outline-charcoal">
+                  <Link to={ROUTES.LOGIN} viewTransition className="btn-outline-charcoal">
                     ĐÃ CÓ TÀI KHOẢN? ĐĂNG NHẬP
                   </Link>
                 </>

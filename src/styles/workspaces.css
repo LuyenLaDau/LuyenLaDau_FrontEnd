@@ -16,11 +16,11 @@
 
 #root .practice-workspace :is(button, a, input, textarea, select, [role="button"], .rating-history__row) {
   font-family: var(--font-body);
-  transition: color var(--interaction-duration) ease,
-    background-color var(--interaction-duration) ease,
-    border-color var(--interaction-duration) ease,
-    box-shadow var(--interaction-duration) ease,
-    translate var(--interaction-duration) ease;
+  transition: color var(--interaction-duration) var(--ease-out),
+    background-color var(--interaction-duration) var(--ease-out),
+    border-color var(--interaction-duration) var(--ease-out),
+    box-shadow var(--interaction-duration) var(--ease-out),
+    translate var(--interaction-duration) var(--ease-out);
 }
 
 #root .practice-workspace :is(.dashboard__title, .rubrics-header__title, .question-library__hero h1, .account-page__header h1) {

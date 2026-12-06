@@ -18,9 +18,9 @@ function AttemptCard({ item, retryNumber }: { item: InterviewAttempt; retryNumbe
     {retryNumber && item.retryOfSessionId && <p><Link to={`/interviews/review?id=${item.retryOfSessionId}`}>Xem phiên đã chọn để luyện lại</Link></p>}
     <div className="interview-attempt__footer"><strong className="interview-attempt__score">{item.overallScore != null ? <>{Number(item.overallScore).toLocaleString("vi-VN")}<small>/100</small></> : <small>Chưa có điểm</small>}</strong>
       <div className="interview-actions">{item.status === "IN_PROGRESS" ? <Link className="interview-action" to={`/interviews/session?id=${item.sessionId}`}>Tiếp tục / kết thúc</Link> : <>
-        <Link className="interview-action" to={`/interviews/review?id=${item.sessionId}`}>Xem hội thoại</Link>
-        {item.status === "COMPLETED" && <Link className="interview-action" to={`/interviews/evaluation?id=${item.sessionId}`}>{retryNumber ? "Kết quả & so sánh" : "Xem kết quả"}</Link>}
-        <Link className="interview-action interview-action--gold" to={`/interviews/retry?id=${item.sessionId}`}><FiRefreshCw />Luyện lại</Link>
+        <Link className="interview-action" viewTransition to={`/interviews/review?id=${item.sessionId}`}>Xem hội thoại</Link>
+        {item.status === "COMPLETED" && <Link className="interview-action" viewTransition to={`/interviews/evaluation?id=${item.sessionId}`}>{retryNumber ? "Kết quả & so sánh" : "Xem kết quả"}</Link>}
+        <Link className="interview-action interview-action--gold" viewTransition to={`/interviews/retry?id=${item.sessionId}`}><FiRefreshCw />Luyện lại</Link>
       </>}</div></div>
   </article>;
 }
@@ -61,7 +61,7 @@ export default function InterviewHistoryPage() {
   }, [page, size, key]);
   return <div className="interview-history">
     <header className="interview-history__header"><div><h1>Lịch sử phỏng vấn</h1><p>Các lần luyện lại được gom dưới phiên đầu tiên. Mở từng nhóm để xem hội thoại và so sánh kết quả.</p></div>
-      <Link className="interview-action interview-action--gold" to="/interviews"><FiPlus />Phỏng vấn mới</Link></header>
+      <Link className="interview-action interview-action--gold" viewTransition to="/interviews"><FiPlus />Phỏng vấn mới</Link></header>
     {!current && <p className="interview-notice" role="status">Đang tải lịch sử phỏng vấn…</p>}
     {current?.error && <div className="interview-notice" role="alert"><p>{current.error}</p><button className="interview-action" onClick={() => setAttempt(value => value + 1)}>Thử tải lại</button></div>}
     {current?.data && <>

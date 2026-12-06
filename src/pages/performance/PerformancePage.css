@@ -41,7 +41,7 @@
 .performance-page__day-heading > span, .performance-page__skill-heading strong { color: var(--performance-accent); font: 600 1rem/1.8 var(--font-label); }
 .performance-page__day > p { margin-top: .3rem; font-size: 1rem; color: var(--performance-muted); }
 .performance-page__bar { height: 8px; margin-top: .5rem; background: #e6e0d3; overflow: hidden; }
-.performance-page__bar > span { display: block; height: 100%; background: var(--performance-accent); }
+.performance-page__bar > span { display: block; width: 100%; height: 100%; background: var(--performance-accent); transform-origin: left center; scale: var(--value, 0) 1; transition: scale var(--dur-hero) var(--ease-out-expo); animation: lld-meter-grow var(--dur-hero) var(--ease-out-expo) both; }
 .performance-page__skill + .performance-page__skill { margin-top: 1.35rem; }
 .performance-page__skill-heading > span { font-weight: 500; overflow-wrap: anywhere; }
 

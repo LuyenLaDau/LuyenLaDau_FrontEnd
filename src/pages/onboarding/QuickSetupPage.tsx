@@ -110,7 +110,7 @@ function TrialSetup({ isTrial = false, allowed }: { isTrial?: boolean; allowed: 
       </div>
     </header>
     <nav className="mis-setup__stepper guest-setup__stepper" aria-label="Các bước chuẩn bị">
-      <div className="mis-stepper__track" aria-hidden="true"><div className="mis-stepper__progress" style={{ width: step === 2 ? "50%" : "100%" }} /></div>
+      <div className="mis-stepper__track" aria-hidden="true"><div className="mis-stepper__progress" style={{ "--value": step === 2 ? 0.5 : 1 } as React.CSSProperties} /></div>
       <ol className="guest-setup__steps">
         {[
           { number: 1, title: "Chọn CV", subtitle: "Hồ sơ đã sẵn sàng", icon: <FiFileText /> },

@@ -37,7 +37,7 @@ export default function Input({
           {rightElement}
         </div>
       )}
-      <div className="relative">
+      <div className={`relative ${error ? "motion-shake" : ""}`}>
         {leftIcon && (
           <span className="absolute left-0 top-1/2 -translate-y-1/2 text-charcoal/60 pointer-events-none">
             {leftIcon}
@@ -53,7 +53,7 @@ export default function Input({
             bg-transparent
             border-0 border-b-2
             font-body text-base text-[#1C1C1C] placeholder:text-charcoal/50
-            transition-colors duration-200
+            transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
             focus:outline-none focus:border-[#8A6D1F]
             ${error ? "border-[#D32F2F]" : "border-[#1C1C1C]"}
             ${className}
@@ -74,7 +74,7 @@ export default function Input({
         )}
       </div>
       {error && (
-        <p className="text-base text-[#D32F2F] font-body mt-0.5">{error}</p>
+        <p className="text-base text-[#D32F2F] font-body mt-0.5 motion-enter-subtle">{error}</p>
       )}
     </div>
   );

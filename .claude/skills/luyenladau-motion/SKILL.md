@@ -45,7 +45,7 @@ product's motion language.
 
 ## Phase 0 — Setup (once)
 
-1. Install Impeccable in the frontend repo (user said they will pull it):
+1. Install Impeccable in the frontend repo (i didn't install yet):
    ```powershell
    npx impeccable install --providers=claude --scope=project
    ```

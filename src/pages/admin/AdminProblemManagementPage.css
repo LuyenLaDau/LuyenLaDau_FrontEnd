@@ -1,11 +1,11 @@
-.admin-problem-console { --problem-paper:#fffdf8; --problem-muted:#66645d; max-width:1400px; margin:0 auto; padding:32px; color:var(--color-primary); font-family:var(--font-body); animation:fadeInUp .35s ease-out; }
+.admin-problem-console { --problem-paper:#fffdf8; --problem-muted:#66645d; max-width:1400px; margin:0 auto; padding:32px; color:var(--color-primary); font-family:var(--font-body); animation: fadeInUp var(--dur-slow) var(--ease-out-expo); }
 .admin-problem-console button { cursor:pointer; }
 .admin-problem-console button:disabled { opacity:.45; cursor:not-allowed; }
 .admin-problem-console button:focus-visible,.admin-problem-console select:focus-visible,.admin-problem-console input:focus-visible,.admin-problem-console textarea:focus-visible,.admin-problem-console__table-wrap:focus-visible { outline:2px solid var(--color-secondary); outline-offset:3px; }
 .admin-problem-console__header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:20px; border-bottom:1px solid var(--color-primary); padding-bottom:26px; }
 .admin-problem-console h1 { margin:9px 0 12px; font: 700 clamp(28px,2.7vw,40px)/1.2 var(--font-headline); letter-spacing:-.035em; }
 .admin-problem-console__header-actions { display:flex; gap:8px; flex-wrap:wrap; }
-.admin-problem-console__button { display:inline-flex; justify-content:center; align-items:center; gap:7px; min-height:40px; padding:10px 13px; border:1px solid var(--color-primary); color:var(--color-primary); background:transparent; font: 500 1rem/1.6 var(--font-label); transition:background .15s,color .15s; }
+.admin-problem-console__button { display:inline-flex; justify-content:center; align-items:center; gap:7px; min-height:40px; padding:10px 13px; border:1px solid var(--color-primary); color:var(--color-primary); background:transparent; font: 500 1rem/1.6 var(--font-label); transition: background var(--dur-fast),color var(--dur-fast); }
 .admin-problem-console__button:hover:not(:disabled) { color:var(--color-primary-50); background:var(--color-primary); }
 .admin-problem-console__button--primary { background:var(--color-secondary); border-color:var(--color-secondary); color:var(--problem-paper); }
 .admin-problem-console__metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin:24px 0; }
@@ -28,7 +28,7 @@
 .admin-problem-console__header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:20px; border-bottom:1px solid var(--color-primary); padding-bottom:26px; }
 .admin-problem-console h1 { margin:9px 0 12px; font: 700 clamp(28px,2.7vw,40px)/1.2 var(--font-headline); letter-spacing:-.035em; }
 .admin-problem-console__header-actions { display:flex; gap:8px; flex-wrap:wrap; }
-.admin-problem-console__button { display:inline-flex; justify-content:center; align-items:center; gap:7px; min-height:40px; padding:10px 13px; border:1px solid var(--color-primary); color:var(--color-primary); background:transparent; font: 500 1rem/1.6 var(--font-label); transition:background .15s,color .15s; }
+.admin-problem-console__button { display:inline-flex; justify-content:center; align-items:center; gap:7px; min-height:40px; padding:10px 13px; border:1px solid var(--color-primary); color:var(--color-primary); background:transparent; font: 500 1rem/1.6 var(--font-label); transition: background var(--dur-fast),color var(--dur-fast); }
 .admin-problem-console__button:hover:not(:disabled) { color:var(--color-primary-50); background:var(--color-primary); }
 .admin-problem-console__button--primary { background:var(--color-secondary); border-color:var(--color-secondary); color:var(--problem-paper); }
 .admin-problem-console__metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin:24px 0; }
@@ -160,7 +160,7 @@
 .admin-problem-console .admin-problem-modal__toggle-btn--hidden { color:var(--color-secondary-500); background:var(--color-secondary-50); border-color:var(--color-secondary-200); }
 .admin-problem-console .admin-problem-modal__field .admin-problem-modal__code-editor,.admin-problem-console .admin-problem-modal__test-case-fields textarea { font: 400 1rem/1.8 var(--font-label); }
 .admin-problem-console__form-error { padding:12px 14px; margin-bottom:16px; border:1px solid #dfb4b4; background:#fff5f5; color:var(--color-error); font: 400 1rem/1.8 var(--font-body); }
-.admin-problem-console__spin { animation:problem-console-spin 1.4s linear infinite; }
+.admin-problem-console__spin { animation: problem-console-spin var(--dur-spin) linear infinite; }
 @keyframes problem-console-spin { to { transform:rotate(360deg); } }
 @media(max-width:1100px) { .admin-problem-console__metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:800px) { .admin-problem-console__panel-header { flex-wrap:wrap; } .admin-problem-console__search { width:100%; } }
@@ -185,4 +185,4 @@
   .admin-problem-console .admin-problem-modal__dynamic-fields { min-width:0; }
   .admin-problem-console .admin-problem-modal__test-case { padding:12px; }
 }
-@media(prefers-reduced-motion:reduce) { .admin-problem-console,.admin-problem-console__spin,.admin-problem-console .admin-problem-modal,.admin-problem-console .admin-problem-modal__overlay { animation:none; } }
+@media(prefers-reduced-motion:reduce) { .admin-problem-console,.admin-problem-console__spin,.admin-problem-console .admin-problem-modal,.admin-problem-console .admin-problem-modal__overlay { animation: none; } }

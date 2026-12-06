@@ -140,7 +140,7 @@ body {
 
 .login-page,
 .register-page {
-  animation: fadeInUp 0.5s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 .auth-card {
@@ -149,7 +149,7 @@ body {
   border-radius: 0px;
   padding: 3rem 2.5rem;
   box-shadow: 6px 6px 0px #1C1C1C;
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .auth-card:hover {
@@ -284,7 +284,7 @@ body {
   border-radius: 0px;
   cursor: pointer;
   text-align: left;
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   color: #1C1C1C;
 }
 
@@ -355,7 +355,7 @@ body {
   width: 100%;
   max-width: 560px;
   text-align: center;
-  animation: fadeInUp 0.5s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 .cv-upload__card {
@@ -386,7 +386,7 @@ body {
   border: 2px dashed #1C1C1C;
   padding: 3rem 2rem;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -425,7 +425,7 @@ body {
 .quick-setup {
   width: 100%;
   max-width: 520px;
-  animation: fadeInUp 0.5s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 .quick-setup__card {
@@ -513,7 +513,7 @@ body {
   font-family: var(--font-body);
   font-size: 1rem;
   color: #1C1C1C;
-  transition: background 0.15s;
+  transition: background var(--dur-fast);
 }
 
 .quick-setup__dropdown-item:hover {
@@ -536,7 +536,7 @@ body {
   background: transparent;
   color: #1C1C1C;
   cursor: pointer;
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -643,7 +643,7 @@ body {
   text-decoration: none;
   border: 1px solid #1C1C1C;
   border-radius: 0px;
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .sidebar__new-session:hover {
@@ -667,7 +667,7 @@ body {
   font-weight: 600;
   color: #1C1C1C;
   text-decoration: none;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   border-left: 3px solid transparent;
 }
 
@@ -723,7 +723,7 @@ body {
    ═══════════════════════════════════════════ */
 
 .dashboard {
-  animation: fadeInUp 0.4s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 /* ── Header ── */
@@ -866,7 +866,7 @@ body {
   letter-spacing: 0.06em;
   color: #1C1C1C;
   text-decoration: none;
-  transition: color 0.2s;
+  transition: color var(--dur-fast);
 }
 
 .dashboard__link:hover {
@@ -881,7 +881,7 @@ body {
   letter-spacing: 0.06em;
   padding: 0.5rem 1.25rem;
   text-decoration: none;
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   border: 1px solid #1C1C1C;
   cursor: pointer;
   background: transparent;
@@ -1042,7 +1042,7 @@ body {
   letter-spacing: 0.04em;
   text-decoration: none;
   color: var(--color-primary);
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .dashboard__action-card span {
@@ -1185,7 +1185,7 @@ body {
    ═══════════════════════════════════════════ */
 
 .iv {
-  animation: fadeInUp 0.4s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 /* ── Header ── */
@@ -1265,7 +1265,7 @@ body {
   gap: 0.75rem;
   position: relative;
   box-shadow: 5px 5px 0px #1C1C1C;
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .iv__card:hover {
@@ -1423,7 +1423,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .iv__card-voice-btn:hover {
@@ -1435,7 +1435,7 @@ body {
   background-color: #8A6D1F !important;
   color: #F7F4EC !important;
   border-color: #1C1C1C !important;
-  animation: pulse 1.2s infinite;
+  animation: pulse var(--dur-pulse) infinite;
 }
 
 .iv__card-cta {
@@ -1450,7 +1450,7 @@ body {
   color: #F7F4EC;
   background: #8A6D1F;
   text-decoration: none;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   padding: 0.4rem 0.85rem;
   border: 1px solid #1C1C1C;
 }
@@ -1472,7 +1472,7 @@ body {
   --qb-accent: var(--color-secondary);
   --qb-surface: var(--color-primary-50);
   color: var(--qb-text);
-  animation: fadeInUp 0.4s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 /* ── Header ── */
@@ -1575,7 +1575,7 @@ body {
   border: none;
   cursor: pointer;
   color: var(--qb-text);
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   border-bottom: 2px solid transparent;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -1621,7 +1621,7 @@ body {
   background: transparent;
   color: var(--color-primary);
   width: 180px;
-  transition: border-color 0.2s;
+  transition: border-color var(--dur-fast);
   outline: none;
 }
 
@@ -1654,7 +1654,7 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--qb-text);
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .qb__status-tab:hover {
@@ -1694,7 +1694,7 @@ body {
   justify-content: space-between;
   gap: 0.875rem;
   box-shadow: 5px 5px 0px #1C1C1C;
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .qb__card:hover {
@@ -1812,7 +1812,8 @@ body {
 
 .qb__progress-bar {
   height: 100%;
-  transition: width 0.6s ease-out;
+  transform-origin: left center;
+  transition: scale var(--dur-hero) var(--ease-out-expo);
 }
 
 .qb__progress-bar--high {
@@ -1866,7 +1867,7 @@ body {
   color: #F7F4EC;
   border: 1px solid #1C1C1C;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .qb__card-btn:hover {
@@ -2006,7 +2007,7 @@ body {
   letter-spacing: 0.04em;
   color: var(--qb-accent);
   padding: 0.25rem 0;
-  transition: color 0.2s ease;
+  transition: color var(--dur-fast) var(--ease-out);
 }
 
 .qb__card-answer-toggle:hover {
@@ -2024,7 +2025,7 @@ body {
   background: var(--qb-surface);
   border-radius: 6px;
   border-left: 3px solid var(--qb-accent);
-  animation: qb-answer-slide 0.25s ease-out;
+  animation: qb-answer-slide var(--dur-base) var(--ease-out-expo);
 }
 
 .qb__card-answer p {
@@ -2070,7 +2071,7 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--color-neutral-500);
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .qb__pagination-btn:hover:not(:disabled) {
@@ -2104,7 +2105,7 @@ body {
   font-size: 1rem;
   font-weight: 600;
   color: var(--color-neutral-400);
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .qb__pagination-page:hover {
@@ -2130,7 +2131,7 @@ body {
 
 /* ── Loading Spinner ── */
 .qb__spinner {
-  animation: qb-spin 1s linear infinite;
+  animation: qb-spin var(--dur-spin) linear infinite;
   color: var(--qb-accent);
 }
 
@@ -2163,7 +2164,7 @@ body {
    ═══════════════════════════════════════════ */
 
 .cvs {
-  animation: fadeInUp 0.4s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 .cvs__header {
@@ -2241,7 +2242,7 @@ body {
   border: 2px dashed var(--color-neutral-200);
   padding: 3rem 2rem;
   cursor: pointer;
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2320,7 +2321,7 @@ body {
   cursor: pointer;
   color: var(--color-neutral-400);
   padding: 0.25rem;
-  transition: color 0.2s;
+  transition: color var(--dur-fast);
 }
 
 .cvs__file-remove:hover {
@@ -2346,7 +2347,7 @@ body {
   color: #fff;
   border: none;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background var(--dur-fast);
 }
 
 .cvs__scan-btn:hover:not(:disabled) {
@@ -2465,7 +2466,10 @@ body {
 
 .cvs__progress-bar {
   height: 100%;
-  transition: width 0.8s ease-out;
+  width: 100%;
+  transform-origin: left center;
+  scale: var(--value, 0) 1;
+  transition: scale var(--dur-hero) var(--ease-out-expo);
 }
 
 .cvs__progress-bar--good {
@@ -2505,7 +2509,7 @@ body {
   border: 1px solid var(--color-neutral-200);
   background: transparent;
   color: var(--color-neutral-600);
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .cvs__btn--primary {
@@ -2590,7 +2594,7 @@ body {
    ═══════════════════════════════════════════ */
 
 .perf {
-  animation: fadeInUp 0.4s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 .perf__header {
@@ -2724,7 +2728,8 @@ body {
 .perf__chart-bar {
   width: 100%;
   background: var(--color-secondary);
-  transition: height 0.6s ease-out;
+  transform-origin: center bottom;
+  transition: scale var(--dur-hero) var(--ease-out-expo);
   min-height: 4px;
   border-radius: 1px 1px 0 0;
 }
@@ -2866,7 +2871,8 @@ body {
 
 .perf__skill-bar {
   height: 100%;
-  transition: width 0.8s ease-out;
+  transform-origin: left center;
+  transition: scale var(--dur-hero) var(--ease-out-expo);
 }
 
 .perf__skill-bar--prev {
@@ -2989,7 +2995,7 @@ body {
   font-weight: 500;
   color: var(--color-neutral-500);
   text-decoration: none;
-  transition: color 0.2s;
+  transition: color var(--dur-fast);
   position: relative;
 }
 
@@ -3006,7 +3012,7 @@ body {
   height: 2px;
   background: var(--color-secondary);
   transform: scaleX(0);
-  transition: transform 0.2s;
+  transition: transform var(--dur-fast);
 }
 
 .header__nav-link:hover::after {
@@ -3027,7 +3033,7 @@ body {
   letter-spacing: 0.08em;
   padding: 0.5rem 1.25rem;
   text-decoration: none;
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   border-radius: 2px;
 }
 
@@ -3138,7 +3144,7 @@ body {
   font-size: 1rem;
   color: var(--color-neutral-300);
   text-decoration: none;
-  transition: color 0.2s;
+  transition: color var(--dur-fast);
 }
 
 .footer__link:hover {
@@ -3220,7 +3226,7 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   margin-bottom: 1.5rem;
-  animation: fadeInUp 0.5s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 .home__hero-title {
@@ -3231,7 +3237,7 @@ body {
   color: var(--color-primary);
   letter-spacing: -0.02em;
   margin-bottom: 1.25rem;
-  animation: fadeInUp 0.6s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 .home__hero-title--accent {
@@ -3247,14 +3253,14 @@ body {
   color: var(--color-neutral-500);
   max-width: 480px;
   margin-bottom: 2rem;
-  animation: fadeInUp 0.7s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 .home__hero-actions {
   display: flex;
   gap: 1rem;
   margin-bottom: 3rem;
-  animation: fadeInUp 0.8s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 .home__hero-btn {
@@ -3268,7 +3274,7 @@ body {
   letter-spacing: 0.08em;
   padding: 0.875rem 2rem;
   text-decoration: none;
-  transition: all 0.25s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-base); transition-timing-function: var(--ease-out);
   border-radius: 2px;
 }
 
@@ -3297,7 +3303,7 @@ body {
   display: flex;
   align-items: center;
   gap: 1.5rem;
-  animation: fadeInUp 0.9s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 .home__hero-stat-value {
@@ -3329,7 +3335,7 @@ body {
   z-index: 1;
   display: flex;
   justify-content: center;
-  animation: fadeInUp 0.7s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 .home__hero-card {
@@ -3474,7 +3480,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  transition: all 0.3s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-base); transition-timing-function: var(--ease-out);
   position: relative;
 }
 
@@ -3652,7 +3658,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-  transition: box-shadow 0.3s;
+  transition: box-shadow var(--dur-base);
 }
 
 .home__testimonial:hover {
@@ -3765,7 +3771,7 @@ body {
   max-width: 680px;
   margin: 0 auto;
   padding: 3rem 2rem 5rem;
-  animation: fadeInUp 0.5s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 .trial__header {
@@ -3818,7 +3824,7 @@ body {
   border: 2px dashed var(--color-neutral-200);
   padding: 3rem 2rem;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3898,7 +3904,7 @@ body {
   font-size: 1rem;
   color: var(--color-neutral-400);
   padding: 0.25rem;
-  transition: color 0.2s;
+  transition: color var(--dur-fast);
 }
 
 .trial__file-remove:hover {
@@ -3970,7 +3976,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-  animation: fadeInUp 0.5s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 .trial__score-card {
@@ -4089,7 +4095,8 @@ body {
 
 .trial__progress-bar {
   height: 100%;
-  transition: width 0.8s ease-out;
+  transform-origin: left center;
+  transition: scale var(--dur-hero) var(--ease-out-expo);
 }
 
 .trial__progress-bar--good {
@@ -4175,7 +4182,7 @@ body {
 @keyframes fadeInUp {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(8px);
   }
 
   to {
@@ -4613,7 +4620,7 @@ body {
   display: flex;
   flex-direction: column;
   height: 100%;
-  transition: box-shadow 0.2s ease;
+  transition: box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .home-academic__workflow-card:hover {
@@ -4776,7 +4783,7 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transition: box-shadow 0.2s ease;
+  transition: box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .home-academic__pillar-card:hover {
@@ -5038,7 +5045,7 @@ body {
   padding: 10px;
   color: #F7F4EC;
   border: 1px solid #1C1C1C;
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5060,7 +5067,7 @@ body {
   color: #1C1C1C;
   padding: 10px;
   border: 1px solid #1C1C1C;
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5136,7 +5143,7 @@ body {
   height: 3rem;
   width: auto;
   object-fit: contain;
-  transition: transform 0.2s ease;
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 
 .header-academic__logo-img:hover {
@@ -5182,7 +5189,7 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   text-decoration: none;
-  transition: color 0.2s;
+  transition: color var(--dur-fast);
 }
 
 .header-academic__link:hover {
@@ -5197,7 +5204,7 @@ body {
   border: 1px solid #1C1C1C;
   padding: 0.5rem 1rem;
   text-decoration: none;
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .header-academic__action-btn:hover {
@@ -5311,7 +5318,7 @@ body {
 .footer-academic__link {
   color: rgba(28, 28, 28, 0.7);
   text-decoration: none;
-  transition: color 0.2s;
+  transition: color var(--dur-fast);
 }
 
 .footer-academic__link:hover {
@@ -5529,7 +5536,7 @@ body {
 }
 
 .rating-history__row {
-  transition: background-color 0.2s;
+  transition: background-color var(--dur-fast);
   cursor: pointer;
 }
 
@@ -5694,7 +5701,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .rubrics-section:hover {
@@ -5735,7 +5742,7 @@ body {
   font-weight: 700;
   border: 1px solid #1C1C1C;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   display: flex;
   align-items: center;
 }
@@ -5829,7 +5836,7 @@ body {
   text-transform: uppercase;
   color: #1C1C1C;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   display: inline-flex;
   align-items: center;
 }
@@ -5878,7 +5885,7 @@ body {
   padding: 0.5rem;
   border: 1px solid var(--color-neutral-200);
   background-color: transparent;
-  transition: background-color 0.2s;
+  transition: background-color var(--dur-fast);
   border-radius: 0.125rem;
   display: flex;
   align-items: center;
@@ -6210,7 +6217,7 @@ body {
   align-items: center;
   border-radius: 0.125rem;
   cursor: pointer;
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .cvr-btn--ghost {
@@ -6280,7 +6287,7 @@ body {
   font-size: 1rem;
   box-shadow: 2px 2px 0px var(--color-primary);
   outline: none;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   border-radius: 0px;
 }
 
@@ -6328,8 +6335,11 @@ body {
 
 .rubrics-progress-bar-fill {
   height: 100%;
+  width: 100%;
   background-color: var(--color-secondary);
-  transition: width 0.4s ease;
+  transform-origin: left center;
+  scale: var(--value, 0) 1;
+  transition: scale var(--dur-slow) var(--ease-out);
 }
 
 .rubrics-error-box {
@@ -6654,7 +6664,7 @@ body {
 
 /* ── Live Coding Catalog List Page ── */
 .live-coding-list {
-  animation: fadeInUp 0.4s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
@@ -6784,7 +6794,7 @@ body {
   background: #F7F4EC;
   color: #1C1C1C;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-coding-list__filter-btn:hover {
@@ -6813,7 +6823,7 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-coding-card:hover {
@@ -6905,7 +6915,7 @@ body {
   padding: 0.65rem 1rem;
   border: 1px solid #1C1C1C;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-coding-card__btn-start:hover {
@@ -6926,7 +6936,7 @@ body {
   padding: 0.65rem 0.875rem;
   border: 1px solid #1C1C1C;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-coding-card__btn-eval:hover {
@@ -6992,7 +7002,7 @@ body {
   display: flex;
   align-items: center;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background var(--dur-fast);
 }
 
 .live-coding-session__back-btn:hover {
@@ -7036,7 +7046,7 @@ body {
   background: #F7F4EC;
   color: #1C1C1C;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-coding-session__btn-reset:hover {
@@ -7056,7 +7066,7 @@ body {
   background: #8A6D1F;
   color: #F7F4EC;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-coding-session__btn-run:hover {
@@ -7075,7 +7085,7 @@ body {
   background: #1C1C1C;
   color: #F7F4EC;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-coding-session__btn-submit:hover {
@@ -7348,7 +7358,7 @@ body {
   padding: 0.875rem;
   margin-bottom: 0.875rem;
   position: relative;
-  transition: background 0.15s;
+  transition: background var(--dur-fast);
 }
 
 .live-coding-annotation-card:hover {
@@ -7420,7 +7430,7 @@ body {
   display: flex;
   align-items: center;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background var(--dur-fast);
   color: #1C1C1C;
 }
 
@@ -7441,7 +7451,7 @@ body {
   background: #F7F4EC;
   color: #1C1C1C;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-coding-session__btn-secondary:hover {
@@ -7657,7 +7667,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   border-bottom: 2px solid transparent;
   position: relative;
 }
@@ -7701,7 +7711,7 @@ body {
   padding: 0.25rem;
   display: inline-flex;
   align-items: center;
-  transition: color 0.15s;
+  transition: color var(--dur-fast);
 }
 
 .tc-panel__console-toggle:hover {
@@ -7801,7 +7811,7 @@ body {
   color: #1C1C1C;
   resize: vertical;
   outline: none;
-  transition: border-color 0.15s;
+  transition: border-color var(--dur-fast);
   line-height: 1.5;
 }
 
@@ -7900,7 +7910,7 @@ body {
 }
 
 .tc-panel__console-loading {
-  animation: pulse 1s infinite;
+  animation: pulse var(--dur-pulse) infinite;
 }
 
 @keyframes pulse {
@@ -7954,7 +7964,7 @@ body {
   cursor: pointer;
   padding: 0 1rem;
   position: relative;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   border-bottom: 2px solid transparent;
 }
 
@@ -8092,7 +8102,7 @@ body {
   align-items: center;
   cursor: pointer;
   color: #787776;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .sh-panel__refresh-btn:hover {
@@ -8112,7 +8122,7 @@ body {
   border: 1px solid #e0ddd8;
   background: #FFFFFF;
   margin-bottom: 0.5rem;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .sh-card:hover {
@@ -8235,7 +8245,7 @@ body {
 .sh-card__detail {
   border-top: 1px solid #e0ddd8;
   padding: 0.75rem;
-  animation: fadeIn 0.2s ease-out;
+  animation: fadeIn var(--dur-fast) var(--ease-out);
 }
 
 .sh-card__detail-loading {
@@ -8327,7 +8337,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .sh-card__action-btn:hover {
@@ -8363,7 +8373,7 @@ body {
 
 /* ── Live Coding Result Page (Candidate Rating) ── */
 .live-coding-result {
-  animation: fadeInUp 0.4s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
@@ -8392,7 +8402,7 @@ body {
   border: 1px solid #1C1C1C;
   padding: 0.35rem 0.75rem;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-coding-result__back-btn:hover {
@@ -8670,7 +8680,7 @@ body {
 
 /* ── 1. Setup Page (mis-setup) ── */
 .mis-setup {
-  animation: fadeInUp 0.4s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
   max-width: 1100px;
   margin: 0 auto;
 }
@@ -8688,7 +8698,7 @@ body {
   align-items: flex-start;
   gap: 1rem;
   position: relative;
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 @media (min-width: 768px) {
@@ -8734,7 +8744,7 @@ body {
   background-color: #8A6D1F;
   display: inline-block;
   box-shadow: 0 0 0 0 rgba(138, 109, 31, 0.7);
-  animation: misAlertPulse 1.8s infinite cubic-bezier(0.66, 0, 0, 1);
+  animation: misAlertPulse var(--dur-pulse) infinite cubic-bezier(0.66, 0, 0, 1);
 }
 
 @keyframes misAlertPulse {
@@ -8775,7 +8785,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   white-space: nowrap;
 }
 
@@ -8886,8 +8896,11 @@ body {
 
 .mis-stepper__progress {
   height: 100%;
+  width: 100%;
   background: #8A6D1F;
-  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transform-origin: left center;
+  scale: var(--value, 0) 1;
+  transition: scale var(--dur-slow) var(--ease-out-expo);
 }
 
 
@@ -8961,7 +8974,7 @@ body {
   border: 1.5px solid #1C1C1C;
   background: #F7F4EC;
   color: #1C1C1C;
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mis-stepper__info {
@@ -9039,7 +9052,7 @@ body {
   background: transparent;
   color: #1C1C1C;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mis-setup__tab--active {
@@ -9095,7 +9108,7 @@ body {
   background: #F7F4EC;
   text-align: center;
   cursor: pointer;
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mis-setup__dropzone--active,
@@ -9167,7 +9180,7 @@ body {
   cursor: pointer;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mis-setup__btn--primary {
@@ -9203,7 +9216,7 @@ body {
   background: #F7F4EC;
   padding: 1rem;
   cursor: pointer;
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mis-setup__persona-card:hover {
@@ -9246,7 +9259,7 @@ body {
   background: #FFFFFF;
   border: 1px solid #1C1C1C;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mis-persona-card:hover {
@@ -9349,7 +9362,7 @@ body {
   background: #FFFFFF;
   border: 1px solid #1C1C1C;
   position: relative;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mis-persona-card--profile:hover {
@@ -9467,7 +9480,7 @@ body {
   border: 1px solid #1C1C1C;
   background: #FFFFFF;
   color: #1C1C1C;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -9491,7 +9504,7 @@ body {
   align-items: center;
   gap: 0.25rem;
   padding: 0.25rem 0.5rem;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mis-persona-card__detail-btn:hover {
@@ -9520,7 +9533,7 @@ body {
   border: 2px solid #1C1C1C;
   padding: 0.75rem;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mis-persona-card--minimal:hover {
@@ -9578,7 +9591,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: color 0.15s;
+  transition: color var(--dur-fast);
 }
 
 .mis-persona-card__minimal-info-btn:hover {
@@ -9595,7 +9608,7 @@ body {
   align-items: center;
   justify-content: center;
   border-radius: 2px;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mis-persona-card__minimal-voice-btn:hover {
@@ -9608,7 +9621,7 @@ body {
   color: #F7F4EC !important;
   background-color: #8A6D1F !important;
   border-color: #1C1C1C !important;
-  animation: pulse 1.2s infinite;
+  animation: pulse var(--dur-pulse) infinite;
 }
 
 /* Modal Voice Preview Button */
@@ -9625,7 +9638,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mis-persona-modal__voice-btn:hover {
@@ -9637,7 +9650,7 @@ body {
   background-color: #8A6D1F !important;
   color: #F7F4EC !important;
   border-color: #1C1C1C !important;
-  animation: pulse 1.2s infinite;
+  animation: pulse var(--dur-pulse) infinite;
 }
 
 .mis-persona-card__minimal-recommended {
@@ -9661,7 +9674,7 @@ body {
   align-items: center;
   justify-content: center;
   margin-bottom: 0.75rem;
-  transition: border-color 0.15s ease;
+  transition: border-color var(--dur-fast) var(--ease-out);
 }
 
 .mis-persona-card__minimal-img {
@@ -9750,7 +9763,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: color 0.15s;
+  transition: color var(--dur-fast);
 }
 
 .mis-persona-modal__close:hover {
@@ -9866,7 +9879,7 @@ body {
   background: #F7F4EC;
   color: #1C1C1C;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mis-setup__chip--active {
@@ -9946,7 +9959,7 @@ body {
   align-items: center;
   gap: 0.35rem;
   cursor: pointer;
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   text-transform: uppercase;
 }
 
@@ -10069,7 +10082,7 @@ body {
   align-items: center;
   gap: 0.35rem;
   cursor: pointer;
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mis-session__submit-btn:hover {
@@ -10129,7 +10142,7 @@ body {
   padding: 2rem;
   max-width: 480px;
   width: 90%;
-  animation: fadeInUp 0.25s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 .mis-modal__title {
@@ -10163,7 +10176,7 @@ body {
   border: 1px solid #1C1C1C;
   cursor: pointer;
   text-transform: uppercase;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mis-modal__btn--ghost {
@@ -10197,7 +10210,7 @@ body {
 
 /* ── 3. Evaluation Page (mie-evaluation) ── */
 .mie-evaluation {
-  animation: fadeInUp 0.4s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
   max-width: 1320px;
   margin: 0 auto;
   padding: 0.5rem 0 3rem 0;
@@ -10236,7 +10249,7 @@ body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -10437,7 +10450,7 @@ body {
   align-items: center;
   gap: 0.875rem;
   box-shadow: 3px 3px 0px #1C1C1C;
-  transition: transform 0.15s;
+  transition: transform var(--dur-fast);
 }
 
 .mie-stat-card:hover {
@@ -10573,8 +10586,10 @@ body {
 
 .mie-rubric-progress-bar {
   height: 100%;
-  width: var(--width, 0%);
-  transition: width 0.6s ease-out;
+  width: 100%;
+  transform-origin: left center;
+  scale: var(--value, 0) 1;
+  transition: scale var(--dur-hero) var(--ease-out-expo);
 }
 
 .mie-rubric-progress-bar--good {
@@ -10800,7 +10815,7 @@ body {
   cursor: pointer;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mie-btn--ghost {
@@ -10879,7 +10894,7 @@ body {
   font-weight: 500;
   color: rgba(28, 28, 28, 0.7);
   text-decoration: none;
-  transition: color 0.15s;
+  transition: color var(--dur-fast);
 }
 
 .live-session__nav-link:hover,
@@ -10904,7 +10919,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-session__icon-btn:hover {
@@ -10941,7 +10956,7 @@ body {
   cursor: pointer;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-session__exit-btn:hover {
@@ -10963,7 +10978,7 @@ body {
   cursor: pointer;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-session__finish-btn:hover {
@@ -11035,7 +11050,7 @@ body {
   font-family: var(--font-technical-data);
   font-size: 1rem;
   color: #1C1C1C;
-  transition: all 0.25s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-base); transition-timing-function: var(--ease-out);
 }
 
 .live-session__timer-flat--warning {
@@ -11058,7 +11073,7 @@ body {
   font-weight: 700;
   color: #1C1C1C;
   letter-spacing: 0.05em;
-  transition: color 0.2s ease;
+  transition: color var(--dur-fast) var(--ease-out);
 }
 
 .live-session__rec-text--warning {
@@ -11076,12 +11091,12 @@ body {
   border-radius: 50%;
   background-color: #D32F2F;
   display: inline-block;
-  animation: pulse 1.5s infinite;
+  animation: pulse var(--dur-pulse) infinite;
 }
 
 .live-session__rec-dot--critical {
   background-color: #D32F2F;
-  animation: pulse 0.75s infinite;
+  animation: pulse var(--dur-pulse) infinite;
   box-shadow: 0 0 8px rgba(211, 47, 47, 0.6);
 }
 
@@ -11089,7 +11104,7 @@ body {
   font-family: var(--font-technical-data);
   font-size: 1rem;
   color: rgba(28, 28, 28, 0.75);
-  transition: color 0.2s ease;
+  transition: color var(--dur-fast) var(--ease-out);
 }
 
 .live-session__timer-text--warning {
@@ -11102,7 +11117,7 @@ body {
   font-weight: 800;
   font-size: 1rem;
   letter-spacing: 0.02em;
-  animation: pulse 1s infinite;
+  animation: pulse var(--dur-pulse) infinite;
 }
 
 .live-session__timer-text--timeup {
@@ -11127,7 +11142,7 @@ body {
 .live-session__timer-tag--critical {
   background-color: #D32F2F;
   color: #FFFFFF;
-  animation: pulse 1s infinite;
+  animation: pulse var(--dur-pulse) infinite;
 }
 
 .live-session__timer-tag--warning {
@@ -11147,7 +11162,7 @@ body {
   background-color: rgba(138, 109, 31, 0.08);
   border: 1px solid rgba(138, 109, 31, 0.35);
   border-radius: 6px;
-  animation: fadeIn 0.3s ease-in;
+  animation: fadeIn var(--dur-base) var(--ease-in);
 }
 
 .live-session__completion-info {
@@ -11188,7 +11203,7 @@ body {
   align-items: center;
   gap: 0.35rem;
   flex-shrink: 0;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-session__completion-btn:hover {
@@ -11215,7 +11230,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-session__header-exit-btn:hover {
@@ -11236,7 +11251,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   box-shadow: 2px 2px 0px #1C1C1C;
 }
 
@@ -11249,7 +11264,7 @@ body {
   background-color: #D32F2F !important;
   border-color: #1C1C1C !important;
   color: #FFFFFF !important;
-  animation: pulse 1.2s infinite;
+  animation: pulse var(--dur-pulse) infinite;
 }
 
 /* TTS Voice Toggle in Header */
@@ -11266,7 +11281,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-session__tts-toggle:hover {
@@ -11278,7 +11293,7 @@ body {
   background-color: #8A6D1F !important;
   color: #F7F4EC !important;
   border-color: #1C1C1C !important;
-  animation: pulse 1.2s infinite;
+  animation: pulse var(--dur-pulse) infinite;
   box-shadow: 2px 2px 0px #1C1C1C;
 }
 
@@ -11305,7 +11320,7 @@ body {
   color: #1C1C1C;
   font-family: var(--font-technical-data);
   font-size: 1rem;
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-session__countdown-badge--warning {
@@ -11318,7 +11333,7 @@ body {
   background-color: #FCE8E6;
   border-color: #D32F2F;
   color: #D32F2F;
-  animation: pulse 1s infinite;
+  animation: pulse var(--dur-pulse) infinite;
 }
 
 .live-session__countdown-badge--timeup {
@@ -11338,8 +11353,11 @@ body {
 
 .live-session__time-fill {
   height: 100%;
+  width: 100%;
   background-color: #8A6D1F;
-  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transform-origin: left center;
+  scale: var(--value, 0) 1;
+  transition: scale var(--dur-base) var(--ease-out);
 }
 
 .live-session__time-fill--warning {
@@ -11383,7 +11401,7 @@ body {
   border: 1px solid #1C1C1C;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   flex-shrink: 0;
 }
 
@@ -11402,7 +11420,8 @@ body {
 
 .live-session__sidebar-time-fill {
   height: 100%;
-  transition: width 0.3s ease;
+  transform-origin: left center;
+  transition: scale var(--dur-base) var(--ease-out);
 }
 
 /* Highlighted Finish Button when time is up */
@@ -11410,7 +11429,7 @@ body {
   background-color: #D32F2F !important;
   border-color: #1C1C1C !important;
   color: #FFFFFF !important;
-  animation: pulse 1.2s infinite;
+  animation: pulse var(--dur-pulse) infinite;
 }
 
 .live-session__roll {
@@ -11442,7 +11461,7 @@ body {
   flex: 1;
   padding-left: 1.25rem;
   border-left: 2px solid rgba(28, 28, 28, 0.2);
-  transition: border-color 0.2s;
+  transition: border-color var(--dur-fast);
 }
 
 .live-session__msg-row:hover .live-session__msg-bubble {
@@ -11513,7 +11532,7 @@ body {
   padding: 0.75rem 1.25rem;
   border-radius: 0;
   box-shadow: 2px 2px 0px rgba(138, 109, 31, 0.2);
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-session__stream-cursor {
@@ -11523,7 +11542,7 @@ body {
   background-color: #8A6D1F;
   margin-left: 3px;
   vertical-align: -2px;
-  animation: liveStreamBlink 0.75s ease-in-out infinite;
+  animation: liveStreamBlink var(--dur-pulse) var(--ease-in-out) infinite;
 }
 
 @keyframes liveStreamBlink {
@@ -11563,7 +11582,7 @@ body {
   background-color: #8A6D1F;
   border-radius: 50%;
   display: inline-block;
-  animation: typingBounce 1.4s infinite ease-in-out both;
+  animation: typingBounce var(--dur-pulse) infinite var(--ease-in-out) both;
 }
 
 .live-session__typing-dot:nth-child(1) {
@@ -11579,16 +11598,15 @@ body {
 }
 
 @keyframes typingBounce {
-
   0%,
   80%,
   100% {
-    transform: scale(0.6);
+    transform: translateY(0);
     opacity: 0.35;
   }
 
   40% {
-    transform: scale(1.15);
+    transform: translateY(-3px);
     opacity: 1;
   }
 }
@@ -11615,7 +11633,7 @@ body {
   background-color: currentColor;
   border-radius: 50%;
   display: inline-block;
-  animation: typingBounce 1.4s infinite ease-in-out both;
+  animation: typingBounce var(--dur-pulse) infinite var(--ease-in-out) both;
 }
 
 .live-session__btn-dot:nth-child(1) {
@@ -11643,7 +11661,7 @@ body {
   font-weight: 700;
   color: #1C1C1C;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-session__stop-btn:hover {
@@ -11674,7 +11692,7 @@ body {
   letter-spacing: 0.04em;
   color: #1C1C1C;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-session__replay-btn:hover {
@@ -11709,7 +11727,7 @@ body {
   box-shadow: 4px 4px 0px #1C1C1C;
   display: flex;
   flex-direction: column;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
   overflow: hidden;
 }
 
@@ -11769,7 +11787,7 @@ body {
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-session__mic-btn:hover {
@@ -11782,7 +11800,7 @@ body {
   background-color: #FCE8E6;
   border-color: #D32F2F;
   color: #D32F2F;
-  animation: pulse 1.2s infinite;
+  animation: pulse var(--dur-pulse) infinite;
 }
 
 .live-session__mic-text {
@@ -11814,7 +11832,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  transition: all 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   box-shadow: 2px 2px 0px #1C1C1C;
 }
 
@@ -11884,7 +11902,7 @@ body {
   position: relative;
   box-shadow: 2px 2px 0px #1C1C1C;
   transform: rotate(1deg);
-  transition: transform 0.2s;
+  transition: transform var(--dur-fast);
 }
 
 .live-session__slip:hover {
@@ -11990,7 +12008,7 @@ body {
   padding: 2.25rem;
   max-width: 500px;
   width: 90%;
-  animation: fadeInUp 0.25s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 .live-session__modal-title {
@@ -12025,7 +12043,7 @@ body {
   cursor: pointer;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .live-session__modal-btn--ghost {
@@ -12148,7 +12166,7 @@ body {
   border-bottom: none;
   color: #1C1C1C;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mis-setup__tab:hover {
@@ -12200,7 +12218,7 @@ body {
   border: 2px solid #1C1C1C;
   padding: 0.75rem 1rem;
   outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
 }
 
 .mis-setup__textarea:focus,
@@ -12217,7 +12235,7 @@ body {
   padding: 2.5rem;
   text-align: center;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: background-color var(--dur-fast);
 }
 
 .mis-setup__dropzone--active,
@@ -12274,7 +12292,7 @@ body {
   border: 2px solid #1C1C1C;
   padding: 1.25rem;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mis-setup__persona-card:hover {
@@ -12334,7 +12352,7 @@ body {
   background-color: #F7F4EC;
   border: 2px solid #1C1C1C;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mis-setup__mode-card:hover {
@@ -12403,7 +12421,7 @@ body {
   color: #1C1C1C;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mis-setup__scope-btn:hover {
@@ -12500,7 +12518,7 @@ body {
   cursor: pointer;
   display: flex;
   align-items: center;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mis-setup__chip:hover {
@@ -12575,7 +12593,7 @@ body {
   gap: 0.5rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .mis-setup__btn--primary {
@@ -12631,7 +12649,7 @@ body {
   border: 3px solid rgba(138, 109, 31, 0.2);
   border-top-color: #8A6D1F;
   border-radius: 50%;
-  animation: guard-spin 0.7s linear infinite;
+  animation: guard-spin var(--dur-spin) linear infinite;
 }
 
 .route-guard-loading__text {
@@ -12678,7 +12696,7 @@ body {
       rgba(255, 255, 255, 0) 0%,
       rgba(255, 255, 255, 0.6) 50%,
       rgba(255, 255, 255, 0) 100%);
-  animation: skeleton-shimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: skeleton-shimmer var(--dur-shimmer) var(--ease-out) infinite;
   pointer-events: none;
 }
 
@@ -12703,13 +12721,13 @@ body {
   border: 1px solid #1C1C1C;
   box-shadow: 2px 2px 0px #1C1C1C;
   margin-bottom: 1.5rem;
-  animation: fadeIn 0.3s ease-out;
+  animation: fadeIn var(--dur-base) var(--ease-out);
 }
 
 .mis-skeleton-msg {
   display: flex;
   gap: 1.25rem;
-  animation: fadeIn 0.4s ease-out;
+  animation: fadeIn var(--dur-slow) var(--ease-out);
 }
 
 .mis-skeleton-bubble {
@@ -12788,26 +12806,25 @@ body {
 
 .mie-skeleton-progress-fill {
   height: 100%;
-  width: 45%;
+  width: 100%;
   background: #8A6D1F;
   position: absolute;
-  animation: indeterminate-bar 1.8s infinite ease-in-out;
+  inset: 0;
+  transform-origin: left center;
+  animation: indeterminate-bar var(--dur-shimmer) var(--ease-in-out) infinite;
 }
 
 @keyframes indeterminate-bar {
   0% {
-    left: -45%;
-    width: 30%;
+    transform: translateX(-100%) scaleX(0.35);
   }
 
   50% {
-    left: 25%;
-    width: 60%;
+    transform: translateX(35%) scaleX(0.6);
   }
 
   100% {
-    left: 100%;
-    width: 30%;
+    transform: translateX(100%) scaleX(0.35);
   }
 }
 
@@ -12818,7 +12835,7 @@ body {
 .admin-users {
   padding: 2rem;
   max-width: 1200px;
-  animation: fadeInUp 0.4s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 .admin-users__header {
@@ -12869,7 +12886,7 @@ body {
   border: 1px solid #1C1C1C;
   border-radius: 0px;
   box-shadow: 3px 3px 0px #1C1C1C;
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .admin-users__stat-card:hover {
@@ -12968,7 +12985,7 @@ body {
   cursor: pointer;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .admin-users__filter-btn:last-child {
@@ -13049,7 +13066,7 @@ body {
 }
 
 .admin-users__table tbody tr {
-  transition: background 0.15s;
+  transition: background var(--dur-fast);
 }
 
 .admin-users__table tbody tr:hover {
@@ -13197,7 +13214,7 @@ body {
   border: 1px solid #1C1C1C;
   border-radius: 0px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .admin-users__action-btn:hover:not(:disabled) {
@@ -13235,7 +13252,7 @@ body {
   border: 2px solid rgba(138, 109, 31, 0.3);
   border-top-color: #8A6D1F;
   border-radius: 50%;
-  animation: spin 0.6s linear infinite;
+  animation: spin var(--dur-spin) linear infinite;
 }
 
 @keyframes spin {
@@ -13290,7 +13307,7 @@ body {
   border: 1px solid #1C1C1C;
   border-radius: 0px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   color: #1C1C1C;
 }
 
@@ -13323,7 +13340,7 @@ body {
   font-weight: 700;
   color: #1C1C1C;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .admin-users__page-num:last-child {
@@ -13348,17 +13365,7 @@ body {
   align-items: center;
   justify-content: center;
   z-index: 1000;
-  animation: fadeIn 0.2s ease-out;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
+  animation: fadeIn var(--dur-base) var(--ease-out);
 }
 
 .admin-users__modal {
@@ -13370,7 +13377,7 @@ body {
   max-width: 420px;
   width: 90%;
   text-align: center;
-  animation: fadeInUp 0.3s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 .admin-users__modal-icon {
@@ -13415,7 +13422,7 @@ body {
   cursor: pointer;
   border: 1px solid #1C1C1C;
   border-radius: 0px;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .admin-users__modal-btn--cancel {
@@ -13492,7 +13499,7 @@ body {
 .admin-problems {
   padding: 2rem;
   max-width: 1200px;
-  animation: fadeInUp 0.4s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 .admin-problems__header {
@@ -13542,7 +13549,7 @@ body {
   font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   box-shadow: 3px 3px 0px #8A6D1F;
@@ -13572,7 +13579,7 @@ body {
   border: 1px solid #1C1C1C;
   border-radius: 0px;
   box-shadow: 3px 3px 0px #1C1C1C;
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .admin-problems__stat-card:hover {
@@ -13675,7 +13682,7 @@ body {
   cursor: pointer;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .admin-problems__filter-btn:last-child {
@@ -13757,7 +13764,7 @@ body {
 }
 
 .admin-problems__table tbody tr {
-  transition: background 0.15s;
+  transition: background var(--dur-fast);
 }
 
 .admin-problems__table tbody tr:hover {
@@ -13848,7 +13855,7 @@ body {
   border: 1px solid #1C1C1C;
   border-radius: 0px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .admin-problems__action-btn:hover {
@@ -13921,7 +13928,7 @@ body {
   border: 1px solid #1C1C1C;
   border-radius: 0px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   color: #1C1C1C;
 }
 
@@ -13954,7 +13961,7 @@ body {
   font-weight: 700;
   color: #1C1C1C;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .admin-problems__page-num:last-child {
@@ -13979,7 +13986,7 @@ body {
   align-items: center;
   justify-content: center;
   z-index: 1000;
-  animation: fadeIn 0.2s ease;
+  animation: fadeIn var(--dur-fast) var(--ease-out);
 }
 
 .admin-problems__delete-modal {
@@ -13991,7 +13998,7 @@ body {
   max-width: 420px;
   width: 90%;
   text-align: center;
-  animation: fadeInUp 0.3s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 .admin-problems__delete-icon {
@@ -14036,7 +14043,7 @@ body {
   cursor: pointer;
   border: 1px solid #1C1C1C;
   border-radius: 0px;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .admin-problems__delete-btn--cancel {
@@ -14076,7 +14083,7 @@ body {
   align-items: center;
   justify-content: center;
   z-index: 1000;
-  animation: fadeIn 0.2s ease;
+  animation: fadeIn var(--dur-fast) var(--ease-out);
   padding: 1rem;
 }
 
@@ -14090,7 +14097,7 @@ body {
   max-height: 85vh;
   display: flex;
   flex-direction: column;
-  animation: fadeInUp 0.3s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 
 .admin-problem-modal__header {
@@ -14116,7 +14123,7 @@ body {
   color: rgba(28, 28, 28, 0.5);
   cursor: pointer;
   padding: 0.25rem;
-  transition: color 0.15s;
+  transition: color var(--dur-fast);
 }
 
 .admin-problem-modal__close:hover {
@@ -14143,7 +14150,7 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .admin-problem-modal__tab:hover {
@@ -14201,7 +14208,7 @@ body {
   font-size: 1rem;
   font-family: var(--font-body);
   outline: none;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   width: 100%;
   box-sizing: border-box;
 }
@@ -14260,7 +14267,7 @@ body {
   font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -14287,7 +14294,7 @@ body {
   font-family: var(--font-body);
   outline: none;
   flex: 1;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .admin-problem-modal__dynamic-item input:focus {
@@ -14311,7 +14318,7 @@ body {
   font-size: 1rem;
   font-family: var(--font-body);
   outline: none;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .admin-problem-modal__dynamic-fields input:focus {
@@ -14331,7 +14338,7 @@ body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   margin-top: 2px;
 }
 
@@ -14387,7 +14394,7 @@ body {
   font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -14414,7 +14421,7 @@ body {
   outline: none;
   resize: vertical;
   min-height: 60px;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   width: 100%;
   box-sizing: border-box;
 }
@@ -14443,7 +14450,7 @@ body {
   font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
   border: 1px solid #1C1C1C;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -14526,7 +14533,7 @@ body {
    ═══════════════════════════════════════════ */
 
 .animate-fadeIn {
-  animation: fadeIn 0.25s ease-out forwards;
+  animation: fadeIn var(--dur-base) var(--ease-out) forwards;
 }
 
 @keyframes pulse-border-red {
@@ -14554,7 +14561,7 @@ body {
   padding: 1rem;
   background-color: rgba(28, 28, 28, 0.65);
   backdrop-filter: blur(2px);
-  animation: fadeIn 0.25s ease-out forwards;
+  animation: fadeIn var(--dur-base) var(--ease-out) forwards;
 }
 
 .proctor-modal__content {
@@ -14583,7 +14590,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: color 0.15s ease;
+  transition: color var(--dur-fast) var(--ease-out);
 }
 
 .proctor-modal__close:hover {
@@ -14704,7 +14711,7 @@ body {
   text-transform: uppercase;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
 .proctor-modal__btn-ghost:hover {
@@ -14726,7 +14733,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
 .proctor-modal__btn-primary:hover {
@@ -14773,7 +14780,7 @@ body {
   border-radius: 50%;
   border: 2px dashed rgba(138, 109, 31, 0.7);
   pointer-events: none;
-  transition: border-color 0.3s ease;
+  transition: border-color var(--dur-base) var(--ease-out);
 }
 
 .proctor-calib__guide-oval--ready {
@@ -14822,7 +14829,7 @@ body {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .proctor-calib__check-item--active {
@@ -14913,7 +14920,7 @@ body {
   justify-content: center;
   gap: 0.5rem;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
 .proctor-calib__btn-start--ready {
@@ -14965,7 +14972,7 @@ body {
   gap: 0.5rem;
   box-shadow: 3px 3px 0px #1C1C1C;
   background-color: #FFFFFF;
-  animation: fadeIn 0.25s ease-out forwards;
+  animation: fadeIn var(--dur-base) var(--ease-out) forwards;
 }
 
 .proctor-camera-pip__toast--warning {
@@ -15006,7 +15013,7 @@ body {
   background-color: #FFFFFF;
   border: 2px solid;
   width: min(250px, calc(100vw - 8px));
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  transition: border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
 }
 
 .proctor-camera-pip__card--normal {
@@ -15022,7 +15029,7 @@ body {
 .proctor-camera-pip__card--penalty {
   border-color: #D32F2F;
   box-shadow: 4px 4px 0px #D32F2F;
-  animation: pulse-border-red 1.5s infinite;
+  animation: pulse-border-red var(--dur-pulse) infinite;
 }
 
 .proctor-camera-pip__header {
@@ -15065,12 +15072,12 @@ body {
 
 .proctor-camera-pip__dot--warning {
   background-color: #8A6D1F;
-  animation: pulse 1s infinite;
+  animation: pulse var(--dur-pulse) infinite;
 }
 
 .proctor-camera-pip__dot--penalty {
   background-color: #D32F2F;
-  animation: ping 1s infinite;
+  animation: ping var(--dur-pulse) infinite;
 }
 
 .proctor-camera-pip__title {
@@ -15414,7 +15421,7 @@ body {
   text-align: left;
   background-color: #FFFFFF;
   border: 2px solid #D8D4C8;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
   user-select: none;
   width: 100%;
 }
@@ -15467,7 +15474,7 @@ body {
   letter-spacing: 0.04em;
   padding: 0.15rem 0.5rem;
   border: 1px solid;
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .proctor-choice-card__badge--active-standard {

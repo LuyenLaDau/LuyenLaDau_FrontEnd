@@ -28,7 +28,7 @@
 .trial__field textarea { resize: vertical; min-height: 112px; max-height: 400px; }
 .trial__field input::placeholder, .trial__field textarea::placeholder { color: #89857b; }
 .trial__field input:focus, .trial__field textarea:focus { outline: 2px solid #8a6d1f; outline-offset: 2px; }
-.trial__submit { display: flex; justify-content: center; align-items: center; gap: .65rem; width: 100%; min-height: 50px; margin-top: 1.5rem; padding: .9rem 1rem; background: #8a6d1f; color: #fffdf8; border: 1px solid #1c1c1c; font: 600 1rem/1.5 var(--font-label); cursor: pointer; transition: background .2s; }
+.trial__submit { display: flex; justify-content: center; align-items: center; gap: .65rem; width: 100%; min-height: 50px; margin-top: 1.5rem; padding: .9rem 1rem; background: #8a6d1f; color: #fffdf8; border: 1px solid #1c1c1c; font: 600 1rem/1.5 var(--font-label); cursor: pointer; transition: background var(--dur-fast); }
 .trial__submit:hover:not(:disabled) { background: #1c1c1c; }
 .trial--scanner button:disabled, .trial__field :disabled { opacity: .55; cursor: not-allowed; }
 .trial--scanner button:focus-visible, .trial--scanner a:focus-visible { outline: 2px solid #8a6d1f; outline-offset: 4px; }
@@ -38,7 +38,7 @@
 .trial--scanner .trial__error svg { flex-shrink: 0; margin-top: .2rem; }
 .trial__progress-status { display: flex; align-items: flex-start; gap: .5rem; padding: .8rem; margin-top: 1rem; border: 1px solid #d8c897; color: #755b17; background: #fbf7ee; font-size: 1rem; line-height: 1.7; }
 .trial__progress-status svg { flex-shrink: 0; margin-top: .15rem; }
-.trial__spinner { animation: trial-spin 1s linear infinite; }
+.trial__spinner { animation: trial-spin var(--dur-spin) linear infinite; }
 .trial__guide { border-top: 3px solid #1c1c1c; padding: 1.5rem 1.25rem; background: #efebe1; }
 .trial__guide-label { display: block; margin-bottom: .75rem; color: #8a6d1f; font: 600 1rem/1.7 var(--font-label); letter-spacing: .09em; }
 .trial__guide > h2 { font: 700 1.5rem/1.35 var(--font-headline); letter-spacing: -.02em; }

@@ -249,7 +249,7 @@ export default function CVScannerPage() {
                     <div className="cvs__progress">
                       <div
                         className={`cvs__progress-bar cvs__progress-bar--${cat.status}`}
-                        style={{ width: `${(cat.score / cat.maxScore) * 100}%` }}
+                        style={{ "--value": Math.min(Math.max(cat.score / cat.maxScore, 0), 1) } as React.CSSProperties}
                       />
                     </div>
                     <span className="cvs__category-detail">{cat.detail}</span>

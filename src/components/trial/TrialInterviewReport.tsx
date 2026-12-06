@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip } from "recharts";
 import { FiArrowLeft, FiCheckCircle, FiTarget, FiTrendingUp } from "react-icons/fi";
 import type { InterviewFeedbackResponse, InterviewSessionDetailResponse } from "../../types";
+import { prefersReducedMotion, useCountUp } from "../../hooks/useMotion";
 import "./TrialInterviewReport.css";
 
 const dimensions = [
@@ -23,6 +24,7 @@ export default function TrialInterviewReport({ feedback, session }: { feedback: 
   const strongest = [...measured].sort((a, b) => b.value - a.value)[0];
   const weakest = [...measured].sort((a, b) => a.value - b.value)[0];
   const total = score(feedback.overallScore);
+  const animatedTotal = useCountUp(total ?? 0, 640);
   const sections = [
     { title: "Điểm mạnh", items: list(feedback.strengths), empty: "Chưa có nhận xét điểm mạnh cho phiên này.", icon: <FiCheckCircle />, tone: "strength" },
     { title: "Điểm cần cải thiện", items: list(feedback.weaknesses), empty: "Chưa có nhận xét cần cải thiện cho phiên này.", icon: <FiTarget />, tone: "improve" },
@@ -32,7 +34,7 @@ export default function TrialInterviewReport({ feedback, session }: { feedback: 
     <header className="trial-report__header">
       <div><Link to="/try-interview" className="trial-report__back"><FiArrowLeft /> Phỏng vấn thử</Link><p className="trial-interview__eyebrow">BÁO CÁO BUỔI LUYỆN TẬP</p><h1>Đánh giá phỏng vấn</h1>
         <p>{session?.targetRole || "Buổi phỏng vấn thử"}{session?.personaName ? ` · ${session.personaName}` : ""}</p></div>
-      <div className="trial-report__overall"><span>ĐIỂM TỔNG KẾT</span><strong>{total ?? "—"}<small>/100</small></strong><span className="trial-report__rating">{feedback.overallRating || "Chưa có xếp loại"}</span></div>
+      <div className="trial-report__overall motion-enter" aria-label={total !== null ? `Điểm tổng kết ${total}/100` : undefined}><span>ĐIỂM TỔNG KẾT</span><strong>{total !== null ? animatedTotal : "—"}<small>/100</small></strong><span className="trial-report__rating motion-verdict">{feedback.overallRating || "Chưa có xếp loại"}</span></div>
     </header>
     <section className="trial-report__summary"><h2>Nhận xét tổng quan</h2><p>{feedback.summaryComment || "Chưa có nhận xét tổng quan."}</p></section>
     <div className="trial-report__analysis">
@@ -45,7 +47,7 @@ export default function TrialInterviewReport({ feedback, session }: { feedback: 
               return <text x={x} y={y} textAnchor={textAnchor} fill="#1c1c1c" fontSize={11}>{lines.map((line, index) => <tspan key={line} x={x} dy={index ? 13 : 0}>{line}</tspan>)}</text>;
             }} />
             <PolarRadiusAxis domain={[0, 100]} ticks={[25, 50, 75, 100]} tick={{ fontSize: 10, fill: "#787776" }} axisLine={false} />
-            <Radar name="Điểm kỹ năng" dataKey="value" stroke="#8a6d1f" fill="#8a6d1f" fillOpacity={0.22} strokeWidth={2} isAnimationActive={false} />
+            <Radar name="Điểm kỹ năng" dataKey="value" stroke="#8a6d1f" fill="#8a6d1f" fillOpacity={0.22} strokeWidth={2} isAnimationActive={!prefersReducedMotion()} animationDuration={640} />
             <Tooltip formatter={value => [`${value}/100`, "Điểm kỹ năng"]} />
           </RadarChart></ResponsiveContainer> : <p>Chưa đủ điểm kỹ năng để vẽ biểu đồ radar.</p>}
         </div>
@@ -58,9 +60,9 @@ export default function TrialInterviewReport({ feedback, session }: { feedback: 
         </div>)}</div><p className="trial-report__caption">Điểm và nhận xét dựa trên câu trả lời trong phiên này. Các kỹ năng chưa có điểm được giữ trống.</p>
       </section>
     </div>
-    <div className="trial-report__feedback">{sections.map(section => <section key={section.tone} className={`trial-report__panel trial-report__panel--${section.tone}`}>
+    <div className="trial-report__feedback motion-stagger">{sections.map(section => <section key={section.tone} className={`trial-report__panel trial-report__panel--${section.tone}`}>
       <h2>{section.icon}{section.title}</h2>{section.items.length ? <ul>{section.items.map((item, index) => <li key={index}>{item}</li>)}</ul> : <p className="trial-report__caption">{section.empty}</p>}
     </section>)}</div>
-    <footer className="trial-report__footer"><p>Tiếp tục luyện tập để theo dõi sự tiến bộ của bạn.</p><div><Link className="trial-interview__button trial-interview__button--secondary" to="/try-cv">Thử đánh giá CV</Link><Link className="trial-interview__button" to="/register" state={{ from: "/interviews" }}>Tạo tài khoản để luyện tiếp</Link></div></footer>
+    <footer className="trial-report__footer"><p>Tiếp tục luyện tập để theo dõi sự tiến bộ của bạn.</p><div><Link className="trial-interview__button trial-interview__button--secondary" viewTransition to="/try-cv">Thử đánh giá CV</Link><Link className="trial-interview__button" viewTransition to="/register" state={{ from: "/interviews" }}>Tạo tài khoản để luyện tiếp</Link></div></footer>
   </>;
 }

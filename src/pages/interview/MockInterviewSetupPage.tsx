@@ -369,7 +369,7 @@ export default function MockInterviewSetupPage() {
         <div className="mis-stepper__track">
           <div
             className="mis-stepper__progress"
-            style={{ width: currentStep === 1 ? "0%" : currentStep === 2 ? "50%" : "100%" }}
+            style={{ "--value": currentStep === 1 ? 0 : currentStep === 2 ? 0.5 : 1 } as React.CSSProperties}
           />
         </div>
       </div>
@@ -633,7 +633,7 @@ export default function MockInterviewSetupPage() {
                             >
                               <FiVolume2
                                 size={14}
-                                className={playingPersonaCode === persona.code ? "animate-bounce" : ""}
+                                className={playingPersonaCode === persona.code ? "motion-speaking" : ""}
                               />
                             </button>
                           </div>
@@ -1053,7 +1053,7 @@ export default function MockInterviewSetupPage() {
               >
                 <FiVolume2
                   size={14}
-                  className={playingPersonaCode === detailPersona.code ? "animate-bounce" : ""}
+                  className={playingPersonaCode === detailPersona.code ? "motion-speaking" : ""}
                 />
                 <span>{playingPersonaCode === detailPersona.code ? "Đang phát..." : "Nghe Thử Giọng"}</span>
               </button>

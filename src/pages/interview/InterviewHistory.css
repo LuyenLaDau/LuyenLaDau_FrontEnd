@@ -11,7 +11,7 @@
 .interview-group__toggle { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; border:0; border-top:1px solid #e6e2d7; padding:16px 24px; text-align:left; background:#f7f4ec; color:#755b17; font: inherit; cursor:pointer; }
 .interview-group__toggle strong { font-size: 1rem; }
 .interview-group__toggle small { display:block; font-size: 1rem; font-weight:400; color:#66645d; margin-top:5px; }
-.interview-group__toggle svg { flex-shrink:0; transition:transform .15s; }
+.interview-group__toggle svg { flex-shrink:0; transition: transform var(--dur-fast); }
 .interview-group__toggle svg.is-expanded { transform:rotate(180deg); }
 .interview-group__toggle:hover { background:#f1ecde; }
 .interview-group__toggle:focus-visible { outline:2px solid #8a6d1f; outline-offset:-3px; }
@@ -47,4 +47,4 @@
 .interview-comparison .interview-score-down { color:#a23c32; }
 @media(max-width:640px) { .interview-history { padding:20px 16px; } .interview-history__header { align-items:stretch; flex-direction:column; } .interview-history h1 { font-size: 27px; } .interview-attempt,.interview-notice,.interview-comparison { padding:18px 14px; } .interview-attempt__footer { align-items:flex-start; flex-direction:column; } .interview-actions { width:100%; } .interview-actions .interview-action { flex:1 1 135px; } .interview-comparison th,.interview-comparison td { padding:10px 6px; font-size: 1rem; } }
 @media(max-width:640px) { .interview-group__toggle { padding:14px; } .interview-group__retries { padding:12px 8px 12px 14px; } }
-@media(prefers-reduced-motion:reduce) { .interview-group__toggle svg { transition:none; } }
+@media(prefers-reduced-motion:reduce) { .interview-group__toggle svg { transition: none; } }

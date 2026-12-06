@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { RadarChart, Badge, Skeleton, IntegrityAuditCard } from "../../components";
+import { useCountUp } from "../../hooks/useMotion";
 import { interviewService } from "../../services";
 import { getApiErrorMessage } from "../../utils/apiError";
 import type { ProctorAuditReport } from "../../services/proctorService";
@@ -85,6 +86,8 @@ export default function MockInterviewEvaluationPage() {
   const keyImprovements = parseList(feedback?.weaknesses);
   const recommendationsList = parseList(feedback?.recommendations);
 
+  const animatedTotalScore = useCountUp(totalScore ?? 0, 640);
+
   const getVerdictBadgeVariant = (score: number | null) => {
     if (score === null) return "secondary";
     if (score >= 80) return "tertiary";
@@ -98,7 +101,7 @@ export default function MockInterviewEvaluationPage() {
       <header className="mie-header">
         <div className="mie-header__left">
           <button
-            onClick={() => navigate("/interviews/history")}
+            onClick={() => navigate("/interviews/history", { viewTransition: true })}
             className="mie-header__back-btn"
             title="Quay lại danh sách"
           >
@@ -154,8 +157,8 @@ export default function MockInterviewEvaluationPage() {
                 <Skeleton width={70} height={44} />
               </div>
             ) : totalScore !== null ? (
-              <div className="mie-header__score-number">
-                {totalScore}<span className="mie-header__score-max">/100</span>
+              <div className="mie-header__score-number" aria-label={`Điểm tổng kết ${totalScore}/100`}>
+                {animatedTotalScore}<span className="mie-header__score-max">/100</span>
                 <div className="mie-header__red-pen-circle" />
               </div>
             ) : (
@@ -263,7 +266,7 @@ export default function MockInterviewEvaluationPage() {
                 ))}
               </div>
             ) : (
-              <div className="mie-rubrics-body">
+              <div className="mie-rubrics-body motion-stagger">
                 {feedback && feedback.rubricsJson ? (
                   // If we have rubricsJson, parse and display it
                   (() => {
@@ -286,7 +289,7 @@ export default function MockInterviewEvaluationPage() {
                             <div className="mie-rubric-progress">
                               <div
                                 className={`mie-rubric-progress-bar mie-rubric-progress-bar--${status}`}
-                                style={{ "--width": `${Math.min(ratio * 100, 100)}%` } as React.CSSProperties}
+                                style={{ "--value": Math.min(Math.max(ratio, 0), 1) } as React.CSSProperties}
                               />
                             </div>
                             <p className="mie-rubric-feedback">{r.feedback}</p>
@@ -308,7 +311,7 @@ export default function MockInterviewEvaluationPage() {
           </div>
 
           {/* Strengths & Red-Pen Notes Grid */}
-          <div className="mie-feedback-grid">
+          <div className="mie-feedback-grid motion-stagger">
             {/* Key Strengths */}
             <div className="mie-feedback-card mie-feedback-card--success">
               <h4 className="mie-feedback-title mie-feedback-title--success">

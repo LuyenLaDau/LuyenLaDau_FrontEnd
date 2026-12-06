@@ -299,7 +299,7 @@ export default function RubricsPage() {
                 <div className="rubrics-progress-bar-bg">
                   <div
                     className="rubrics-progress-bar-fill"
-                    style={{ width: `${((scanStageIndex + 1) / SCAN_STAGES.length) * 100}%` }}
+                    style={{ "--value": Math.min(Math.max((scanStageIndex + 1) / SCAN_STAGES.length, 0), 1) } as React.CSSProperties}
                   />
                 </div>
               </div>

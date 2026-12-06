@@ -6,7 +6,7 @@
   padding: 32px;
   color: var(--color-primary);
   font-family: var(--font-body);
-  animation: fadeInUp .4s ease-out;
+  animation: fadeInUp var(--dur-slow) var(--ease-out-expo);
 }
 .admin-overview button,.admin-overview a { -webkit-tap-highlight-color: transparent; }
 .admin-overview button:focus-visible,.admin-overview a:focus-visible { outline: 2px solid var(--color-secondary); outline-offset: 4px; }
@@ -15,7 +15,7 @@
 .admin-overview h1 { margin: 9px 0 12px; font: 700 clamp(28px,2.7vw,40px)/1.2 var(--font-headline); letter-spacing: -.035em; }
 .admin-overview h1 > span { color: var(--color-secondary); }
 .admin-overview__header p { margin: 0; color: var(--overview-muted); font-size: 1rem; line-height: 1.8; }
-.admin-overview__button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; min-height: 40px; border: 1px solid var(--color-primary); padding: 10px 13px; background: transparent; color: var(--color-primary); font: 500 1rem/1.6 var(--font-label); cursor: pointer; transition: background .15s,color .15s; }
+.admin-overview__button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; min-height: 40px; border: 1px solid var(--color-primary); padding: 10px 13px; background: transparent; color: var(--color-primary); font: 500 1rem/1.6 var(--font-label); cursor: pointer; transition: background var(--dur-fast),color var(--dur-fast); }
 .admin-overview__button:hover:not(:disabled) { color: var(--color-primary-50); background: var(--color-primary); }
 .admin-overview__button:disabled { opacity: .45; cursor: wait; }
 .admin-overview__toolbar,.admin-overview__toolbar > div:first-child { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
@@ -116,7 +116,7 @@
 .admin-overview__hint { font-size: 1rem; color: var(--color-neutral); line-height: 1.8; }
 
 .admin-overview__loading,.admin-overview__error { display: flex; align-items: center; gap: 12px; border: 1px solid var(--color-neutral-200); background: var(--overview-paper); padding: 18px; margin: 16px 0; font-size: 1rem; color: var(--overview-muted); }
-.admin-overview__loading svg { animation: overview-spin 1.5s linear infinite; flex-shrink: 0; }
+.admin-overview__loading svg { animation: overview-spin var(--dur-spin) linear infinite; flex-shrink: 0; }
 .admin-overview__error { flex-wrap: wrap; justify-content: space-between; border-left: 3px solid var(--color-error); }
 .admin-overview__error > p { flex: 1; min-width: 160px; }
 .admin-overview__service-error { font-size: 1rem; color: var(--color-error); margin: 14px 0; }

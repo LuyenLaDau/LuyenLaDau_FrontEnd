@@ -49,7 +49,7 @@ export default function Button({
         inline-flex items-center justify-center gap-2
         font-label font-bold uppercase tracking-wider
         rounded-none
-        transition-all duration-200 ease-in-out
+        transition-[color,background-color,border-color,box-shadow,translate] duration-[var(--dur-fast)] ease-[var(--ease-out)]
         focus:outline-none focus:ring-2 focus:ring-[#8A6D1F] focus:ring-offset-2
         disabled:opacity-50 disabled:cursor-not-allowed
         ${variantClasses[variant]}
@@ -58,6 +58,7 @@ export default function Button({
         ${className}
       `}
       disabled={disabled || isLoading}
+      aria-busy={isLoading || undefined}
       {...rest}
     >
       {isLoading ? (

@@ -122,10 +122,10 @@ export default function RegisterPage() {
 
   return (
     <div className="register-page">
-      <div className="auth-card">
+      <div className="auth-card motion-enter">
         {/* ── Header ── */}
         <header className="auth-card__header">
-          <Link to={ROUTES.HOME} className="auth-card__brand" aria-label="Về trang chủ Luyện Là Đậu" title="Về trang chủ">
+          <Link to={ROUTES.HOME} viewTransition className="auth-card__brand" aria-label="Về trang chủ Luyện Là Đậu" title="Về trang chủ">
             <img src={Logo} alt="Logo Luyện Là Đậu" /><span>Luyện Là Đậu</span>
           </Link>
           <h1 className="auth-card__title">Đăng ký</h1>
@@ -134,7 +134,7 @@ export default function RegisterPage() {
 
         {/* ── General error ── */}
         {errors.general && (
-          <p role="alert" className="font-body text-base text-error text-center mb-4">
+          <p role="alert" className="font-body text-base text-error text-center mb-4 motion-enter-subtle">
             {errors.general}
           </p>
         )}
@@ -213,6 +213,7 @@ export default function RegisterPage() {
           </span>
           <Link
             to={ROUTES.LOGIN}
+            viewTransition
             state={{ from: redirectTo }}
             className="font-body text-base font-semibold text-secondary hover:text-secondary-600 transition-colors"
           >

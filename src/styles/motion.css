@@ -1,0 +1,635 @@
+/* ==========================================================================
+   Luyện Là Đậu — Motion Language & Tokens (Single Source of Truth)
+   Editorial / neo-brutalist: crisp, short, physical, calm during focus.
+   ========================================================================== */
+
+:root {
+  /* Durations */
+  --dur-instant: 90ms;
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --dur-slow: 360ms;
+  --dur-route: 280ms;
+  --dur-hero: 640ms;
+
+  /* Continuous loop tokens (spinners, loading pulses, skeletons) */
+  --dur-spin: 800ms;
+  --dur-pulse: 1600ms;
+  --dur-shimmer: 1500ms;
+
+  /* Easings */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Spatial constants */
+  --stagger: 40ms;
+  --lift: 2px;
+}
+
+/* ── Shared Keyframes ── */
+@keyframes lld-enter {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes lld-enter-subtle {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes lld-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes lld-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes lld-modal-in {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes lld-modal-out {
+  from {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+
+@keyframes lld-verdict-settle {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes lld-shake {
+  0%, 100% { translate: 0 0; }
+  25% { translate: -4px 0; }
+  50% { translate: 4px 0; }
+  75% { translate: -2px 0; }
+}
+
+@keyframes lld-speak-pulse {
+  0%, 100% {
+    opacity: 1;
+    scale: 1;
+  }
+  50% {
+    opacity: 0.6;
+    scale: 1.08;
+  }
+}
+
+@keyframes lld-alert-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+@keyframes lld-route-out {
+  to {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+@keyframes lld-route-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@keyframes lld-hero-settle {
+  from {
+    translate: 0 8px;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+@keyframes lld-ink-stamp {
+  from {
+    opacity: 0;
+    translate: 4px -4px;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes lld-line-draw {
+  from {
+    stroke-dashoffset: 64;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ── Landing Hero Authored Sequence (LCP visible immediately, total <= 640ms) ── */
+.home-hero-seq .home-academic__badge-group {
+  animation: lld-enter var(--dur-base) var(--ease-out-expo) both;
+}
+
+.home-hero-seq .home-academic__hero-title {
+  animation: lld-hero-settle var(--dur-slow) var(--ease-out-expo) both;
+}
+
+.home-hero-seq .home-academic__hero-desc {
+  animation: lld-enter var(--dur-slow) var(--ease-out-expo) calc(var(--stagger) * 2) both;
+}
+
+.home-hero-seq .home-academic__hero-actions {
+  animation: lld-enter var(--dur-slow) var(--ease-out-expo) calc(var(--stagger) * 3) both;
+}
+
+.home-hero-seq .home-academic__cv-exhibit {
+  animation: lld-enter var(--dur-slow) var(--ease-out-expo) calc(var(--stagger) * 2) both;
+}
+
+.home-hero-seq .home-academic__cv-annotation-weak {
+  animation: lld-ink-stamp var(--dur-base) var(--ease-out-expo) calc(var(--stagger) * 5) both;
+}
+
+.home-hero-seq .home-academic__cv-annotation-clarify {
+  animation: lld-ink-stamp var(--dur-base) var(--ease-out-expo) calc(var(--stagger) * 6) both;
+}
+
+.home-hero-seq .home-academic__cv-connector path {
+  stroke-dasharray: 64;
+  animation: lld-line-draw var(--dur-base) var(--ease-out-expo) calc(var(--stagger) * 4) both;
+}
+
+/* ── Editorial Gold Underline Sweep for Nav Links ── */
+@media (hover: hover) and (pointer: fine) {
+  .header-academic__link {
+    position: relative;
+  }
+
+  .header-academic__link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -3px;
+    height: 2px;
+    background-color: var(--color-secondary);
+    transform-origin: left center;
+    scale: 0 1;
+    transition: scale var(--dur-fast) var(--ease-out);
+  }
+
+  .header-academic__link:hover::after {
+    scale: 1 1;
+  }
+}
+
+/* ── Content Enter & Stagger (patterns §4) ── */
+.motion-enter {
+  animation: lld-enter var(--dur-slow) var(--ease-out-expo) both;
+}
+
+.motion-enter-subtle {
+  animation: lld-enter-subtle var(--dur-base) var(--ease-out-expo) both;
+}
+
+.motion-stagger > * {
+  animation: lld-enter var(--dur-slow) var(--ease-out-expo) both;
+}
+
+.motion-stagger > :nth-child(1) { animation-delay: 0ms; }
+.motion-stagger > :nth-child(2) { animation-delay: calc(var(--stagger) * 1); }
+.motion-stagger > :nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
+.motion-stagger > :nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
+.motion-stagger > :nth-child(5) { animation-delay: calc(var(--stagger) * 4); }
+.motion-stagger > :nth-child(n + 6) { animation-delay: calc(var(--stagger) * 5); }
+
+/* ── Scroll Reveal (progressive: only hides when JS marks data-reveal="pending") ── */
+[data-reveal="pending"] {
+  opacity: 0;
+  translate: 0 8px;
+}
+
+[data-reveal="visible"] {
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity var(--dur-slow) var(--ease-out-expo),
+    translate var(--dur-slow) var(--ease-out-expo);
+}
+
+[data-reveal-stagger="pending"] > * {
+  opacity: 0;
+  translate: 0 8px;
+}
+
+[data-reveal-stagger="visible"] > * {
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity var(--dur-slow) var(--ease-out-expo),
+    translate var(--dur-slow) var(--ease-out-expo);
+}
+
+[data-reveal-stagger="visible"] > :nth-child(1) { transition-delay: 0ms; }
+[data-reveal-stagger="visible"] > :nth-child(2) { transition-delay: calc(var(--stagger) * 1); }
+[data-reveal-stagger="visible"] > :nth-child(3) { transition-delay: calc(var(--stagger) * 2); }
+[data-reveal-stagger="visible"] > :nth-child(4) { transition-delay: calc(var(--stagger) * 3); }
+[data-reveal-stagger="visible"] > :nth-child(5) { transition-delay: calc(var(--stagger) * 4); }
+[data-reveal-stagger="visible"] > :nth-child(n + 6) { transition-delay: calc(var(--stagger) * 5); }
+
+/* ── Speaking & Alert Indicators (calm editorial feedback, zero bounce) ── */
+.motion-speaking {
+  animation: lld-speak-pulse var(--dur-pulse) var(--ease-in-out) infinite;
+}
+
+.motion-alert-pulse {
+  animation: lld-alert-pulse var(--dur-pulse) var(--ease-in-out) infinite;
+}
+
+.motion-shake {
+  animation: lld-shake var(--dur-fast) var(--ease-out);
+}
+
+.motion-verdict {
+  animation: lld-verdict-settle var(--dur-base) var(--ease-out-expo) both;
+}
+
+/* ── Accordion / Expandable (patterns §6 — zero height animation) ── */
+.lld-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--dur-slow) var(--ease-out),
+    opacity var(--dur-base) var(--ease-out);
+}
+
+.lld-collapse[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.lld-collapse > * {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* ── Scale-based Progress Meters (patterns §7 — zero width/height animation) ── */
+@keyframes lld-meter-grow {
+  from {
+    scale: 0 1;
+  }
+}
+
+.lld-meter__fill {
+  width: 100%;
+  transform-origin: left center;
+  scale: var(--value, 0) 1;
+  transition: scale var(--dur-hero) var(--ease-out-expo);
+}
+
+.lld-meter__fill--fast {
+  transition-duration: var(--dur-base);
+}
+
+.lld-meter__fill--vertical {
+  height: 100%;
+  transform-origin: center bottom;
+  scale: 1 var(--value, 0);
+  transition: scale var(--dur-hero) var(--ease-out-expo);
+}
+
+/* Score reveal delight sequence (MockInterviewEvaluationPage & ScoreCircle) */
+@keyframes lld-ring-draw {
+  from {
+    stroke-dashoffset: var(--ring-circumference, 264);
+  }
+}
+
+.score-circle__ring-progress {
+  transition: stroke-dashoffset var(--dur-hero) var(--ease-out-expo);
+  animation: lld-ring-draw var(--dur-hero) var(--ease-out-expo) both;
+}
+
+.mie-header__score-number {
+  animation: lld-enter var(--dur-slow) var(--ease-out-expo) both;
+}
+
+.mie-header__red-pen-circle {
+  animation: lld-ink-stamp var(--dur-slow) var(--ease-out-expo) var(--dur-base) both;
+}
+
+.mie-header__verdict {
+  animation: lld-verdict-settle var(--dur-base) var(--ease-out-expo) var(--dur-slow) both;
+}
+
+.mie-rubric-progress-bar,
+.cvs__progress-bar {
+  animation: lld-meter-grow var(--dur-hero) var(--ease-out-expo) both;
+}
+
+/* ── Unified Modal Backdrop & Surface Enter/Exit (patterns §5) ── */
+.lld-modal-backdrop,
+.trial-upgrade__backdrop,
+.admin-confirm-overlay,
+.admin-problem-modal__overlay,
+.admin-problems__delete-overlay,
+.admin-users__modal-overlay,
+.live-session__modal-overlay,
+.mis-modal-overlay,
+.mis-persona-modal__overlay,
+.proctor-modal__overlay {
+  animation: lld-fade-in var(--dur-base) var(--ease-out) both;
+}
+
+.lld-modal-backdrop[data-state="closing"] {
+  animation: lld-fade-out var(--dur-fast) var(--ease-in) both;
+}
+
+.lld-modal-surface,
+.trial-upgrade,
+.admin-confirm,
+.admin-problem-modal,
+.admin-problems__delete-modal,
+.admin-users__modal,
+.live-session__modal,
+.mis-modal,
+.mis-persona-modal__content,
+.proctor-modal__content {
+  animation: lld-modal-in var(--dur-slow) var(--ease-out-expo) both;
+}
+
+.lld-modal-surface[data-state="closing"] {
+  animation: lld-modal-out var(--dur-base) var(--ease-in) both;
+}
+
+/* ── Surface-specific calm reveals (Interview, Question Bank, History) ── */
+.mis-setup__card {
+  animation: lld-enter var(--dur-slow) var(--ease-out-expo) both;
+}
+
+.live-session__msg-row {
+  animation: lld-enter-subtle var(--dur-base) var(--ease-out-expo) both;
+}
+
+.question-library__answer,
+.interview-group__retries {
+  animation: lld-enter-subtle var(--dur-base) var(--ease-out-expo) both;
+}
+
+/* ── Native <dialog> progressive modal transitions ── */
+.lld-modal {
+  transition: opacity var(--dur-base) var(--ease-in),
+    scale var(--dur-base) var(--ease-in),
+    display var(--dur-base) allow-discrete,
+    overlay var(--dur-base) allow-discrete;
+  opacity: 0;
+  scale: 0.97;
+}
+
+.lld-modal[open] {
+  opacity: 1;
+  scale: 1;
+  transition-timing-function: var(--ease-out-expo);
+  transition-duration: var(--dur-slow);
+}
+
+@starting-style {
+  .lld-modal[open] {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+
+.lld-modal::backdrop {
+  background: rgb(28 28 28 / 0);
+  transition: background var(--dur-base) var(--ease-out),
+    display var(--dur-base) allow-discrete,
+    overlay var(--dur-base) allow-discrete;
+}
+
+.lld-modal[open]::backdrop {
+  background: rgb(28 28 28 / 0.45);
+}
+
+@starting-style {
+  .lld-modal[open]::backdrop {
+    background: rgb(28 28 28 / 0);
+  }
+}
+
+/* ── Route View Transitions (patterns §9) ── */
+.main-layout__content {
+  view-transition-name: lld-content;
+}
+
+.app-sidebar {
+  view-transition-name: lld-sidebar;
+}
+
+.auth-card {
+  view-transition-name: lld-auth-card;
+}
+
+::view-transition-old(lld-content) {
+  animation: lld-route-out var(--dur-fast) var(--ease-in) both;
+}
+
+::view-transition-new(lld-content) {
+  animation: lld-route-in var(--dur-route) var(--ease-out-expo) both;
+}
+
+::view-transition-group(lld-sidebar) {
+  animation: none;
+}
+
+::view-transition-old(lld-auth-card) {
+  animation: lld-route-out var(--dur-fast) var(--ease-in) both;
+}
+
+::view-transition-new(lld-auth-card) {
+  animation: lld-route-in var(--dur-route) var(--ease-out-expo) both;
+}
+
+/* ── Skeleton Loading & Cross-Fade (patterns §11) ── */
+@keyframes lld-content-ready {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.motion-content-ready {
+  animation: lld-content-ready var(--dur-base) var(--ease-out-expo) both;
+}
+
+.motion-skeleton-group > * {
+  animation: lld-fade-in var(--dur-base) var(--ease-out) both;
+}
+
+.motion-skeleton-group > :nth-child(2) { animation-delay: calc(var(--stagger) * 1); }
+.motion-skeleton-group > :nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
+.motion-skeleton-group > :nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
+.motion-skeleton-group > :nth-child(5) { animation-delay: calc(var(--stagger) * 4); }
+.motion-skeleton-group > :nth-child(n + 6) { animation-delay: calc(var(--stagger) * 5); }
+
+/* Editorial paper-tinted shimmer (GPU translateX only, never layout) */
+#root .skeleton-shimmer {
+  background-color: rgba(28, 28, 28, 0.075);
+}
+
+#root .skeleton-shimmer::after {
+  background-image: linear-gradient(
+    90deg,
+    rgba(247, 244, 236, 0) 0%,
+    rgba(247, 244, 236, 0.72) 50%,
+    rgba(247, 244, 236, 0) 100%
+  );
+  animation: skeleton-shimmer var(--dur-shimmer) var(--ease-in-out) infinite;
+}
+
+/* Coding session pre-load skeleton (matches 2-pane layout without touching Monaco) */
+.lc-session-skeleton {
+  display: flex;
+  flex-direction: column;
+  min-height: 72vh;
+  border: 1px solid var(--color-primary);
+  background: #fffdf8;
+  box-shadow: var(--shadow-surface);
+  overflow: hidden;
+}
+
+.lc-session-skeleton__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.25rem;
+  border-bottom: 1px solid var(--color-primary);
+  background: var(--color-primary-50);
+}
+
+.lc-session-skeleton__body {
+  display: grid;
+  grid-template-columns: minmax(0, 0.4fr) minmax(0, 0.6fr);
+  flex: 1;
+}
+
+.lc-session-skeleton__pane {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.lc-session-skeleton__pane--left {
+  border-right: 1px solid var(--color-neutral-200);
+}
+
+.lc-session-skeleton__editor {
+  flex: 1;
+  min-height: 260px;
+  padding: 1.25rem;
+  background: var(--color-primary-50);
+  border: 1px solid var(--color-neutral-200);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@media (max-width: 900px) {
+  .lc-session-skeleton__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lc-session-skeleton__pane--left {
+    border-right: 0;
+    border-bottom: 1px solid var(--color-neutral-200);
+  }
+}
+
+/* Screen-reader helper for skeleton status announcements */
+.lld-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Global Reduced-Motion Safety Net (patterns §2) ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  [data-reveal="pending"],
+  [data-reveal-stagger="pending"] > * {
+    opacity: 1 !important;
+    translate: none !important;
+  }
+
+  /* Keep meaningful, non-spatial feedback */
+  #root :is(.motion-fade) {
+    transition: opacity 120ms linear !important;
+  }
+
+  /* Spinners stay understandable, slower */
+  #root :is(.animate-spin, [class*="__spin"], .auth-btn__spinner, .mis-spinner, .live-coding__spinner) {
+    animation: spin 1.6s linear infinite !important;
+  }
+
+  #root .skeleton-shimmer::after {
+    display: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

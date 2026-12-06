@@ -6,7 +6,7 @@
   --shadow-surface-raised: 7px 7px 0 var(--color-primary);
   --shadow-control: 2px 2px 0 var(--color-primary);
   --shadow-control-raised: 4px 4px 0 var(--color-primary);
-  --interaction-duration: 160ms;
+  --interaction-duration: var(--dur-fast);
 }
 
 /* Content surfaces: static statistics have depth without suggesting a click. */
@@ -46,8 +46,8 @@
 #root :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], summary, select):not(.monaco-editor *, :disabled, [aria-disabled="true"], [hidden]),
 #root a[href]:is([class*="__btn"], [class*="__button"], [class^="btn-"], .btn-gold, .btn-outline-charcoal, .interview-action, .dashboard__action-card, .sidebar__new-session) {
   box-shadow: var(--shadow-control);
-  transition: box-shadow var(--interaction-duration) ease, translate var(--interaction-duration) ease,
-    background-color var(--interaction-duration) ease, border-color var(--interaction-duration) ease, color var(--interaction-duration) ease;
+  transition: box-shadow var(--interaction-duration) var(--ease-out), translate var(--interaction-duration) var(--ease-out),
+    background-color var(--interaction-duration) var(--ease-out), border-color var(--interaction-duration) var(--ease-out), color var(--interaction-duration) var(--ease-out);
 }
 
 #root :is(button, a[href], [role="button"], [role="tab"], [role="radio"], [role="option"], summary, [tabindex="0"]):not(.monaco-editor *, input, textarea, select, :disabled, [aria-disabled="true"]):focus-visible {
@@ -89,13 +89,18 @@
 #root :is(.live-coding-card, .dashboard__action-card, .iv__card,
   .question-library__card, .interview-group, .interview-attempt,
   .mis-persona-card--minimal, .mis-setup__mode-card, .proctor-choice-card) {
-  transition: box-shadow var(--interaction-duration) ease, translate var(--interaction-duration) ease,
-    border-color var(--interaction-duration) ease, background-color var(--interaction-duration) ease;
+  transition: box-shadow var(--interaction-duration) var(--ease-out), translate var(--interaction-duration) var(--ease-out),
+    border-color var(--interaction-duration) var(--ease-out), background-color var(--interaction-duration) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  #root :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], summary, select):not(.monaco-editor *, :disabled, [aria-disabled="true"], [hidden]):hover,
+  #root :is(button, [role="button"], [role="radio"], [role="option"], summary):not(.monaco-editor *, :disabled, [aria-disabled="true"], [hidden], .sidebar__nav-item, .rating-history__row, .sh-card__header, .sh-card__timestamp, .ui-icon-button):hover,
   #root a[href]:is([class*="__btn"], [class*="__button"], [class^="btn-"], .btn-gold, .btn-outline-charcoal, .interview-action, .dashboard__action-card, .sidebar__new-session):not([aria-disabled="true"]):hover {
+    box-shadow: var(--shadow-control-raised);
+    translate: calc(var(--lift) * -1) calc(var(--lift) * -1);
+  }
+
+  #root :is([role="tab"], select, .ui-icon-button):not(.monaco-editor *, :disabled, [aria-disabled="true"], [hidden]):hover {
     box-shadow: var(--shadow-control-raised);
   }
 
@@ -112,20 +117,33 @@
     .interview-group, .interview-attempt):has(:is(button:not(:disabled), a[href])):hover,
   #root :is(.mis-persona-card--minimal, .mis-setup__mode-card, .proctor-choice-card):not(:disabled, [aria-disabled="true"]):hover {
     box-shadow: var(--shadow-surface-raised);
-    translate: 0 -2px;
+    translate: calc(var(--lift) * -1) calc(var(--lift) * -1);
     transform: none;
   }
 
   #root :is(.rating-history__row, .sh-card__header, .sh-card__timestamp):hover {
     background-color: var(--color-secondary-50);
     box-shadow: inset 3px 0 0 var(--color-secondary);
+    translate: none;
   }
 
 }
 
-#root :is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], summary):not(.monaco-editor *, :disabled, [aria-disabled="true"]):active,
+#root :is(button, [role="button"], [role="radio"], [role="option"], summary):not(.monaco-editor *, :disabled, [aria-disabled="true"], .sidebar__nav-item, .rating-history__row, .sh-card__header, .sh-card__timestamp, .ui-icon-button):active,
 #root a[href]:is([class*="__btn"], [class*="__button"], [class^="btn-"], .btn-gold, .btn-outline-charcoal, .interview-action, .sidebar__new-session):active {
+  translate: var(--lift) var(--lift);
+  box-shadow: 0 0 0 var(--color-primary);
+  transition-duration: var(--dur-instant);
+}
+
+#root :is([role="tab"], .ui-icon-button):not(.monaco-editor *, :disabled, [aria-disabled="true"]):active {
   box-shadow: 1px 1px 0 var(--color-primary);
+  transition-duration: var(--dur-instant);
+}
+
+#root :is(.rating-history__row, .sh-card__header, .sh-card__timestamp):active {
+  translate: none;
+  box-shadow: inset 3px 0 0 var(--color-secondary);
 }
 
 #root :is(.mis-persona-card--minimal, .mis-setup__mode-card, .proctor-choice-card)[role="button"] { box-shadow:var(--shadow-surface); }
@@ -143,7 +161,7 @@
 #root .rating-history__row:focus-visible { outline-offset:-3px; }
 #root .ui-icon-button { border-radius:0; }
 #root label:has(input:is([type="checkbox"], [type="radio"]):not(:disabled)) { cursor:pointer; }
-#root .question-study__status-choice { box-shadow:var(--shadow-control); transition:box-shadow var(--interaction-duration) ease; }
+#root .question-study__status-choice { box-shadow:var(--shadow-control); transition: box-shadow var(--interaction-duration) var(--ease-out); }
 #root .question-study__status-choice:has(input:checked) { box-shadow:2px 2px 0 var(--color-secondary); }
 #root .question-study__status-choice:has(input:focus-visible) { outline:2px solid var(--color-secondary); outline-offset:3px; }
 @media (max-width:600px) {
@@ -185,7 +203,7 @@
   font-family: inherit;
   transition-property: color, background-color, border-color, box-shadow, translate;
   transition-duration: var(--interaction-duration);
-  transition-timing-function: ease;
+  transition-timing-function: var(--ease-out);
 }
 
 #root :is(.dashboard, .rubrics-page, .live-coding-list, .question-library)

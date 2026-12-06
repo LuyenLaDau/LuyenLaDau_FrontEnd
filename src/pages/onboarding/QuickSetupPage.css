@@ -19,7 +19,7 @@
 #root .guest-setup__choice { position: relative; gap: .5rem; }
 #root .guest-setup .guest-setup__choice-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 #root .guest-setup .guest-setup__choice:has(input:focus-visible) { outline: 2px solid var(--color-secondary); outline-offset: 4px; }
-#root .guest-setup :is(.mis-setup__scope-btn, .mis-setup__chip) { transition: color var(--interaction-duration) ease, background-color var(--interaction-duration) ease, box-shadow var(--interaction-duration) ease; box-shadow: var(--shadow-control); }
+#root .guest-setup :is(.mis-setup__scope-btn, .mis-setup__chip) { transition: color var(--interaction-duration) var(--ease-out), background-color var(--interaction-duration) var(--ease-out), box-shadow var(--interaction-duration) var(--ease-out); box-shadow: var(--shadow-control); }
 #root .guest-setup :is(.mis-setup__scope-btn--active, .mis-setup__chip--active) { box-shadow: 2px 2px 0 var(--color-secondary); }
 #root .guest-setup .mis-setup__card-footer { flex-wrap: wrap; gap: 1rem; }
 #root .guest-setup .mis-setup__card-footer > * { justify-content: center; text-decoration: none; }

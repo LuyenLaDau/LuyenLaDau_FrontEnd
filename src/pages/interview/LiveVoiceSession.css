@@ -1,29 +1,29 @@
 .voice-mic-icon--open { background:#45613d12; box-shadow:0 0 0 4px #45613d08; }
-.voice-participant--speaking .voice-mic-icon { background:#45613d20; animation:voice-mic-pulse 1s ease-in-out infinite; }
+.voice-participant--speaking .voice-mic-icon { background:#45613d20; animation: voice-mic-pulse var(--dur-pulse) var(--ease-in-out) infinite; }
 .voice-input__dot { width:8px; height:8px; border-radius:50%; background:#aaa69b; }
 .voice-input--open .voice-input__dot { background:var(--color-tertiary); }
-.voice-input--speaking .voice-input__dot { animation:voice-mic-pulse 1s ease-in-out infinite; }
+.voice-input--speaking .voice-input__dot { animation: voice-mic-pulse var(--dur-pulse) var(--ease-in-out) infinite; }
 .voice-input__levels { display:flex; gap:3px; align-items:center; height:22px; margin-left:auto; }
-.voice-input__levels i { width:4px; height:16px; background:#ddd9ce; transition:background 60ms; }
+.voice-input__levels i { width:4px; height:16px; background:#ddd9ce; transition: background-color var(--dur-instant) var(--ease-out); }
 .voice-input__levels i.is-lit { background:var(--color-tertiary); }
 .voice-input__transcript { margin-top:14px; padding-top:14px; border-top:1px solid var(--color-neutral-200); }
 .voice-input__interim { color:#755b17; }
-.voice-input__cursor { display:inline-block; width:2px; height:1em; background:var(--color-tertiary); margin-left:4px; vertical-align:text-bottom; animation:voice-cursor 1s steps(2) infinite; }
+.voice-input__cursor { display:inline-block; width:2px; height:1em; background:var(--color-tertiary); margin-left:4px; vertical-align:text-bottom; animation: voice-cursor var(--dur-pulse) steps(2) infinite; }
 .voice-input__transcript .voice-input__placeholder { color:#78756c; font-size: 1rem; }
 .voice-input .voice-input__hint { font-size: 1rem; margin:12px 0 0; color:var(--color-tertiary); }
 .voice-input .voice-input__pending { display:flex; align-items:center; gap:8px; font-size: 1rem; color:#755b17; margin-bottom:0; }
-.voice-input__pending span { flex-shrink:0; width:12px; height:12px; border:2px solid #8a6d1f30; border-top-color:var(--color-secondary); border-radius:50%; animation:voice-spin .8s linear infinite; }
+.voice-input__pending span { flex-shrink:0; width:12px; height:12px; border:2px solid #8a6d1f30; border-top-color:var(--color-secondary); border-radius:50%; animation: voice-spin var(--dur-spin) linear infinite; }
 @keyframes voice-mic-pulse { 50% { box-shadow:0 0 0 7px #45613d12; } }
 @keyframes voice-cursor { 50% { opacity:0; } }
 @keyframes voice-spin { to { transform:rotate(360deg); } }
-@media(prefers-reduced-motion:reduce) { .voice-room *, .voice-room *::before, .voice-room *::after { animation:none !important; transition:none !important; } }
+@media(prefers-reduced-motion:reduce) { .voice-room *, .voice-room *::before, .voice-room *::after { animation: none !important; transition: none !important; } }
 .voice-output-choice { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px; font-size: 1rem; color:var(--color-primary-400); margin:16px 0; }
 .voice-output-choice select { max-width:100%; background:#fff; border:1px solid var(--color-neutral-200); padding:8px 12px; color:var(--color-primary); font: inherit; }
 .voice-output-choice select:disabled { opacity:.75; }
 .voice-call .voice-call__notice { padding:12px; background:#f4edcf; color:#755b17; text-align:left; font-size: 1rem; }
 .voice-call p { margin:12px 0; }
 .voice-call__meter { height:5px; background:#e6e2d7; max-width:260px; margin:20px auto; overflow:hidden; }
-.voice-call__meter span { display:block; height:100%; background:var(--color-secondary); transition:width 80ms linear; }
+.voice-call__meter span { display:block; height:100%; background:var(--color-secondary); transform-origin:left center; transition: scale var(--dur-instant) linear; }
 .voice-call__controls { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin-top:24px; }
 .voice-button:hover:not(:disabled) { background:var(--color-primary); color:var(--color-primary-50); }
 .voice-button:focus-visible { outline:2px solid var(--color-secondary); outline-offset:3px; }

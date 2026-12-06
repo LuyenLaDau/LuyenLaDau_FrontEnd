@@ -74,7 +74,7 @@
   font-weight: 500;
   cursor: pointer;
   text-decoration: none;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
 
 .authentic-cv-toolbar__btn:hover {
@@ -293,7 +293,7 @@
   text-overflow: ellipsis;
   box-shadow: 0 2px 8px rgba(28, 28, 28, 0.08);
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
   user-select: none;
 }
 
@@ -372,7 +372,7 @@
   font-weight: 600;
   border: none;
   cursor: pointer;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
 
 .authentic-cv-retry-btn:hover {

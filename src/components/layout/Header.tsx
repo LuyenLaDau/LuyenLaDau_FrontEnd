@@ -17,7 +17,7 @@ export default function Header() {
   if (isHomePage || isTrialPage) {
     return (
       <header className="header-academic" aria-label="Điều hướng chính">
-        <Link to={ROUTES.HOME} className="header-academic__logo-link">
+        <Link to={ROUTES.HOME} viewTransition className="header-academic__logo-link">
           <img src={Logo} alt="Luyện Là Đậu" className="header-academic__logo-img" />
           <span className="header-academic__logo-text">Luyện Là Đậu</span>
         </Link>
@@ -36,11 +36,12 @@ export default function Header() {
           </a>
         </nav>
         {isTrialPage ? <div className="header-academic__trial-actions">
-          <Link to={ROUTES.LOGIN} className="header-academic__action-btn">Đăng nhập</Link>
-          <Link to={ROUTES.REGISTER} className="header-academic__action-btn header-academic__action-btn--gold">Bắt đầu ngay</Link>
+          <Link to={ROUTES.LOGIN} viewTransition className="header-academic__action-btn">Đăng nhập</Link>
+          <Link to={ROUTES.REGISTER} viewTransition className="header-academic__action-btn header-academic__action-btn--gold">Bắt đầu ngay</Link>
         </div> : <div>
           <Link
             to={user ? ROUTES.DASHBOARD : ROUTES.LOGIN}
+            viewTransition
             className="header-academic__action-btn"
           >
             {user ? "DASHBOARD" : "ĐĂNG NHẬP"}
@@ -60,7 +61,7 @@ export default function Header() {
     <header className="header">
       <div className="header__inner">
         {/* ── Logo ── */}
-        <Link to={ROUTES.HOME} className="header__brand">
+        <Link to={ROUTES.HOME} viewTransition className="header__brand">
           <img src={Logo} alt="Luyện Là Đậu" className="header__logo" />
           <div className="header__brand-text">
             <span className="header__brand-name">Luyện Là Đậu</span>
@@ -81,12 +82,13 @@ export default function Header() {
         <div className="header__actions">
           <Link
             to={user ? ROUTES.DASHBOARD : ROUTES.LOGIN}
+            viewTransition
             className={`header__btn header__btn--ghost ${location.pathname === ROUTES.LOGIN ? "header__btn--active" : ""}`}
           >
             {user ? "Dashboard" : "Đăng nhập"}
           </Link>
           {!user && (
-            <Link to={ROUTES.REGISTER} className="header__btn header__btn--primary">
+            <Link to={ROUTES.REGISTER} viewTransition className="header__btn header__btn--primary">
               Bắt đầu ngay
             </Link>
           )}

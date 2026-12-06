@@ -7,6 +7,7 @@ import TestCasesPanel from "./components/TestCasesPanel";
 import SubmissionHistoryPanel from "./components/SubmissionHistoryPanel";
 import { FiFileText, FiClock } from "react-icons/fi";
 import { useParams } from "react-router-dom";
+import Skeleton from "../../components/ui/Skeleton";
 import "./LiveCodingSessionPage.css";
 
 export default function LiveCodingSessionPage() {
@@ -53,9 +54,49 @@ function CodingSession() {
   // ── Loading / Error states ──────────────────────────────
   if (isLoadingProblem) {
     return (
-      <div className="route-guard-loading">
-        <div className="route-guard-loading__spinner" />
-        <p className="route-guard-loading__text">Đang tải bài tập...</p>
+      <div className="lc-session-skeleton motion-fade" role="status" aria-label="Đang tải bài tập">
+        <span className="lld-sr-only">Đang tải bài tập...</span>
+        <div className="lc-session-skeleton__header" aria-hidden="true">
+          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flex: 1 }}>
+            <Skeleton width={88} height={32} />
+            <Skeleton width={220} height={22} />
+            <Skeleton width={70} height={22} />
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+            <Skeleton width={92} height={34} />
+            <Skeleton width={104} height={34} />
+          </div>
+        </div>
+        <div className="lc-session-skeleton__body" aria-hidden="true">
+          <div className="lc-session-skeleton__pane lc-session-skeleton__pane--left motion-skeleton-group">
+            <div style={{ display: "flex", gap: "0.75rem" }}>
+              <Skeleton width={96} height={30} />
+              <Skeleton width={128} height={30} />
+            </div>
+            <Skeleton width="76%" height={26} />
+            <Skeleton width="100%" height={15} />
+            <Skeleton width="95%" height={15} />
+            <Skeleton width="88%" height={15} />
+            <Skeleton width="72%" height={15} />
+            <Skeleton width="100%" height={86} />
+            <Skeleton width="100%" height={86} />
+          </div>
+          <div className="lc-session-skeleton__pane motion-skeleton-group">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <Skeleton width={140} height={30} />
+              <Skeleton width={90} height={24} />
+            </div>
+            <div className="lc-session-skeleton__editor">
+              <Skeleton width="42%" height={15} />
+              <Skeleton width="68%" height={15} />
+              <Skeleton width="58%" height={15} />
+              <Skeleton width="74%" height={15} />
+              <Skeleton width="35%" height={15} />
+              <Skeleton width="62%" height={15} />
+            </div>
+            <Skeleton width="100%" height={120} />
+          </div>
+        </div>
       </div>
     );
   }
@@ -73,7 +114,7 @@ function CodingSession() {
   }
 
   return (
-    <div className="live-coding-session">
+    <div className="live-coding-session motion-content-ready">
       <SessionHeader
         title={`${problem.code} ${problem.title}`}
         difficulty={problem.difficulty}

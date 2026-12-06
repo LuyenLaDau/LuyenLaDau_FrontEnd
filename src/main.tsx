@@ -3,6 +3,7 @@ import { GoogleOAuthProvider } from "@react-oauth/google";
 import "./index.css";
 import App from "./App";
 import { AuthProvider } from "./hooks/AuthProvider";
+import "./styles/motion.css";
 import "./styles/interactions.css";
 import "./styles/typography.css";
 

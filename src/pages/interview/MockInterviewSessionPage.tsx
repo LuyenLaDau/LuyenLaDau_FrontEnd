@@ -152,7 +152,7 @@ export default function MockInterviewSessionPage() {
                     </>
                   ) : (
                     <>
-                      <FiVolume2 size={13} className={isTtsSpeaking ? "animate-bounce" : ""} />
+                      <FiVolume2 size={13} className={isTtsSpeaking ? "motion-speaking" : ""} />
                       <span className="hidden sm:inline">{isTtsSpeaking ? "AI ĐANG NÓI..." : "VOICE: ON"}</span>
                     </>
                   )}
@@ -205,7 +205,7 @@ export default function MockInterviewSessionPage() {
                   ? "live-session__time-fill--warning"
                   : ""
               }`}
-              style={{ width: `${progressPercent}%` }}
+              style={{ "--value": Math.min(Math.max(progressPercent, 0), 100) / 100 } as React.CSSProperties}
             />
           </div>
 
@@ -213,7 +213,7 @@ export default function MockInterviewSessionPage() {
           {isTimeUp && (
             <div className="live-session__timeup-banner">
               <div className="flex items-center gap-2.5">
-                <FiAlertCircle size={20} className="text-error shrink-0 animate-bounce" />
+                <FiAlertCircle size={20} className="text-error shrink-0 motion-alert-pulse" />
                 <div>
                   <span className="font-bold text-error text-base block uppercase tracking-wider">
                     ĐÃ HẾT THỜI LƯỢNG PHỎNG VẤN ({durationMinutes} PHÚT)

@@ -7,6 +7,7 @@ import {
   PolarRadiusAxis,
   ResponsiveContainer,
 } from "recharts";
+import { prefersReducedMotion } from "../../hooks/useMotion";
 
 export interface RadarChartItem {
   subject: string;
@@ -119,7 +120,9 @@ export default function RadarChart({
           />
           <PolarRadiusAxis angle={30} domain={[0, calculatedDomainMax]} tick={false} axisLine={false} />
           <Radar
-            isAnimationActive={false}
+            isAnimationActive={!prefersReducedMotion()}
+            animationDuration={640}
+            animationEasing="ease-out"
             name="Skill Evaluation"
             dataKey="value"
             stroke={color}

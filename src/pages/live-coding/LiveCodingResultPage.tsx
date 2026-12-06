@@ -4,6 +4,8 @@ import { problemService, codeExecutionService } from "../../services";
 import { getApiErrorMessage } from "../../utils/apiError";
 import { getCategoryLabel, getDifficultyLabel, getVerdictLabel } from "../../utils/liveCodingLabels";
 import type { ProblemResponse, SubmissionResponse } from "../../types";
+import Skeleton from "../../components/ui/Skeleton";
+import { useCountUp } from "../../hooks/useMotion";
 import {
   FiCheckCircle,
   FiClock,
@@ -77,11 +79,65 @@ function CodingResult() {
     return () => controller.abort();
   }, [selectedSubmissionId]);
 
+  const animatedPassed = useCountUp(selectedSubmission?.testsPassed ?? 0, 640);
+
   if (validProblemId && !error && (isLoading || (selectedSubmissionId && selectedSubmission?.id !== selectedSubmissionId))) {
     return (
-      <div className="route-guard-loading">
-        <div className="route-guard-loading__spinner" />
-        <p className="route-guard-loading__text">Đang tải kết quả...</p>
+      <div className="live-coding-result motion-fade" role="status" aria-label="Đang tải kết quả bài nộp">
+        <span className="lld-sr-only">Đang tải kết quả...</span>
+        <header className="live-coding-result__header" aria-hidden="true">
+          <div className="live-coding-result__header-top">
+            <Skeleton width={150} height={32} />
+            <Skeleton width={180} height={18} />
+          </div>
+          <div className="live-coding-result__title-row" style={{ marginTop: "0.75rem" }}>
+            <div style={{ flex: 1 }}>
+              <Skeleton width="55%" height={30} />
+              <div style={{ marginTop: "0.5rem" }}>
+                <Skeleton width="38%" height={16} />
+              </div>
+            </div>
+            <Skeleton width={132} height={38} />
+          </div>
+        </header>
+        <div className="live-coding-result__banner motion-skeleton-group" aria-hidden="true">
+          <Skeleton variant="circular" width={92} height={92} />
+          <div className="live-coding-result__banner-details">
+            <Skeleton width={210} height={30} />
+            <div style={{ marginTop: "0.75rem" }}>
+              <Skeleton width="82%" height={16} />
+            </div>
+          </div>
+          <div className="live-coding-result__quick-stats">
+            <Skeleton width={140} height={24} />
+            <Skeleton width={140} height={24} />
+            <Skeleton width={120} height={24} />
+          </div>
+        </div>
+        <div className="live-coding-result__grid motion-skeleton-group" aria-hidden="true">
+          <div className="live-coding-result__col">
+            <div className="live-coding-result__card">
+              <Skeleton width={160} height={22} />
+              <div style={{ display: "grid", gap: "0.8rem", marginTop: "1rem" }}>
+                {[0, 1, 2, 3].map((row) => (
+                  <Skeleton key={row} width="100%" height={34} />
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="live-coding-result__col">
+            <div className="live-coding-result__card">
+              <Skeleton width={130} height={22} />
+              <div style={{ display: "grid", gap: "0.65rem", marginTop: "1rem" }}>
+                <Skeleton width="68%" height={15} />
+                <Skeleton width="90%" height={15} />
+                <Skeleton width="82%" height={15} />
+                <Skeleton width="76%" height={15} />
+                <Skeleton width="54%" height={15} />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -105,7 +161,7 @@ function CodingResult() {
       {/* Header */}
       <header className="live-coding-result__header">
         <div className="live-coding-result__header-top">
-          <button onClick={() => navigate("/live-coding")} className="live-coding-result__back-btn">
+          <button onClick={() => navigate("/live-coding", { viewTransition: true })} className="live-coding-result__back-btn">
             <FiArrowLeft size={16} />
             <span>Quay lại danh sách</span>
           </button>
@@ -126,7 +182,7 @@ function CodingResult() {
           </div>
           <div className="live-coding-result__actions">
             <button
-              onClick={() => navigate(`/live-coding/${problem.id}`)}
+              onClick={() => navigate(`/live-coding/${problem.id}`, { viewTransition: true })}
               className="live-coding-result__btn-secondary"
             >
               <FiRotateCcw size={14} />
@@ -157,10 +213,10 @@ function CodingResult() {
       ) : (
         <>
           {/* Verdict Banner */}
-          <div className="live-coding-result__banner">
-            <div className="live-coding-result__score-circle">
+          <div className="live-coding-result__banner motion-enter">
+            <div className="live-coding-result__score-circle" aria-label={`Đạt ${sub.testsPassed ?? 0} trên ${sub.totalTests ?? 0} kiểm thử`}>
               <span className="live-coding-result__score-num">
-                {sub.testsPassed ?? 0}
+                {animatedPassed}
               </span>
               <span className="live-coding-result__score-unit">
                 / {sub.totalTests ?? 0}
@@ -169,7 +225,7 @@ function CodingResult() {
 
             <div className="live-coding-result__banner-details">
               <div
-                className="live-coding-result__status-stamp"
+                className="live-coding-result__status-stamp motion-verdict"
                 style={{
                   color: getVerdictColor(sub.verdict),
                   borderColor: getVerdictColor(sub.verdict),
@@ -220,24 +276,26 @@ function CodingResult() {
               <div className="live-coding-result__card">
                 <h2 className="live-coding-result__card-title">Kết quả kiểm thử</h2>
                 {sub.testCaseResults && sub.testCaseResults.length > 0 ? (
-                  sub.testCaseResults.map((tc, idx) => (
-                    <div key={tc.testCaseId ?? idx} className="live-coding-result__metric-row">
-                      <span className="live-coding-result__metric-lbl">
-                        {tc.passed ? "✅" : "❌"} Kiểm thử {tc.orderIndex ?? idx + 1}
-                      </span>
-                      <span
-                        className="live-coding-result__metric-val"
-                        style={{
-                          color: tc.passed ? "#2E7D32" : "#c62828",
-                          borderColor: tc.passed ? "#2E7D32" : "#c62828",
-                        }}
-                      >
-                        {tc.passed
-                          ? `Đạt${tc.executionTimeMs != null ? ` (${tc.executionTimeMs}ms)` : ""}`
-                          : tc.verdict ? getVerdictLabel(tc.verdict) : tc.errorMessage || "Không đạt"}
-                      </span>
-                    </div>
-                  ))
+                  <div className="motion-stagger">
+                    {sub.testCaseResults.map((tc, idx) => (
+                      <div key={tc.testCaseId ?? idx} className="live-coding-result__metric-row">
+                        <span className="live-coding-result__metric-lbl">
+                          {tc.passed ? "✅" : "❌"} Kiểm thử {tc.orderIndex ?? idx + 1}
+                        </span>
+                        <span
+                          className="live-coding-result__metric-val"
+                          style={{
+                            color: tc.passed ? "#2E7D32" : "#c62828",
+                            borderColor: tc.passed ? "#2E7D32" : "#c62828",
+                          }}
+                        >
+                          {tc.passed
+                            ? `Đạt${tc.executionTimeMs != null ? ` (${tc.executionTimeMs}ms)` : ""}`
+                            : tc.verdict ? getVerdictLabel(tc.verdict) : tc.errorMessage || "Không đạt"}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 ) : (
                   <p style={{ fontFamily: "var(--font-body)", color: "#787776", fontSize: "1rem" }}>
                     Chưa có kết quả kiểm thử chi tiết.

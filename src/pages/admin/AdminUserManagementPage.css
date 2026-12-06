@@ -1,10 +1,10 @@
-.admin-accounts { --users-paper:#fffdf8; --users-muted:#66645d; max-width:1400px; margin:0 auto; padding:32px; color:var(--color-primary); font-family:var(--font-body); animation:fadeInUp .35s ease-out; }
+.admin-accounts { --users-paper:#fffdf8; --users-muted:#66645d; max-width:1400px; margin:0 auto; padding:32px; color:var(--color-primary); font-family:var(--font-body); animation: fadeInUp var(--dur-slow) var(--ease-out-expo); }
 .admin-accounts button { cursor:pointer; }
 .admin-accounts button:disabled { cursor:not-allowed; opacity:.45; }
 .admin-accounts button:focus-visible,.admin-accounts input:focus-visible,.admin-accounts__table-wrap:focus-visible { outline:2px solid var(--color-secondary); outline-offset:3px; }
 .admin-accounts__header { display:flex; justify-content:space-between; align-items:center; gap:24px; border-bottom:1px solid var(--color-primary); padding-bottom:26px; }
 .admin-accounts h1 { margin:9px 0 12px; font: 700 clamp(28px,2.7vw,40px)/1.2 var(--font-headline); letter-spacing:-.035em; }
-.admin-accounts__button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:10px 13px; flex-shrink:0; border:1px solid var(--color-primary); color:var(--color-primary); background:transparent; font: 500 1rem/1.6 var(--font-label); transition:background .15s,color .15s; }
+.admin-accounts__button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:10px 13px; flex-shrink:0; border:1px solid var(--color-primary); color:var(--color-primary); background:transparent; font: 500 1rem/1.6 var(--font-label); transition: background var(--dur-fast),color var(--dur-fast); }
 .admin-accounts__button:hover:not(:disabled) { color:var(--color-primary-50); background:var(--color-primary); }
 .admin-accounts__metrics { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; margin:24px 0; }
 .admin-accounts__metric { min-width:0; border:1px solid var(--color-neutral-200); border-top:3px solid var(--color-secondary); background:var(--users-paper); padding:18px; }
@@ -45,7 +45,7 @@
 .admin-accounts th:last-child,.admin-accounts td:last-child { padding-right:23px; }
 .admin-accounts td { padding:20px 18px; border-bottom:1px solid var(--color-neutral-200); vertical-align:middle; }
 .admin-accounts tbody tr:last-child td { border-bottom:0; }
-.admin-accounts tbody tr { transition:background .15s; }
+.admin-accounts tbody tr { transition: background var(--dur-fast); }
 .admin-accounts tbody tr:hover { background:#f7f4ec80; }
 .admin-accounts__admin-row { background:#fbf7ee80; }
 .admin-accounts__identity { display:flex; align-items:flex-start; gap:12px; }
@@ -100,9 +100,9 @@
 .admin-accounts .admin-confirm input,.admin-accounts .admin-confirm textarea { font-family:var(--font-body); border-radius:0; font-size: 1rem; line-height:1.7; }
 .admin-accounts .admin-confirm input:focus-visible,.admin-accounts .admin-confirm textarea:focus-visible { outline:2px solid var(--color-secondary); outline-offset:2px; }
 .admin-accounts .admin-confirm .admin-button { font: 500 1rem/1.7 var(--font-label); }
-.admin-accounts__spin { animation:admin-accounts-spin 1.4s linear infinite; }
+.admin-accounts__spin { animation: admin-accounts-spin var(--dur-spin) linear infinite; }
 @keyframes admin-accounts-spin { to { transform:rotate(360deg); } }
 @media(max-width:1200px) { .admin-accounts__metrics { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(max-width:800px) { .admin-accounts__metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .admin-accounts__metric:last-child { grid-column:1/-1; } .admin-accounts__panel-header { flex-wrap:wrap; } .admin-accounts__search { width:100%; } .admin-accounts__toolbar { align-items:flex-start; flex-direction:column; gap:10px; } }
 @media(max-width:600px) { .admin-accounts { padding:24px 16px; } .admin-accounts__header { flex-direction:column; align-items:stretch; gap:18px; } .admin-accounts__header > .admin-accounts__button { width:100%; } .admin-accounts__metrics { gap:10px; } .admin-accounts__metric { padding:16px 13px; } .admin-accounts__panel-header { padding:20px 16px; gap:18px; } .admin-accounts__toolbar { padding:0 16px 16px; } .admin-accounts__tabs { gap:4px; } .admin-accounts__tabs button { font-size: 1rem; padding:8px; } .admin-accounts__pagination { padding:0 16px; } .admin-accounts__notice { flex-wrap:wrap; padding:12px; } .admin-accounts__notice--error .admin-accounts__text-button { margin-left:27px; }  }
-@media(prefers-reduced-motion:reduce) { .admin-accounts,.admin-accounts__spin { animation:none; } }
+@media(prefers-reduced-motion:reduce) { .admin-accounts,.admin-accounts__spin { animation: none; } }

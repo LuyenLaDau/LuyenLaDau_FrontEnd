@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { problemService } from "../../services";
 import type { ProblemResponse } from "../../types";
 import Pagination from "../../components/ui/Pagination";
+import Skeleton from "../../components/ui/Skeleton";
 import { getApiErrorMessage } from "../../utils/apiError";
 import { getCategoryLabel, getDifficultyLabel } from "../../utils/liveCodingLabels";
 
@@ -144,12 +145,41 @@ export default function LiveCodingListPage() {
       </div>
 
       {/* Challenge Grid */}
-      <div className="live-coding-list__grid" ref={results} aria-busy={isLoading}>
+      <div
+        className={`live-coding-list__grid ${isLoading ? "motion-skeleton-group" : problems.length > 0 ? "motion-content-ready" : ""}`}
+        ref={results}
+        aria-busy={isLoading}
+        role={isLoading ? "status" : undefined}
+        aria-label={isLoading ? "Đang tải danh sách bài tập" : undefined}
+      >
         {isLoading ? (
-          <div className="live-coding-list__empty">
-            <div className="route-guard-loading__spinner" />
-            <p>Đang tải bài tập...</p>
-          </div>
+          <>
+            <span className="lld-sr-only">Đang tải bài tập...</span>
+            {[0, 1, 2, 3, 4, 5].map((idx) => (
+              <div key={idx} className="live-coding-card" aria-hidden="true">
+                <div className="live-coding-card__header">
+                  <div className="live-coding-card__id-group">
+                    <Skeleton width={54} height={18} />
+                    <Skeleton width={68} height={22} />
+                  </div>
+                  <Skeleton width={74} height={16} />
+                </div>
+                <div style={{ margin: "0.75rem 0 1rem" }}>
+                  <Skeleton width="82%" height={22} />
+                  <div style={{ marginTop: "0.45rem" }}>
+                    <Skeleton width="56%" height={18} />
+                  </div>
+                </div>
+                <div className="live-coding-card__meta">
+                  <Skeleton width="52%" height={15} />
+                  <Skeleton width="44%" height={15} />
+                </div>
+                <div className="live-coding-card__footer">
+                  <Skeleton width="100%" height={40} />
+                </div>
+              </div>
+            ))}
+          </>
         ) : current?.error ? (
           <div className="live-coding-list__empty" role="alert"><p>{current.error}</p>
             <button className="live-coding-list__reset-btn" onClick={() => setRetry(value => value + 1)}>Thử lại</button></div>
@@ -185,7 +215,7 @@ export default function LiveCodingListPage() {
 
               <div className="live-coding-card__footer">
                 <button
-                  onClick={() => navigate(`/live-coding/${problem.id}`)}
+                  onClick={() => navigate(`/live-coding/${problem.id}`, { viewTransition: true })}
                   className="live-coding-card__btn-start"
                 >
                   <FiPlay size={14} />

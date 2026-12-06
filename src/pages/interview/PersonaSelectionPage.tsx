@@ -146,7 +146,7 @@ export default function PersonaSelectionPage() {
       {/* ══════════════════════════════════════
          PERSONA GRID
          ══════════════════════════════════════ */}
-      <div className="iv__grid">
+      <div className="iv__grid motion-stagger">
         {isLoading ? (
           <div className="iv__label">Đang tải danh sách interviewer...</div>
         ) : personaList.map((persona) => (
@@ -217,13 +217,14 @@ export default function PersonaSelectionPage() {
               >
                 <FiVolume2
                   size={13}
-                  className={playingPersonaCode === persona.code ? "animate-bounce" : ""}
+                  className={playingPersonaCode === persona.code ? "motion-speaking" : ""}
                 />
                 <span>{playingPersonaCode === persona.code ? "ĐANG PHÁT" : "THỬ GIỌNG"}</span>
               </button>
 
               <Link
                 to={`/interviews/session?persona=${persona.code}`}
+                viewTransition
                 className="iv__card-cta"
               >
                 <span>Select</span>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FiArrowRight, FiBookmark, FiBookOpen, FiCheck, FiChevronDown, FiChevronUp, FiEdit3, FiLoader, FiSearch } from "react-icons/fi";
 import Pagination from "../../components/ui/Pagination";
+import Skeleton from "../../components/ui/Skeleton";
 import { questionBankService } from "../../services";
 import type { QuestionBankFilters, QuestionBankPageResponse } from "../../types";
 import type { QuestionStudyStatus, SavedQuestionSummary } from "../../types/questionBank.types";
@@ -137,10 +138,17 @@ export default function QuestionLibrary() {
           <p>Không cần học hết hôm nay.<br />Chỉ cần tốt hơn hôm qua.</p>
           {summary ? <>
             <div className="question-library__progress-track" role="progressbar" aria-label="Tỷ lệ câu hỏi đã nắm vững" aria-valuenow={summary.total ? Math.round(summary.mastered / summary.total * 100) : 0} aria-valuemin={0} aria-valuemax={100}>
-              <span style={{ width: `${summary.total ? summary.mastered / summary.total * 100 : 0}%` }} /></div>
+              <span style={{ "--value": summary.total ? Math.min(Math.max(summary.mastered / summary.total, 0), 1) : 0 } as React.CSSProperties} /></div>
             {([['TO_REVIEW', summary.toReview], ['REVIEWING', summary.reviewing], ['MASTERED', summary.mastered]] as const).map(([value, count]) =>
               <button key={value} className="question-library__study-status" data-study-status={value} aria-pressed={scope === "saved" && studyStatus === value} onClick={() => changeScope("saved", value)}><span className={`question-library__status-dot question-library__status-dot--${value.toLowerCase()}`} />{studyLabels[value]}<strong>{count}</strong></button>)}
-          </> : !summaryError && <span className="question-library__muted">Đang tải tiến độ...</span>}
+          </> : !summaryError && (
+            <div className="motion-skeleton-group" aria-hidden="true" style={{ display: "grid", gap: "0.6rem", marginTop: "1rem" }}>
+              <Skeleton width="100%" height={6} />
+              <Skeleton width="85%" height={18} />
+              <Skeleton width="78%" height={18} />
+              <Skeleton width="82%" height={18} />
+            </div>
+          )}
           {summaryError && <div className="question-library__inline-error" role="alert"><p>{summaryError}</p><button onClick={() => setRevision(value => value + 1)}>Tải lại tiến độ</button></div>}
         </section>
       </aside>
@@ -158,11 +166,47 @@ export default function QuestionLibrary() {
         </div>
         {filtersError && <div className="question-library__error" role="alert"><p>Không thể tải bộ lọc câu hỏi: {filtersError}</p><button onClick={() => setFiltersRetry(value => value + 1)}>Tải lại bộ lọc</button></div>}
         {personal.error && personal.key === personalKey && <div className="question-library__error" role="alert"><p>{personal.error}</p><button onClick={() => setRevision(value => value + 1)}>Tải lại trạng thái lưu</button></div>}
-        <div className="question-library__feedback" aria-live="polite">{notice && <span><FiCheck size={15} />{notice}</span>}</div>
+        <div className="question-library__feedback" aria-live="polite">{notice && <span className="motion-enter-subtle"><FiCheck size={15} />{notice}</span>}</div>
         {mutationError && <p className="question-library__error" role="alert">{mutationError}</p>}
-        {loading ? <div className="question-library__empty" role="status"><FiLoader size={26} className="animate-spin" /><p>Đang tải câu hỏi...</p></div> : error ?
+        {loading ? (
+          <div
+            className="question-library__list motion-skeleton-group"
+            role="status"
+            aria-label="Đang tải danh sách câu hỏi"
+          >
+            <span className="lld-sr-only">Đang tải câu hỏi...</span>
+            {[0, 1, 2, 3, 4].map((idx) => (
+              <div className="question-library__card" key={idx} aria-hidden="true">
+                <div className="question-library__number">
+                  <Skeleton width={20} height={18} />
+                </div>
+                <div className="question-library__card-body">
+                  <div className="question-library__card-meta">
+                    <Skeleton width={96} height={15} />
+                    <Skeleton width={74} height={15} />
+                  </div>
+                  <div style={{ margin: "0.75rem 0" }}>
+                    <Skeleton width="88%" height={20} />
+                    <div style={{ marginTop: "0.4rem" }}>
+                      <Skeleton width="62%" height={18} />
+                    </div>
+                  </div>
+                  <div className="question-library__skills">
+                    <Skeleton width={68} height={24} />
+                    <Skeleton width={84} height={24} />
+                    <Skeleton width={60} height={24} />
+                  </div>
+                  <div className="question-library__card-actions">
+                    <Skeleton width={136} height={32} />
+                    <Skeleton width={118} height={32} />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : error ?
           <div className="question-library__error" role="alert"><p>Không thể tải câu hỏi: {error}</p><button onClick={() => setRetry(value => value + 1)}>Thử lại</button></div> : questions.length ?
-          <div className="question-library__list">{questions.map((question, index) => {
+          <div className="question-library__list motion-content-ready">{questions.map((question, index) => {
             const isSaved = savedIds.has(question.id), isOpen = expandedId === question.id, isPending = pending.includes(question.id);
             return <article className={`question-library__card ${isOpen ? "question-library__card--open" : ""}`} key={question.id}>
               <div className="question-library__number">{String(page * size + index + 1).padStart(2, "0")}</div>
