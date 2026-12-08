@@ -1,5 +1,5 @@
 import { Skeleton, ProctorCameraBox } from "../../components";
-import { FiLogOut, FiMic, FiSend, FiCheckCircle, FiLoader, FiAlertCircle, FiStopCircle, FiVolume2, FiVolumeX } from "react-icons/fi";
+import { FiLogOut, FiSend, FiCheckCircle, FiLoader, FiAlertCircle, FiStopCircle, FiVolume2, FiVolumeX } from "react-icons/fi";
 import useInterviewRoom from "./useInterviewRoom";
 import LiveVoiceSession from "./LiveVoiceSession";
 import StrictInterviewFocus from "../../components/proctor/StrictInterviewFocus";
@@ -13,7 +13,7 @@ export default function MockInterviewSessionPage() {
     isSubmitting, isStreaming, isFinishing, isInterviewCompleted, isStrictMode, currentSessionId, sessionId,
     targetRole, personaName, durationMinutes, remainingSeconds, isTimeUp, isCriticalTime, isWarningTime,
     progressPercent, isRecording, hasAskedLastQuestion, redirectCountdown, showExitModal, setShowExitModal,
-    isMicActive, isTranscribing, handleToggleMic, isTtsMuted, isTtsSpeaking, activeTtsAbortRef, audioQueueRef, rollEndRef,
+    isTtsMuted, isTtsSpeaking, activeTtsAbortRef, audioQueueRef, rollEndRef,
     onIntegrityUpdate, setMonitoringAvailable, toggleTtsMute, handleReplayMessage,
     handleSubmitResponse, handleStopGenerating, handleFinishInterview, handleExitToNewSession, formatTimer,
     secondsElapsed, hybridMemoryInfo } = room;
@@ -461,18 +461,6 @@ export default function MockInterviewSessionPage() {
                 />
                 <div className="live-session__input-toolbar">
                   <div className="live-session__toolbar-left">
-                    <button
-                      type="button"
-                      onClick={handleToggleMic}
-                      disabled={!aiAllowed || isInitializing || isSubmitting || isFinishing || isInterviewCompleted || isTimeUp}
-                      className={`live-session__mic-btn ${isMicActive ? "live-session__mic-btn--active" : ""}`}
-                      title={isMicActive ? "Tắt micro" : "Bật micro (Voice input)"}
-                    >
-                      <FiMic size={14} />
-                      <span className="live-session__mic-text">
-                        {isTranscribing ? "Đang chuyển thành chữ…" : isMicActive ? "REC ON" : "VOICE"}
-                      </span>
-                    </button>
                     <span className="live-session__hint-tag">Markdown supported</span>
                   </div>
                   <div className="live-session__toolbar-right">
