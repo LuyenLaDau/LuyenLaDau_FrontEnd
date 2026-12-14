@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAiAccess } from "../../hooks/aiAccessContext";
 import { activateOnKeyboard } from "../../utils/keyboard";
+import { getApiErrorMessage } from "../../utils/apiError";
 import type { SeniorityLevel, PersonaResponse } from "../../types";
 import { DIFFICULTY_COLORS } from "../../config/difficultyColors";
 import "./InterviewHistory.css";
@@ -195,8 +196,14 @@ export default function MockInterviewSetupPage() {
   };
   const validateAndSetFile = async (f: File) => {
     const valid = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
-    if (!valid.includes(f.type)) {
+    // Some browsers leave MIME empty or report PDF/DOCX as a generic binary file.
+    // The server still validates the document contents before parsing.
+    if (!valid.includes(f.type) && !/\.(pdf|docx)$/i.test(f.name)) {
       setFileError("Chỉ chấp nhận định dạng .PDF hoặc .DOCX");
+      return;
+    }
+    if (f.size === 0) {
+      setFileError("File CV không có nội dung. Vui lòng chọn file PDF hoặc DOCX khác.");
       return;
     }
     if (f.size > 10 * 1024 * 1024) {
@@ -220,7 +227,7 @@ export default function MockInterviewSetupPage() {
     } catch (err: unknown) {
       console.warn("CV parsing error:", err);
       setCvParseStatus("error");
-      setFileError("Lỗi kết nối máy chủ khi phân tích file CV");
+      setFileError(getApiErrorMessage(err, "Không thể phân tích file CV. Vui lòng thử lại."));
     }
   };
 
@@ -456,6 +463,7 @@ export default function MockInterviewSetupPage() {
                   <input
                     ref={fileInputRef}
                     type="file"
+                    aria-label="Tệp CV"
                     accept=".pdf,.docx"
                     onChange={handleFileSelect}
                     className="hidden"
@@ -499,7 +507,7 @@ export default function MockInterviewSetupPage() {
                     </div>
                   )}
                 </div>
-                {fileError && <p className="text-error text-base mt-2 font-mono">{fileError}</p>}
+                {fileError && <p role="alert" className="text-error text-base mt-2 font-mono">{fileError}</p>}
               </div>
             )}
 

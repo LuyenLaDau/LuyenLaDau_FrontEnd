@@ -42,7 +42,7 @@ function open(path = "/register", state: Record<string, unknown> = {}) {
   render(<AuthProvider><MemoryRouter initialEntries={[{ pathname: path, state: { from: "/try-cv?draft=selected-cv", ...state } }]}>
     <SessionStatus /><Routes>
       <Route path="/register" element={<RegisterPage />} /><Route path="/verify-email" element={<VerifyEmailPage />} />
-      <Route path="/login" element={<LoginPage />} /><Route path="/try-cv" element={<Destination />} />
+      <Route path="/login" element={<LoginPage />} /><Route path="/dashboard" element={<Destination />} />
     </Routes>
   </MemoryRouter></AuthProvider>);
 }
@@ -52,7 +52,7 @@ function fillRegistration() {
   fireEvent.change(screen.getByLabelText("Mật khẩu", { exact: true }), { target: { value: "Password123!" } });
   fireEvent.change(screen.getByLabelText("Xác nhận mật khẩu"), { target: { value: "Password123!" } });
 }
-it("requires registration OTP without storing tokens, then preserves the CV return URL through verification and login", async () => {
+it("requires registration OTP without storing tokens, then opens dashboard after verification and login", async () => {
   open(); fillRegistration(); fireEvent.click(screen.getByRole("button", { name: "Đăng ký", exact: true }));
   await screen.findByRole("heading", { name: "Xác minh email" });
   expect(screen.getByTestId("session").textContent).toBe("guest"); expect(localStorage.length).toBe(0); expect(hasSession()).toBe(false);
@@ -70,7 +70,7 @@ it("requires registration OTP without storing tokens, then preserves the CV retu
   expect((screen.getByLabelText("Email hoặc tên đăng nhập") as HTMLInputElement).value).toBe("new@example.test");
   fireEvent.change(screen.getByLabelText("Mật khẩu", { exact: true }), { target: { value: "Password123!" } });
   fireEvent.click(screen.getByRole("button", { name: "Đăng nhập", exact: true }));
-  await screen.findByText("/try-cv?draft=selected-cv");
+  await screen.findByText("/dashboard");
   expect(hasSession()).toBe(true); expect(localStorage.getItem("accessToken")).toBeNull();
   expect(requests.filter(request => request.path === "/auth/verify-email").map(request => request.body))
     .toEqual([{ email: "new@example.test", otp: "999999" }, { email: "new@example.test", otp: "012345" }]);

@@ -1,11 +1,10 @@
 import { type FormEvent, useState } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button, Input } from "../../components";
 import GoogleAuthButton from "../../components/auth/GoogleAuthButton";
 import { validateNewPassword } from "../../utils/passwordValidation";
 import { ROUTES } from "../../constants";
 import { useAuth } from "../../hooks/useAuth";
-import { getAuthReturnPath } from "../../utils/authRedirect";
 import Logo from "../../assets/LuyenLaDau-Logo.svg";
 
 /**
@@ -30,8 +29,7 @@ export default function RegisterPage() {
 
   const { register } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-  const redirectTo = getAuthReturnPath(location.state);
+  const redirectTo = ROUTES.DASHBOARD;
 
   const validate = (): boolean => {
     const newErrors: typeof errors = {};

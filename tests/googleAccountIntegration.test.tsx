@@ -6,6 +6,9 @@ import apiClient from "../src/api/apiClient";
 import "../src/api/interceptors";
 import { AuthProvider } from "../src/hooks/AuthProvider";
 import GoogleAuthButton from "../src/components/auth/GoogleAuthButton";
+import LoginPage from "../src/pages/auth/LoginPage";
+import RegisterPage from "../src/pages/auth/RegisterPage";
+import GuestRoute from "../src/components/guards/GuestRoute";
 import { clearSession, hasSession } from "../src/utils/tokenStore";
 vi.mock("@react-oauth/google", () => ({
   useGoogleOAuth: () => ({ clientId: "fixture", scriptLoadedSuccessfully: true }),
@@ -13,6 +16,34 @@ vi.mock("@react-oauth/google", () => ({
 }));
 const original = apiClient.defaults.adapter;
 afterEach(() => { vi.restoreAllMocks(); apiClient.defaults.adapter = original; localStorage.clear(); clearSession(); });
+it.each(["/login", "/register"].flatMap(path => [false, true].map(hasPassword => ({ path, hasPassword }))))(
+  "opens dashboard after Google authentication from $path with existing password=$hasPassword", async ({ path, hasPassword }) => {
+  localStorage.clear(); clearSession();
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({ width: 358 } as DOMRect));
+  const requests: Record<string, string>[] = [];
+  apiClient.defaults.adapter = async config => {
+    if (config.url !== "/auth/google") throw new Error("Unexpected request");
+    requests.push(JSON.parse(config.data));
+    return { config, status: 200, statusText: "OK", headers: new AxiosHeaders(), data: { result: {
+      userId: 42, username: "owner", email: "owner@gmail.com", role: "USER", createdAt: "", avatarUrl: null,
+      googleLinked: true, hasPassword, authProvider: hasPassword ? "BOTH" : "GOOGLE",
+    } } };
+  };
+  render(<AuthProvider><MemoryRouter initialEntries={[{ pathname: path, state: { from: "/profile" } }]}><Routes>
+    <Route element={<GuestRoute />}>
+      <Route path="/login" element={<LoginPage />} /><Route path="/register" element={<RegisterPage />} />
+    </Route>
+    <Route path="/dashboard" element={<p>Dashboard destination</p>} />
+    <Route path="/profile" element={<p>Account destination</p>} />
+  </Routes></MemoryRouter></AuthProvider>);
+  fireEvent.click(screen.getByText("Choose Google"));
+  await screen.findByText("Dashboard destination");
+  expect(screen.queryByText("Account destination")).toBeNull(); expect(hasSession()).toBe(true);
+  expect(requests).toEqual([{ idToken: "google-credential-fixture" }]);
+  expect(JSON.parse(localStorage.getItem("lld_auth_user")!)).toEqual(expect.objectContaining({
+    userId: 42, username: "owner", email: "owner@gmail.com", hasPassword, googleLinked: true,
+  }));
+});
 it("carries the password proof through the real auth provider and HTTP service without persisting the Google credential", async () => {
   localStorage.clear(); clearSession();
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({ width: 358 } as DOMRect));

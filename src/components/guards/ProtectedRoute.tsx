@@ -5,8 +5,8 @@ import { ROUTES } from "../../constants";
 /**
  * ProtectedRoute — Route guard for authenticated-only pages.
  *
- * If the user is NOT logged in → redirect to /login (preserving the
- * intended destination in `state.from` so we can redirect back after login).
+ * If the user is NOT logged in → redirect to /login.
+ * Successful login always opens the dashboard.
  *
  * While the auth state is loading (checking /auth/me), show a loading indicator
  * to prevent flash of login page.
@@ -26,7 +26,7 @@ export default function ProtectedRoute() {
   }
 
   if (!isAuthenticated) {
-    // Save the attempted URL so we can redirect after login
+    // Keep the attempted URL as context for the authentication pages.
     return <Navigate to={ROUTES.LOGIN} state={{ from: location.pathname + location.search + location.hash }} replace />;
   }
 

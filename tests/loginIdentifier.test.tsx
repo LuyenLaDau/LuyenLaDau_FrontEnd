@@ -6,6 +6,7 @@ import apiClient from "../src/api/apiClient";
 import { AuthProvider } from "../src/hooks/AuthProvider";
 import LoginPage from "../src/pages/auth/LoginPage";
 import VerifyEmailPage from "../src/pages/auth/VerifyEmailPage";
+import GuestRoute from "../src/components/guards/GuestRoute";
 import { clearSession, hasSession } from "../src/utils/tokenStore";
 
 vi.mock("@react-oauth/google", () => ({ useGoogleOAuth: () => ({ clientId: "", scriptLoadedSuccessfully: false }), GoogleLogin: () => null }));
@@ -27,9 +28,11 @@ beforeEach(() => {
   };
 });
 afterEach(() => { apiClient.defaults.adapter = original; localStorage.clear(); clearSession(); });
-function open() {
-  render(<AuthProvider><MemoryRouter initialEntries={[{ pathname: "/login", state: { from: "/library" } }]}><Routes>
-    <Route path="/login" element={<LoginPage />} /><Route path="/library" element={<p>Library destination</p>} />
+function open(from: string | null = "/profile") {
+  render(<AuthProvider><MemoryRouter initialEntries={[{ pathname: "/login", state: from ? { from } : undefined }]}><Routes>
+    <Route element={<GuestRoute />}><Route path="/login" element={<LoginPage />} /></Route>
+    <Route path="/dashboard" element={<p>Dashboard destination</p>} />
+    <Route path="/profile" element={<p>Account destination</p>} /><Route path="/library" element={<p>Library destination</p>} />
     <Route path="/verify-email" element={<VerifyEmailPage />} />
   </Routes></MemoryRouter></AuthProvider>);
 }
@@ -38,8 +41,10 @@ function submit(identifier: string) {
   fireEvent.change(screen.getByLabelText("Mật khẩu", { exact: true }), { target: { value: "Password123!" } });
   fireEvent.click(screen.getByRole("button", { name: "Đăng nhập", exact: true }));
 }
-it.each([" Owner ", " OWNER@example.test "])("logs in with identifier %s and returns to the requested page", async identifier => {
-  open(); submit(identifier); await screen.findByText("Library destination");
+it.each([" Owner ", " OWNER@example.test "].flatMap(identifier =>
+  [null, "/profile", "/library?category=Backend#questions"].map(from => ({ identifier, from }))))(
+  "logs in with $identifier and opens dashboard when the previous destination was $from", async ({ identifier, from }) => {
+  open(from); submit(identifier); await screen.findByText("Dashboard destination");
   expect(requests).toEqual([{ identifier: identifier.trim(), password: "Password123!" }]);
   expect(hasSession()).toBe(true);
 });
@@ -54,5 +59,5 @@ it.each(["", "ab", "qa user", "owner@", "owner name@example.test"])("rejects mal
 });
 it("keeps a failed username login on the form without a session", async () => {
   failureCode = 1004; open(); submit("owner"); await screen.findByRole("alert");
-  expect(screen.queryByText("Library destination")).toBeNull(); expect(hasSession()).toBe(false);
+  expect(screen.queryByText("Dashboard destination")).toBeNull(); expect(hasSession()).toBe(false);
 });

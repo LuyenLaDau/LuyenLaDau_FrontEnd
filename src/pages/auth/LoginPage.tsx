@@ -4,7 +4,6 @@ import { Button, Input } from "../../components";
 import GoogleAuthButton from "../../components/auth/GoogleAuthButton";
 import { ROUTES } from "../../constants";
 import { useAuth } from "../../hooks/useAuth";
-import { getAuthReturnPath } from "../../utils/authRedirect";
 import Logo from "../../assets/LuyenLaDau-Logo.svg";
 
 /**
@@ -24,8 +23,7 @@ export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  // Redirect destination: original page the user tried to access, or dashboard
-  const redirectTo = getAuthReturnPath(location.state);
+  const redirectTo = ROUTES.DASHBOARD;
 
   const validate = (): boolean => {
     const newErrors: { identifier?: string; password?: string } = {};

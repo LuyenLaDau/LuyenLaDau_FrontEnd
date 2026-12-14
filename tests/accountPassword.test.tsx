@@ -26,7 +26,8 @@ beforeEach(() => {
           data: { code: 1017, message: "Mật khẩu hiện tại không đúng." } });
       }
       profile = { ...profile, hasPassword: true, authProvider: "BOTH" };
-      result = { ...profile, accessToken: "renewed-access", refreshToken: "renewed-refresh" };
+      // The backend renews HttpOnly cookies; tokens are never returned in JSON.
+      result = { ...profile };
     }
     return { config, status: 200, statusText: "OK", headers: new AxiosHeaders(), data: { code: 1000, result } };
   };
@@ -44,7 +45,7 @@ it("sets the first password directly without an old password or SMTP and updates
   fillNext(); fireEvent.click(screen.getByRole("button", { name: "Thiết lập mật khẩu", exact: true }));
   await screen.findByText("Đã thiết lập mật khẩu. Các phiên đăng nhập khác đã được kết thúc.");
   expect(requests).toEqual([{ path: "/account/password", body: { newPassword: "NewPassword123!" } }]);
-  expect(applySession).toHaveBeenCalledWith(expect.objectContaining({ hasPassword: true, googleLinked: true, authProvider: "BOTH", accessToken: "renewed-access" }));
+  expect(applySession).toHaveBeenCalledWith(expect.objectContaining({ hasPassword: true, googleLinked: true, authProvider: "BOTH" }));
   expect(syncUser).toHaveBeenCalledWith(expect.objectContaining({ hasPassword: true }));
   expect(screen.getByLabelText("Mật khẩu hiện tại", { exact: true })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Đổi mật khẩu", exact: true })).toBeTruthy();
